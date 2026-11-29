@@ -2,17 +2,24 @@ import QtQuick
 import Quickshell
 import qs.core
 import qs.services
-import qs.widgets
-import qs.modules.settings.wifi
 
 FloatingWindow {
     id: root
 
     property string currentKey: "appearance"
     property string currentPageKey
+    property int cursor: -1
+    property string query
+    property string activeQuery
+    property bool restored: false
+    property bool touched: false
+
     readonly property var section: catalog.sections.find(candidate => candidate.key === currentKey) ?? catalog.sections[0]
     readonly property var activePage: section.pages.find(candidate => candidate.key === currentPageKey) ?? section.pages[0] ?? null
     readonly property var pageOptions: section.pages.map(entry => ({ id: entry.key, label: entry.title }))
+    readonly property var found: catalog.search(activeQuery)
+    readonly property bool searching: activeQuery !== ""
+    readonly property string runtime: Quickshell.env("CHAPMAN_STATE") || Quickshell.env("HOME") + "/.local/state/chapman-shell"
 
     function show() {
         visible = false;
@@ -28,9 +35,74 @@ FloatingWindow {
 
     function open(target) {
         const parts = target.split("/");
+        touched = true;
         currentKey = parts[0];
         currentPageKey = parts[1] ?? "";
         show();
+    }
+
+    function restore(state) {
+        restored = true;
+        if (touched)
+            return;
+        if (state.section !== undefined)
+            currentKey = state.section;
+        currentPageKey = state.page ?? "";
+    }
+
+    function remember() {
+        if (restored)
+            memory.save(currentKey, currentPageKey ?? "");
+    }
+
+    function focusSection(key) {
+        cursor = catalog.sections.findIndex(candidate => candidate.key === key);
+    }
+
+    function step(delta) {
+        const index = Math.max(0, Math.min(catalog.sections.length - 1, (cursor < 0 ? 0 : cursor) + delta));
+        cursor = index;
+    }
+
+    function clearQuery() {
+        sidebar.clearSearch();
+        query = "";
+        activeQuery = "";
+    }
+
+    function opened() {
+        if (searching && found.entries.length > 0) {
+            openHit(found.entries[0]);
+            return;
+        }
+        const target = catalog.sections[cursor >= 0 ? cursor : 0];
+        if (target !== undefined)
+            open(target.key);
+    }
+
+    function openHit(hit) {
+        clearQuery();
+        open(hit.page === "" ? hit.section : hit.section + "/" + hit.page);
+    }
+
+    function handleKey(event) {
+        if (event.key === Qt.Key_Escape) {
+            if (query !== "")
+                clearQuery();
+            else
+                visible = false;
+        } else if (event.key === Qt.Key_Up) {
+            step(-1);
+        } else if (event.key === Qt.Key_Down) {
+            step(1);
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            opened();
+        } else if (event.key === Qt.Key_Slash || (event.key === Qt.Key_F && event.modifiers === Qt.ControlModifier)) {
+            sidebar.focusSearch();
+        } else {
+            return;
+        }
+        event.accepted = true;
     }
 
     title: "chapman-settings"
@@ -40,135 +112,113 @@ FloatingWindow {
     visible: false
     onVisibleChanged: if (visible) Display.refresh()
 
-    SettingsCatalog {
-        id: catalog
-    }
+    Item {
+        anchors.fill: parent
+        focus: true
 
-    SettingsSidebar {
-        id: sidebar
-        anchors.left: parent.left
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.margins: Tokens.marginPanel
-        width: Tokens.settingsSidebarWidth - 2 * Tokens.marginPanel
-        sections: catalog.sections
-        current: root.currentKey
-        onPicked: key => root.currentKey = key
-    }
+        Keys.onPressed: event => root.handleKey(event)
 
-    Rectangle {
-        anchors.left: sidebar.right
-        anchors.leftMargin: Tokens.marginPanel
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        width: 1
-        color: Theme.faint
-    }
+        SettingsCatalog {
+            id: catalog
+        }
 
-    Flickable {
-        id: scroller
-        anchors.left: sidebar.right
-        anchors.leftMargin: Tokens.marginPanel + 1
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        contentWidth: width
-        contentHeight: page.height + Tokens.marginScreen
-        boundsBehavior: Flickable.StopAtBounds
-        clip: true
+        SettingsMemory {
+            id: memory
+            path: root.runtime + "/settings-ui.json"
+            onLoaded: state => root.restore(state)
+        }
 
-        Column {
-            id: page
-            x: (scroller.width - width) / 2
-            width: Math.min(Tokens.settingsPageWidth, scroller.width - 2 * Tokens.marginField)
-            spacing: Tokens.marginPanel
+        SettingsSidebar {
+            id: sidebar
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.margins: Tokens.marginPanel
+            width: Tokens.settingsSidebarWidth - 2 * Tokens.marginPanel
+            sections: catalog.sections
+            current: root.currentKey
+            cursor: root.cursor
+            onSearchEdited: text => root.query = text
+            onPicked: key => {
+                root.focusSection(key);
+                root.currentKey = key;
+            }
+            onSubmitted: root.opened()
+        }
 
-            SettingsHeader {
-                width: parent.width
+        Rectangle {
+            anchors.left: sidebar.right
+            anchors.leftMargin: Tokens.marginPanel
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: 1
+            color: Theme.faint
+        }
+
+        Flickable {
+            id: scroller
+            anchors.left: sidebar.right
+            anchors.leftMargin: Tokens.marginPanel + 1
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            contentWidth: width
+            contentHeight: (root.searching ? hits.height : page.height) + Tokens.marginScreen
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
+
+            SettingsPage {
+                id: page
+                x: (scroller.width - width) / 2
+                width: Math.min(Tokens.settingsPageWidth, scroller.width - 2 * Tokens.marginField)
+                visible: !root.searching
                 section: root.section
+                activePage: root.activePage
+                pageOptions: root.pageOptions
+                onPagePicked: id => root.currentPageKey = id
             }
 
-            Item {
-                width: parent.width
-                height: pageBar.height
-                visible: root.activePage !== null
-
-                SegmentedControl {
-                    id: pageBar
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    options: root.pageOptions
-                    current: root.activePage?.key ?? ""
-                    onPicked: id => root.currentPageKey = id
-                }
-            }
-
-            Loader {
-                width: page.width
-                readonly property string file: root.activePage?.file ?? root.section.file
-                active: file !== ""
-                visible: active
-                source: file
-            }
-
-            Repeater {
-                model: root.activePage?.groups ?? root.section.groups
-
-                SettingsGroup {
-                    required property var modelData
-
-                    width: page.width
-                    group: modelData
-                }
-            }
-
-            Label {
-                anchors.horizontalCenter: parent.horizontalCenter
-                topPadding: Tokens.marginScreen
-                visible: !root.section.ready
-                text: "Скоро"
-                font.pixelSize: Tokens.fontLabel
-                color: Theme.textDim
-            }
-
-            transform: Translate {
-                id: slide
+            SettingsResults {
+                id: hits
+                x: (scroller.width - width) / 2
+                width: Math.min(Tokens.settingsPageWidth, scroller.width - 2 * Tokens.marginField)
+                visible: root.searching
+                found: root.found
+                onOpenHit: hit => root.openHit(hit)
             }
         }
 
-    }
+        Connections {
+            target: root
 
-    Connections {
-        target: root
+            function onCurrentKeyChanged() {
+                scroller.contentY = 0;
+                page.play();
+                root.remember();
+            }
 
-        function onCurrentKeyChanged() {
-            scroller.contentY = 0;
-            entrance.restart();
+            function onCurrentPageKeyChanged() {
+                page.play();
+                root.remember();
+            }
+
+            function onQueryChanged() {
+                debounce.restart();
+            }
+
+            function onVisibleChanged() {
+                if (!root.visible)
+                    return;
+                root.clearQuery();
+                root.focusSection(root.currentKey);
+                root.remember();
+            }
         }
 
-        function onCurrentPageKeyChanged() {
-            entrance.restart();
-        }
-    }
-
-    ParallelAnimation {
-        id: entrance
-
-        NumberAnimation {
-            target: page
-            property: "opacity"
-            from: 0
-            to: 1
-            duration: Tokens.durationSlow
-        }
-
-        NumberAnimation {
-            target: slide
-            property: "y"
-            from: Tokens.marginField
-            to: 0
-            duration: Tokens.durationEntrance
-            easing.type: Easing.OutBack
-            easing.overshoot: Tokens.overshootSoft
+        Timer {
+            id: debounce
+            interval: 150
+            onTriggered: root.activeQuery = root.query
         }
     }
 }

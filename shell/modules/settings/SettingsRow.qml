@@ -8,9 +8,26 @@ Item {
 
     required property var row
     readonly property bool stacked: row.type === "choice" || row.type === "themes" || row.type === "wallpapers"
+    readonly property bool persistent: row.path !== undefined
+    readonly property bool modified: root.persistent && Settings.isOverride(root.row.path)
 
     readonly property real sliderMin: row.min ?? 0
     readonly property real sliderMax: row.max ?? 1
+
+    function read() {
+        return root.persistent ? Settings.get(root.row.path) : root.row.read();
+    }
+
+    function write(value) {
+        if (root.persistent)
+            Settings.set(root.row.path, value);
+        else
+            root.row.write(value);
+    }
+
+    function revert() {
+        Settings.reset(root.row.path);
+    }
 
     function sliderValue(fraction) {
         const raw = sliderMin + fraction * (sliderMax - sliderMin);
@@ -20,31 +37,69 @@ Item {
     implicitHeight: stacked ? stack.implicitHeight + 2 * Tokens.marginRow : Tokens.settingsRowHeight
 
     Column {
+        id: labels
+
         anchors.left: parent.left
         anchors.leftMargin: Tokens.marginRow
         anchors.verticalCenter: root.stacked ? undefined : parent.verticalCenter
+        width: Math.max(0, root.width - 2 * Tokens.marginRow - controls.width - Tokens.spacingMedium)
         visible: !root.stacked
         spacing: Tokens.spacingHairline
 
         Label {
+            width: parent.width
             text: root.row.title ?? ""
+            elide: Text.ElideRight
             font.pixelSize: Tokens.fontMedium
         }
 
         Label {
+            width: parent.width
             text: root.row.subtitle ?? ""
             visible: text !== ""
+            elide: Text.ElideRight
             font.pixelSize: Tokens.fontCaption
             color: Theme.textDim
         }
     }
 
-    Loader {
+    Row {
+        id: controls
+
         anchors.right: parent.right
         anchors.rightMargin: Tokens.marginRow
         anchors.verticalCenter: parent.verticalCenter
-        active: !root.stacked
-        sourceComponent: ({ slider: slider, toggle: toggle, actions: actions, input: input })[root.row.type] ?? info
+        visible: !root.stacked
+        spacing: Tokens.spacingItem
+
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.modified
+            implicitWidth: badge.implicitWidth + 2 * Tokens.marginInner
+            implicitHeight: badge.implicitHeight + Tokens.spacingMid
+            radius: Tokens.radiusChip
+            color: Qt.alpha(Theme.accent, 0.16)
+
+            Label {
+                id: badge
+                anchors.centerIn: parent
+                text: "изменено"
+                font.pixelSize: Tokens.fontCaption
+                color: Theme.accent
+            }
+        }
+
+        IconButton {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.modified
+            glyph: "↺"
+            onClicked: root.revert()
+        }
+
+        Loader {
+            anchors.verticalCenter: parent.verticalCenter
+            sourceComponent: ({ slider: slider, toggle: toggle, actions: actions, input: input, info: info })[root.row.type] ?? unknown
+        }
     }
 
     Column {
@@ -77,15 +132,15 @@ Item {
             Slider {
                 width: Tokens.settingsControlWidth
                 anchors.verticalCenter: parent.verticalCenter
-                value: (root.row.read() - root.sliderMin) / (root.sliderMax - root.sliderMin)
-                onMoved: value => root.row.write(root.sliderValue(value))
+                value: (root.read() - root.sliderMin) / (root.sliderMax - root.sliderMin)
+                onMoved: value => root.write(root.sliderValue(value))
             }
 
             Label {
                 width: root.row.format ? Tokens.settingsValueWidth : Tokens.settingsPercentWidth
                 anchors.verticalCenter: parent.verticalCenter
                 horizontalAlignment: Text.AlignRight
-                text: root.row.format ? root.row.format(root.row.read()) : Math.round(root.row.read() * 100) + "%"
+                text: root.row.format ? root.row.format(root.read()) : Math.round(root.read() * 100) + "%"
                 font.pixelSize: Tokens.fontBody
                 color: Theme.textDim
             }
@@ -96,8 +151,8 @@ Item {
         id: toggle
 
         Toggle {
-            checked: root.row.read()
-            onToggled: root.row.write(!checked)
+            checked: root.read()
+            onToggled: root.write(!checked)
         }
     }
 
@@ -128,7 +183,7 @@ Item {
             width: Tokens.settingsControlWidth
             placeholder: root.row.placeholder ?? ""
             onAccepted: value => {
-                root.row.write(value);
+                root.write(value);
                 text = "";
             }
         }
@@ -138,9 +193,19 @@ Item {
         id: info
 
         Label {
-            text: root.row.read()
+            text: root.read()
             font.pixelSize: Tokens.fontBody
             color: Theme.textDim
+        }
+    }
+
+    Component {
+        id: unknown
+
+        Label {
+            text: "Неизвестный тип: " + root.row.type
+            font.pixelSize: Tokens.fontBody
+            color: Theme.warning
         }
     }
 
@@ -149,8 +214,8 @@ Item {
 
         ChoiceList {
             options: root.row.options()
-            current: root.row.read()
-            onPicked: id => root.row.write(id)
+            current: root.read()
+            onPicked: id => root.write(id)
         }
     }
 

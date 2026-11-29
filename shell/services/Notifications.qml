@@ -3,13 +3,13 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
+import qs.core
 
 Singleton {
     id: root
 
     property var queue: []
-    readonly property string stateDir: Quickshell.env("HOME") + "/.local/state/chapman-shell"
-    property bool dnd: dndFlag.text().trim() === "1"
+    readonly property bool dnd: Settings.get("notifications.dnd") ?? false
     readonly property var history: server.trackedNotifications.values
     readonly property var current: queue[0] ?? null
 
@@ -22,8 +22,7 @@ Singleton {
     }
 
     function toggleDnd() {
-        dnd = !dnd;
-        dndFlag.setText(dnd ? "1" : "");
+        Settings.set("notifications.dnd", !dnd);
     }
 
     function next() {
@@ -61,10 +60,12 @@ Singleton {
     }
 
     FileView {
-        id: dndFlag
-        path: root.stateDir + "/dnd"
+        path: Quickshell.env("HOME") + "/.local/state/chapman-shell/dnd"
         blockLoading: true
-        blockWrites: true
         printErrors: false
+        onLoaded: {
+            if (text().trim() === "1" && !Settings.isOverride("notifications.dnd"))
+                Settings.set("notifications.dnd", true);
+        }
     }
 }
