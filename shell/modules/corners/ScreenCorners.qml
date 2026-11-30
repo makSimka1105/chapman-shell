@@ -6,6 +6,7 @@ import qs.core
 PanelWindow {
     id: root
 
+    visible: Quickshell.env("CHAPMAN_TEST") !== "1"
     anchors.top: true
     anchors.left: true
     anchors.right: true

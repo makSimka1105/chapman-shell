@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import qs.core
 import qs.services
 
@@ -105,12 +106,24 @@ FloatingWindow {
         event.accepted = true;
     }
 
-    title: "chapman-settings"
+    title: Quickshell.env("CHAPMAN_SETTINGS_TITLE") || "chapman-settings"
     implicitWidth: Tokens.settingsWidth
     implicitHeight: Tokens.settingsHeight
     color: Theme.body
     visible: false
     onVisibleChanged: if (visible) Display.refresh()
+
+    IpcHandler {
+        target: "modules"
+
+        function install(id: string): void {
+            ModuleService.install(id);
+        }
+
+        function uninstall(id: string): void {
+            ModuleService.uninstall(id);
+        }
+    }
 
     Item {
         anchors.fill: parent

@@ -1,28 +1,29 @@
 import QtQuick
+import qs.core
 import qs.modules.notch.rest
 
 Item {
     id: root
 
     required property string output
+    readonly property var aliases: ({ wifi: "chapman/wifi" })
     readonly property var map: ({
             workspaces: workspaces,
             equalizer: equalizer,
             clock: clock,
             layout: layout,
             bluetooth: bluetooth,
-            wifi: wifi,
             battery: battery,
             notifications: notifications,
             media: media
         })
 
     function has(id) {
-        return map[id] !== undefined;
+        return map[id] !== undefined || ModuleService.widget(aliases[id] ?? id) !== undefined;
     }
 
     function component(id) {
-        return map[id];
+        return map[id] ?? ModuleService.widget(aliases[id] ?? id);
     }
 
     Component {
@@ -55,12 +56,6 @@ Item {
         id: bluetooth
 
         RestBluetooth {}
-    }
-
-    Component {
-        id: wifi
-
-        RestWifi {}
     }
 
     Component {

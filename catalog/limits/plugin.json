@@ -1,0 +1,9 @@
+{
+  "id": "chapman/limits",
+  "name": "Limits",
+  "version": "1.0.0",
+  "plugin_api": 1,
+  "surfaces": {
+    "widget": "./Widget.qml"
+  }
+}

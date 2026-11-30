@@ -1,0 +1,28 @@
+{
+  "entries": [
+    {
+      "id": "chapman/tiling",
+      "name": "Tiling",
+      "path": "tiling",
+      "description": "Пресеты раскладки niri: Strip, Grid, Tabs, Float",
+      "icon": "󰕰",
+      "compositors": ["niri"]
+    },
+    {
+      "id": "chapman/lid",
+      "name": "Lid",
+      "path": "lid",
+      "description": "Режим открытой крышки: внешний экран вместо встроенного",
+      "icon": "󰛐",
+      "compositors": ["niri"]
+    },
+    {
+      "id": "chapman/limits",
+      "name": "Limits",
+      "path": "limits",
+      "description": "Лимиты времени за компьютером, страница usage",
+      "icon": "󰄀",
+      "compositors": ["niri"]
+    }
+  ]
+}

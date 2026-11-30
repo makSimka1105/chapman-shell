@@ -7,15 +7,21 @@ Section {
     key: "modules"
     title: "Модули"
     glyph: "󰐕"
-    subtitle: "Кнопки челки: состав и настройки"
-    groups: [
+    subtitle: "Кнопки челки: состав, каталог и настройки"
+    pages: [
         {
+            key: "installed",
             title: "Установленные",
-            rows: root.rows
+            groups: [{ title: "Установленные", rows: root.installedRows }]
+        },
+        {
+            key: "catalog",
+            title: "Каталог",
+            groups: [{ title: "Каталог модулей", rows: root.catalogRows }]
         }
     ]
 
-    readonly property var rows: {
+    readonly property var installedRows: {
         const rows = [];
         for (const entry of ModuleService.list) {
             rows.push({
@@ -45,6 +51,24 @@ Section {
                     read: () => ModuleService.errors[id]
                 });
         return rows;
+    }
+
+    readonly property var catalogRows: ModuleService.catalog.map(entry => ({
+                type: "actions",
+                title: entry.name,
+                subtitle: root.catalogStatus(entry),
+                searchText: (entry.name + " " + entry.id + " " + (entry.description ?? "") + " каталог catalog").toLowerCase(),
+                actions: ModuleService.isInstalled(entry.id) ? [{ glyph: "󰆴", label: "Удалить", run: () => ModuleService.uninstall(entry.id) }] : [{ glyph: "󰐕", label: "Установить", run: () => ModuleService.install(entry.id) }]
+            }))
+
+    function catalogStatus(entry) {
+        const error = ModuleService.errors[entry.id];
+        if (error !== undefined)
+            return "Ошибка: " + error;
+        if (!ModuleService.isInstalled(entry.id))
+            return entry.description ?? "";
+        const state = ModuleService.isEnabled(entry.id) ? "установлен, включён" : "установлен, выключен";
+        return entry.description !== undefined ? state + " - " + entry.description : state;
     }
 
     function schemaRow(id, field) {

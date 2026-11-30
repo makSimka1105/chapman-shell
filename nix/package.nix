@@ -8,7 +8,7 @@ stdenvNoCC.mkDerivation {
 
   src = lib.fileset.toSource {
     root = ../.;
-    fileset = lib.fileset.unions [ ../shell ../modules ../themes ../bin ../niri.kdl ];
+    fileset = lib.fileset.unions [ ../shell ../modules ../catalog ../themes ../bin ../niri.kdl ];
   };
 
   nativeBuildInputs = [ makeWrapper ];
@@ -16,7 +16,7 @@ stdenvNoCC.mkDerivation {
 
   installPhase = ''
     mkdir -p $out/share/chapman-shell $out/bin
-    cp -r shell modules themes bin niri.kdl $out/share/chapman-shell/
+    cp -r shell modules catalog themes bin niri.kdl $out/share/chapman-shell/
     patchShebangs $out/share/chapman-shell/bin
     ln -s $out/share/chapman-shell/bin/chapman-shell $out/share/chapman-shell/bin/chapman-usage $out/share/chapman-shell/bin/codex-lid $out/bin/
     makeWrapper ${pickPython}/bin/python3 $out/bin/chapman-pick \

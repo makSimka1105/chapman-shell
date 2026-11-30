@@ -11,9 +11,12 @@ Singleton {
     readonly property string shellVersion: "0.1.0"
     readonly property string bundledDir: Quickshell.shellDir + "/../modules"
     readonly property string userDir: Quickshell.env("HOME") + "/.local/share/chapman-shell/modules"
+    readonly property string catalogDir: Quickshell.shellDir + "/../catalog"
 
     property var entries: ({})
     property var errors: ({})
+    property var dirs: ({})
+    readonly property var catalog: ModuleCatalog.entries
     property bool userDirExists: false
     readonly property var list: Object.values(entries).sort((a, b) => a.id.localeCompare(b.id))
     readonly property var widgetComponents: {
@@ -44,6 +47,18 @@ Singleton {
         return widgetComponents[id];
     }
 
+    function isInstalled(id) {
+        return dirs[id] !== undefined;
+    }
+
+    function install(id) {
+        ModuleCatalog.install(id);
+    }
+
+    function uninstall(id) {
+        ModuleCatalog.uninstall(id);
+    }
+
     function rescan() {
         const dirs = [];
         collect(bundledWatcher, dirs);
@@ -52,6 +67,7 @@ Singleton {
             destroyEntry(entry);
         entries = {};
         errors = {};
+        root.dirs = {};
         for (const dir of dirs)
             manifestReader.createObject(root, { dir: dir, path: dir + "/plugin.json" });
     }
@@ -75,6 +91,8 @@ Singleton {
         }
         const id = manifest.id;
         const named = typeof id === "string" && id !== "";
+        if (named)
+            dirs = Object.assign({}, dirs, { [id]: dir });
         if (!named || typeof manifest.name !== "string" || typeof manifest.version !== "string" || manifest.plugin_api !== pluginApi || manifest.surfaces === null || typeof manifest.surfaces !== "object") {
             fail(named ? id : dir, "неверный манифест или несовместимый plugin_api");
             return;
@@ -164,9 +182,9 @@ Singleton {
     }
 
     Timer {
-        interval: 1000
+        interval: 2000
         repeat: true
-        running: !root.userDirExists
+        running: true
         onTriggered: userDirCheck.running = true
     }
 
@@ -174,9 +192,11 @@ Singleton {
         id: userDirCheck
         command: ["test", "-d", root.userDir]
         onExited: code => {
-            root.userDirExists = code === 0;
-            if (root.userDirExists)
-                userWatcher.folder = "file://" + root.userDir;
+            const exists = code === 0;
+            if (exists === root.userDirExists)
+                return;
+            root.userDirExists = exists;
+            userWatcher.folder = exists ? "file://" + root.userDir : "";
         }
     }
 

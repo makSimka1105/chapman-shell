@@ -46,7 +46,7 @@
           "variant": "icon"
         },
         {
-          "id": "wifi",
+          "id": "chapman/wifi",
           "enabled": true,
           "variant": "icon"
         },
@@ -68,13 +68,13 @@
     },
     "tiles": [
       "chapman/layout",
-      "tiling",
+      "chapman/tiling",
       "chapman/dnd",
       "chapman/awake",
-      "lid",
-      "limits",
+      "chapman/lid",
+      "chapman/limits",
       "chapman/power",
-      "ipad",
+      "chapman/ipad",
       "settings"
     ],
     "items": [
