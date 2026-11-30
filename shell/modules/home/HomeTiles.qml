@@ -1,6 +1,4 @@
 import QtQuick
-import Quickshell
-import Quickshell.Services.UPower
 import qs.core
 import qs.services
 import qs.widgets
@@ -13,25 +11,11 @@ Column {
     readonly property string secondOutput: "HDMI-A-1"
     readonly property bool secondOn: Niri.workspaces.some(workspace => workspace.output === secondOutput)
     readonly property string tilingLabel: ({ halves: "Strip", grid: "Grid", tabs: "Tabs", float: "Float" })[Tiling.preset] ?? "Tiling"
-    readonly property var profiles: [
-        { profile: PowerProfile.PowerSaver, glyph: "󰌪" },
-        { profile: PowerProfile.Balanced, glyph: "󰾅" },
-        { profile: PowerProfile.Performance, glyph: "󱐋" }
-    ].filter(entry => entry.profile !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile)
-    readonly property var currentProfile: profiles.find(entry => entry.profile === PowerProfiles.profile) ?? profiles[0]
+    readonly property var builtin: ({ tiling: tiling, lid: lid, limits: limits, ipad: ipad, settings: settings })
+    readonly property var tileIds: (IslandConfig.data.home.tiles ?? []).filter(id => builtin[id] !== undefined || ModuleService.widget(id) !== undefined)
 
     signal pageRequested(string page)
     signal pickerToggled(string name)
-
-    function cycleLayout() {
-        if (Niri.layouts.length > 0)
-            Spawn.run(["niri", "msg", "action", "switch-layout", String((Niri.layoutIndex + 1) % Niri.layouts.length)]);
-    }
-
-    function cyclePowerProfile() {
-        const index = profiles.findIndex(entry => entry.profile === PowerProfiles.profile);
-        PowerProfiles.profile = profiles[(index + 1) % profiles.length].profile;
-    }
 
     spacing: Tokens.spacingRelaxed
 
@@ -39,13 +23,29 @@ Column {
         columns: 3
         spacing: Tokens.spacingItem
 
-        HomeTile {
-            glyph: "󰌌"
-            caption: Niri.layoutCode
-            glyphColor: Theme.textDim
-            captionColor: Theme.textDim
-            onClicked: root.cycleLayout()
+        Repeater {
+            model: root.tileIds
+
+            Loader {
+                id: slot
+
+                required property var modelData
+                readonly property bool isModule: root.builtin[slot.modelData] === undefined
+                sourceComponent: root.builtin[slot.modelData] ?? ModuleService.widget(slot.modelData)
+                onLoaded: {
+                    if (!slot.isModule)
+                        return;
+                    if (slot.item.moduleId !== undefined)
+                        slot.item.moduleId = slot.modelData;
+                    if (slot.item.moduleData !== undefined)
+                        slot.item.moduleData = Qt.binding(() => ModuleService.data(slot.modelData));
+                }
+            }
         }
+    }
+
+    Component {
+        id: tiling
 
         HomeTile {
             glyph: Tiling.glyph
@@ -54,22 +54,10 @@ Column {
             captionColor: Tiling.preset !== "none" ? Theme.text : Theme.textDim
             onClicked: root.pickerToggled("tiling")
         }
+    }
 
-        HomeTile {
-            glyph: Notifications.dnd ? "󰂛" : "󰂚"
-            caption: "DND"
-            glyphColor: Notifications.dnd ? Theme.accent : Theme.textDim
-            captionColor: Notifications.dnd ? Theme.text : Theme.textDim
-            onClicked: Notifications.toggleDnd()
-        }
-
-        HomeTile {
-            glyph: "󰅶"
-            caption: "Awake"
-            glyphColor: KeepAwake.active ? Theme.accent : Theme.textDim
-            captionColor: KeepAwake.active ? Theme.text : Theme.textDim
-            onClicked: KeepAwake.toggle()
-        }
+    Component {
+        id: lid
 
         HomeTile {
             glyph: "󰛐"
@@ -78,6 +66,10 @@ Column {
             captionColor: LidOpen.active ? Theme.text : Theme.textDim
             onClicked: LidOpen.toggle()
         }
+    }
+
+    Component {
+        id: limits
 
         HomeTile {
             glyph: "󰄀"
@@ -86,14 +78,10 @@ Column {
             captionColor: Theme.textDim
             onClicked: root.pageRequested("usage")
         }
+    }
 
-        HomeTile {
-            glyph: root.currentProfile.glyph
-            caption: "Power"
-            glyphColor: PowerProfiles.profile === PowerProfile.Performance ? Theme.warning : Theme.accent
-            captionColor: Theme.textDim
-            onClicked: root.cyclePowerProfile()
-        }
+    Component {
+        id: ipad
 
         HomeTile {
             glyph: "󰍺"
@@ -102,6 +90,10 @@ Column {
             captionColor: root.secondOn ? Theme.text : Theme.textDim
             onClicked: Spawn.run([Quickshell.env("HOME") + "/.local/bin/ipad", root.secondOn ? "off" : "on"])
         }
+    }
+
+    Component {
+        id: settings
 
         HomeTile {
             glyph: "󰒓"
@@ -111,5 +103,4 @@ Column {
             onClicked: Spawn.run(["qs", "-p", Quickshell.shellDir, "ipc", "call", "settings", "toggle"])
         }
     }
-
 }

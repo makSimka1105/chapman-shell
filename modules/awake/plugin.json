@@ -1,0 +1,9 @@
+{
+  "id": "chapman/awake",
+  "name": "Keep Awake",
+  "version": "1.0.0",
+  "plugin_api": 1,
+  "surfaces": {
+    "widget": "./Widget.qml"
+  }
+}

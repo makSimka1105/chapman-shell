@@ -18,7 +18,8 @@ QtObject {
         NotificationsSection {},
         KeyboardSection {},
         Section { key: "lock"; title: "Экран блокировки"; glyph: "󰌾"; ready: false },
-        TilingSection {}
+        TilingSection {},
+        ModulesSection {}
     ]
 
     function search(query) {

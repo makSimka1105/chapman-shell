@@ -1,0 +1,20 @@
+{
+  "id": "chapman/layout",
+  "name": "Раскладка клавиатуры",
+  "version": "1.0.0",
+  "plugin_api": 1,
+  "surfaces": {
+    "widget": "./Widget.qml",
+    "settings": {
+      "schema": [
+        {
+          "key": "glyph",
+          "type": "input",
+          "title": "Значок",
+          "subtitle": "Символ на кнопке раскладки",
+          "default": "󰌌"
+        }
+      ]
+    }
+  }
+}

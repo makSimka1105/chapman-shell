@@ -1,0 +1,9 @@
+{
+  "id": "chapman/dnd",
+  "name": "Не беспокоить",
+  "version": "1.0.0",
+  "plugin_api": 1,
+  "surfaces": {
+    "widget": "./Widget.qml"
+  }
+}

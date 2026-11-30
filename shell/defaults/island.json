@@ -66,6 +66,17 @@
       "width": "fit",
       "justify": "between"
     },
+    "tiles": [
+      "chapman/layout",
+      "tiling",
+      "chapman/dnd",
+      "chapman/awake",
+      "lid",
+      "limits",
+      "chapman/power",
+      "ipad",
+      "settings"
+    ],
     "items": [
       {
         "id": "media",

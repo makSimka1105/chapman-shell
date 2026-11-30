@@ -1,0 +1,223 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Qt.labs.folderlistmodel
+
+Singleton {
+    id: root
+
+    readonly property int pluginApi: 1
+    readonly property string shellVersion: "0.1.0"
+    readonly property string bundledDir: Quickshell.shellDir + "/../modules"
+    readonly property string userDir: Quickshell.env("HOME") + "/.local/share/chapman-shell/modules"
+
+    property var entries: ({})
+    property var errors: ({})
+    property bool userDirExists: false
+    readonly property var list: Object.values(entries).sort((a, b) => a.id.localeCompare(b.id))
+    readonly property var widgetComponents: {
+        const map = {};
+        for (const entry of Object.values(entries))
+            if (entry.widget !== null && isEnabled(entry.id))
+                map[entry.id] = entry.widget;
+        return map;
+    }
+
+    function isEnabled(id) {
+        return Settings.get("modules." + id + ".enabled") ?? true;
+    }
+
+    function setEnabled(id, value) {
+        Settings.set("modules." + id + ".enabled", value);
+    }
+
+    function data(id) {
+        return Settings.get("modules." + id + ".data") ?? {};
+    }
+
+    function setData(id, key, value) {
+        Settings.set("modules." + id + ".data." + key, value);
+    }
+
+    function widget(id) {
+        return widgetComponents[id];
+    }
+
+    function rescan() {
+        const dirs = [];
+        collect(bundledWatcher, dirs);
+        collect(userWatcher, dirs);
+        for (const entry of Object.values(entries))
+            destroyEntry(entry);
+        entries = {};
+        errors = {};
+        for (const dir of dirs)
+            manifestReader.createObject(root, { dir: dir, path: dir + "/plugin.json" });
+    }
+
+    function collect(model, dirs) {
+        for (let index = 0; index < model.count; index++) {
+            let path = model.get(index, "filePath");
+            if (path.startsWith("file://"))
+                path = path.substring(7);
+            dirs.push(path);
+        }
+    }
+
+    function acceptManifest(dir, text) {
+        let manifest;
+        try {
+            manifest = JSON.parse(text);
+        } catch (error) {
+            fail(dir, "plugin.json: " + error.message);
+            return;
+        }
+        const id = manifest.id;
+        const named = typeof id === "string" && id !== "";
+        if (!named || typeof manifest.name !== "string" || typeof manifest.version !== "string" || manifest.plugin_api !== pluginApi || manifest.surfaces === null || typeof manifest.surfaces !== "object") {
+            fail(named ? id : dir, "неверный манифест или несовместимый plugin_api");
+            return;
+        }
+        if (!shellFits(manifest.requires_shell)) {
+            fail(id, "requires_shell " + manifest.requires_shell + ", шелл " + shellVersion);
+            return;
+        }
+        const widget = loadSurface(id, dir, manifest.surfaces.widget);
+        if (widget === undefined)
+            return;
+        const settingsSurface = manifest.surfaces.settings;
+        const settings = loadSurface(id, dir, settingsSurface ? settingsSurface.component : undefined);
+        if (settings === undefined) {
+            if (widget !== null)
+                widget.destroy();
+            return;
+        }
+        register(manifest, dir, widget, settings, settingsSurface);
+    }
+
+    function register(manifest, dir, widget, settings, settingsSurface) {
+        const previous = entries[manifest.id];
+        if (previous !== undefined)
+            destroyEntry(previous);
+        const next = Object.assign({}, entries);
+        next[manifest.id] = {
+            id: manifest.id,
+            name: manifest.name,
+            version: manifest.version,
+            dir: dir,
+            schema: (settingsSurface && settingsSurface.schema) || [],
+            widget: widget,
+            settings: settings
+        };
+        entries = next;
+        if (errors[manifest.id] !== undefined) {
+            const rest = Object.assign({}, errors);
+            delete rest[manifest.id];
+            errors = rest;
+        }
+    }
+
+    function loadSurface(id, dir, path) {
+        if (typeof path !== "string")
+            return null;
+        const url = "file://" + dir + "/" + path.replace(/^\.\//, "");
+        const component = Qt.createComponent(url, Component.PreferSynchronous, root);
+        if (component.status === Component.Error) {
+            fail(id, component.errorString());
+            component.destroy();
+            return undefined;
+        }
+        return component;
+    }
+
+    function destroyEntry(entry) {
+        if (entry.widget !== null)
+            entry.widget.destroy();
+        if (entry.settings !== null)
+            entry.settings.destroy();
+    }
+
+    function shellFits(range) {
+        if (typeof range !== "string" || range === "")
+            return true;
+        const min = range.startsWith(">=") ? range.slice(2) : range;
+        const have = shellVersion.split(".").map(Number);
+        const want = min.split(".").map(Number);
+        for (let index = 0; index < 3; index++) {
+            const own = have[index] || 0;
+            const need = want[index] || 0;
+            if (own !== need)
+                return own > need;
+        }
+        return true;
+    }
+
+    function fail(id, message) {
+        errors = Object.assign({}, errors, { [id]: message });
+        console.warn("module " + id + ": " + message);
+    }
+
+    Component.onCompleted: {
+        bundledWatcher.folder = "file://" + bundledDir;
+        userDirCheck.running = true;
+    }
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: !root.userDirExists
+        onTriggered: userDirCheck.running = true
+    }
+
+    Process {
+        id: userDirCheck
+        command: ["test", "-d", root.userDir]
+        onExited: code => {
+            root.userDirExists = code === 0;
+            if (root.userDirExists)
+                userWatcher.folder = "file://" + root.userDir;
+        }
+    }
+
+    FolderListModel {
+        id: bundledWatcher
+        showDirs: true
+        showFiles: false
+        showDotAndDotDot: false
+        onCountChanged: rescanTimer.restart()
+        onStatusChanged: if (status === FolderListModel.Ready) rescanTimer.restart()
+    }
+
+    FolderListModel {
+        id: userWatcher
+        showDirs: true
+        showFiles: false
+        showDotAndDotDot: false
+        onCountChanged: rescanTimer.restart()
+        onStatusChanged: if (status === FolderListModel.Ready) rescanTimer.restart()
+    }
+
+    Timer {
+        id: rescanTimer
+        interval: 100
+        onTriggered: root.rescan()
+    }
+
+    Component {
+        id: manifestReader
+
+        FileView {
+            id: reader
+
+            property string dir: ""
+            printErrors: false
+            blockLoading: true
+            onLoaded: {
+                root.acceptManifest(reader.dir, reader.text());
+                reader.destroy();
+            }
+            onLoadFailed: reader.destroy()
+        }
+    }
+}

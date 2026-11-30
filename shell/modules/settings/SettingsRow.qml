@@ -7,7 +7,7 @@ Item {
     id: root
 
     required property var row
-    readonly property bool stacked: row.type === "choice" || row.type === "themes" || row.type === "wallpapers"
+    readonly property bool stacked: row.type === "choice" || row.type === "themes" || row.type === "wallpapers" || row.type === "module"
     readonly property bool persistent: row.path !== undefined
     readonly property bool modified: root.persistent && Settings.isOverride(root.row.path)
 
@@ -119,7 +119,7 @@ Item {
         Loader {
             width: parent.width
             active: root.stacked
-            sourceComponent: root.row.type === "choice" ? choice : cards
+            sourceComponent: ({ choice: choice, themes: cards, wallpapers: cards, module: moduleSurface })[root.row.type]
         }
     }
 
@@ -224,6 +224,21 @@ Item {
 
         SettingsCards {
             row: root.row
+        }
+    }
+
+    Component {
+        id: moduleSurface
+
+        Loader {
+            width: parent.width
+            sourceComponent: root.row.component
+            onLoaded: {
+                if (item.moduleId !== undefined)
+                    item.moduleId = root.row.moduleId;
+                if (item.moduleData !== undefined)
+                    item.moduleData = Qt.binding(() => ModuleService.data(root.row.moduleId));
+            }
         }
     }
 }
