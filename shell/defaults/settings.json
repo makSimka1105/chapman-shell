@@ -1,4 +1,11 @@
 {
+  "features": {
+    "notifications": true,
+    "lock": true,
+    "wallpaper": true,
+    "idle": true,
+    "osd": true
+  },
   "notifications": {
     "dnd": false,
     "timeout": {

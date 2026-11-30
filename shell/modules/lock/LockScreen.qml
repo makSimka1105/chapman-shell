@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.Pam
+import qs.core
 import qs.services
 
 Scope {
@@ -13,14 +14,18 @@ Scope {
     readonly property bool locked: session.locked
 
     function lock() {
+        if (!(Settings.get("features.lock") ?? true))
+            return;
         typed = "";
-        const english = Niri.layouts.findIndex(name => name.startsWith("English"));
-        if (english >= 0 && english !== Niri.layoutIndex)
+        const english = Compositor.layouts.findIndex(name => name.startsWith("English"));
+        if (english >= 0 && english !== Compositor.layoutIndex)
             Spawn.run(["niri", "msg", "action", "switch-layout", String(english)]);
         session.locked = true;
     }
 
     function demo() {
+        if (!(Settings.get("features.lock") ?? true))
+            return;
         typed = "";
         demoOpened = true;
     }
@@ -70,7 +75,7 @@ Scope {
     }
 
     PanelWindow {
-        screen: Quickshell.screens.find(s => s.name === Niri.focusedOutput) ?? Quickshell.screens[0]
+        screen: Quickshell.screens.find(s => s.name === Compositor.focusedOutput) ?? Quickshell.screens[0]
         visible: root.demoOpened
         anchors.top: true
         anchors.bottom: true

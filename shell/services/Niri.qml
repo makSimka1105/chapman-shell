@@ -80,8 +80,8 @@ Singleton {
     }
 
     Socket {
-        path: Quickshell.env("NIRI_SOCKET")
-        connected: true
+        path: Quickshell.env("NIRI_SOCKET") ?? ""
+        connected: !!Quickshell.env("NIRI_SOCKET")
         onConnectedChanged: {
             if (connected) {
                 write('"EventStream"\n');

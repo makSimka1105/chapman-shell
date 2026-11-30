@@ -1,12 +1,13 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import qs.core
 import qs.services
 
 PanelWindow {
     id: root
 
-    visible: Quickshell.env("CHAPMAN_TEST") !== "1"
+    visible: Quickshell.env("CHAPMAN_TEST") !== "1" && (Settings.get("features.wallpaper") ?? true)
     property string shown: Theme.wallpaper
     readonly property int fadeDuration: 600
 

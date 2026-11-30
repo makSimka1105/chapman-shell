@@ -15,7 +15,7 @@ import qs.modules.wallpaper
 
 ShellRoot {
     function toggleSearch(query) {
-        const window = notchWindows.instances.find(candidate => candidate.modelData.name === Niri.focusedOutput) ?? notchWindows.instances[0];
+        const window = notchWindows.instances.find(candidate => candidate.modelData.name === Compositor.focusedOutput) ?? notchWindows.instances[0];
         window.island.toggleSearch(query);
     }
 
@@ -126,13 +126,14 @@ ShellRoot {
             readonly property int shadowRoom: 48
             readonly property int niriTopSpace: 26
             readonly property int windowGap: 8
+            readonly property var zoneSetting: IslandConfig.get("bar.exclusiveZone") ?? "auto"
             readonly property Item island: notch
 
             screen: modelData
             anchors.top: true
             implicitWidth: notch.widest + shadowRoom * 2
             implicitHeight: notch.maxHeight + shadowRoom + Tokens.islandDetachGap
-            exclusiveZone: notch.restSize.height - window.niriTopSpace + window.windowGap
+            exclusiveZone: window.zoneSetting === "auto" ? notch.restSize.height - window.niriTopSpace + window.windowGap : window.zoneSetting
             color: "transparent"
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.namespace: "notch"

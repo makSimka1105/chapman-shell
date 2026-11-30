@@ -14,7 +14,7 @@ Row {
     height: activeHeight
 
     Repeater {
-        model: Niri.workspacesOn(root.output)
+        model: Compositor.workspacesOn(root.output)
 
         Rectangle {
             required property var modelData
@@ -23,7 +23,7 @@ Row {
             width: root.capsuleWidth
             height: modelData.is_active ? root.activeHeight : root.capsuleHeight
             radius: width / 2
-            color: modelData.is_active ? Theme.accent : Niri.hasWindows(modelData.id) ? Qt.alpha(Theme.accent, 0.45) : Theme.faint
+            color: modelData.is_active ? Theme.accent : Compositor.hasWindows(modelData.id) ? Qt.alpha(Theme.accent, 0.45) : Theme.faint
 
             Behavior on height {
                 NumberAnimation {

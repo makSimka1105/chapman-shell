@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.core
 
 Singleton {
     id: root
@@ -14,10 +15,12 @@ Singleton {
         { id: "float", label: "Floating", glyph: "󰖲" }
     ]
     property string preset: "none"
-    readonly property int workspaceId: Niri.workspaces.find(w => w.is_focused)?.id ?? -1
+    readonly property int workspaceId: Compositor.workspaces.find(w => w.is_focused)?.id ?? -1
     readonly property string glyph: presets.find(p => p.id === preset)?.glyph ?? "󰕰"
 
     function run(args) {
+        if (!Compositor.supportsWorkspaces)
+            return;
         runner.command = [tool].concat(args);
         runner.running = true;
     }
@@ -31,14 +34,14 @@ Singleton {
     }
 
     function refresh() {
-        if (!status.running)
+        if (Compositor.supportsWorkspaces && !status.running)
             status.running = true;
     }
 
     onWorkspaceIdChanged: settle.restart()
 
     Connections {
-        target: Niri
+        target: Compositor
 
         function onWindowsChanged() {
             settle.restart();

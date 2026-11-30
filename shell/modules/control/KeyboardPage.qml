@@ -17,7 +17,7 @@ Column {
     }
 
     Repeater {
-        model: Niri.layouts
+        model: Compositor.layouts
 
         ListRow {
             required property string modelData
@@ -28,7 +28,7 @@ Column {
             title: modelData
             subtitle: modelData.slice(0, 2).toUpperCase()
             trailing: active ? "󰄬" : ""
-            active: Niri.layoutIndex === index
+            active: Compositor.layoutIndex === index
             onClicked: Spawn.run(["niri", "msg", "action", "switch-layout", String(index)])
         }
     }

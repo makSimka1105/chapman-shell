@@ -43,10 +43,10 @@ Item {
         anchors.rightMargin: root.side - 14
         anchors.verticalCenter: parent.verticalCenter
         held: root.picker === "layout"
-        entries: Niri.layouts.slice(0, 4).map((name, index) => ({
+        entries: Compositor.layouts.slice(0, 4).map((name, index) => ({
                     glyph: "󰌌",
                     title: name,
-                    active: Niri.layoutIndex === index
+                    active: Compositor.layoutIndex === index
                 }))
         onPicked: index => {
             Spawn.run(["niri", "msg", "action", "switch-layout", String(index)]);

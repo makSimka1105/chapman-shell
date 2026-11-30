@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.core
 
 Singleton {
     id: root
@@ -10,6 +11,8 @@ Singleton {
     property bool active: flag.text().trim() === "1"
 
     function toggle() {
+        if (!(Settings.get("features.idle") ?? true))
+            return;
         active = !active;
         flag.setText(active ? "1" : "");
         switcher.command = ["systemctl", "--user", active ? "stop" : "start", "chapman-shell-idle"];

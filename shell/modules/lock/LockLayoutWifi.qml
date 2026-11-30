@@ -16,7 +16,7 @@ Row {
         Label {
             id: layoutCode
             anchors.centerIn: parent
-            text: Niri.layoutCode
+            text: Compositor.layoutCode
             font.pixelSize: Tokens.fontBody
             font.weight: Font.DemiBold
         }

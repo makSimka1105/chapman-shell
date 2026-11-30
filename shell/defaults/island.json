@@ -125,5 +125,8 @@
   "size": {
     "restWidth": 0,
     "restHeight": 0
+  },
+  "bar": {
+    "exclusiveZone": "auto"
   }
 }

@@ -8,9 +8,10 @@ import qs.core
 Singleton {
     id: root
 
+    readonly property bool enabled: Settings.get("features.notifications") ?? true
     property var queue: []
     readonly property bool dnd: Settings.get("notifications.dnd") ?? false
-    readonly property var history: server.trackedNotifications.values
+    readonly property var history: server.item ? server.item.trackedNotifications.values : []
     readonly property var current: queue[0] ?? null
 
     function timeoutFor(notification) {
@@ -44,18 +45,21 @@ Singleton {
         queue = queue.filter(n => n && n !== notification);
     }
 
-    NotificationServer {
+    Loader {
         id: server
-        keepOnReload: false
-        bodySupported: true
-        imageSupported: true
-        actionsSupported: true
-        persistenceSupported: true
-        onNotification: notification => {
-            notification.tracked = true;
-            notification.closed.connect(() => root.forget(notification));
-            if (!root.dnd || notification.urgency === NotificationUrgency.Critical)
-                root.queue = [...root.queue, notification];
+        active: root.enabled
+        sourceComponent: NotificationServer {
+            keepOnReload: false
+            bodySupported: true
+            imageSupported: true
+            actionsSupported: true
+            persistenceSupported: true
+            onNotification: notification => {
+                notification.tracked = true;
+                notification.closed.connect(() => root.forget(notification));
+                if (!root.dnd || notification.urgency === NotificationUrgency.Critical)
+                    root.queue = [...root.queue, notification];
+            }
         }
     }
 

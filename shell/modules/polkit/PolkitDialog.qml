@@ -23,7 +23,7 @@ PanelWindow {
         id: agent
     }
 
-    screen: Quickshell.screens.find(s => s.name === Niri.focusedOutput) ?? Quickshell.screens[0]
+    screen: Quickshell.screens.find(s => s.name === Compositor.focusedOutput) ?? Quickshell.screens[0]
     visible: opened || content.opacity > 0
     anchors.top: true
     anchors.bottom: true

@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
+import qs.core
 
 Singleton {
     id: root
@@ -25,6 +26,8 @@ Singleton {
     }
 
     function show(name) {
+        if (!(Settings.get("features.osd") ?? true))
+            return;
         kind = name;
         active = true;
         hide.restart();

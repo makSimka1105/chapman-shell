@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
+import qs.core
 
 Singleton {
     readonly property var players: Mpris.players.values
@@ -14,14 +15,14 @@ Singleton {
     readonly property real progress: player && player.length > 0 ? player.position / player.length : 0
 
     function sourceWindow() {
-        const windows = Object.values(Niri.windows);
+        const windows = Object.values(Compositor.windows);
         const entry = (player?.desktopEntry ?? "").toLowerCase();
         return windows.find(w => title !== "" && w.title.includes(title)) ?? windows.find(w => entry !== "" && w.app_id.toLowerCase().includes(entry)) ?? null;
     }
 
     function focusSource() {
         const window = sourceWindow();
-        if (window)
+        if (window && Compositor.supportsFocus)
             Quickshell.execDetached(["niri", "msg", "action", "focus-window", "--id", String(window.id)]);
         else if (player?.canRaise)
             player.raise();

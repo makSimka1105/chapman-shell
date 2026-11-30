@@ -5,9 +5,9 @@ import qs.widgets
 
 Label {
     property string variant
-    readonly property bool present: true
+    readonly property bool present: Compositor.supportsLayout
 
-    text: Niri.layoutCode
+    text: Compositor.layoutCode
     color: Theme.textDim
     font.pixelSize: Tokens.fontMedium
     font.weight: Font.DemiBold

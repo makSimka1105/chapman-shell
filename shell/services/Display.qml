@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.core
 
 Singleton {
     id: root
@@ -11,7 +12,8 @@ Singleton {
 
     function refresh() {
         brightnessProcess.running = true;
-        outputsProcess.running = true;
+        if (Compositor.supportsOutputs)
+            outputsProcess.running = true;
     }
 
     function setBrightness(value) {
