@@ -1,5 +1,13 @@
 {
   "notifications": {
-    "dnd": false
+    "dnd": false,
+    "timeout": {
+      "low": 1500,
+      "normal": 2500,
+      "critical": 5000
+    }
+  },
+  "battery": {
+    "warningLevel": 0.2
   }
 }

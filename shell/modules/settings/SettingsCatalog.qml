@@ -9,16 +9,16 @@ QtObject {
     readonly property list<Section> sections: [
         WifiSection {},
         Section { key: "bluetooth"; title: "Bluetooth"; glyph: "󰂯"; ready: false },
-        Section { key: "network"; title: "Сеть"; glyph: "󰛳"; ready: false },
+        NetworkSection {},
         SoundSection {},
         DisplaysSection {},
-        Section { key: "battery"; title: "Батарея"; glyph: "󰁹"; ready: false },
+        BatterySection {},
         AppearanceSection {},
         Section { key: "wallpaper"; title: "Обои"; glyph: "󰸉"; ready: false },
         NotificationsSection {},
-        Section { key: "keyboard"; title: "Клавиатура"; glyph: "󰌌"; ready: false },
+        KeyboardSection {},
         Section { key: "lock"; title: "Экран блокировки"; glyph: "󰌾"; ready: false },
-        Section { key: "tiling"; title: "Tiling"; glyph: "󰭮"; ready: false }
+        TilingSection {}
     ]
 
     function search(query) {

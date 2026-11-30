@@ -47,7 +47,7 @@ Item {
     }
 
     function tone(level, charging) {
-        return charging ? Theme.charge : level < 0.2 ? Theme.warning : Theme.accent;
+        return charging ? Theme.charge : level < (Settings.get("battery.warningLevel") ?? 0.2) ? Theme.warning : Theme.accent;
     }
 
     width: column.width

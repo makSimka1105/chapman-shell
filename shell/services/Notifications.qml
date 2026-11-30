@@ -15,10 +15,10 @@ Singleton {
 
     function timeoutFor(notification) {
         if (notification.urgency === NotificationUrgency.Critical)
-            return 5000;
+            return Settings.get("notifications.timeout.critical") ?? 5000;
         if (notification.urgency === NotificationUrgency.Low)
-            return 1500;
-        return 2500;
+            return Settings.get("notifications.timeout.low") ?? 1500;
+        return Settings.get("notifications.timeout.normal") ?? 2500;
     }
 
     function toggleDnd() {
