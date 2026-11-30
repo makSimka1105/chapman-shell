@@ -6,7 +6,7 @@ Item {
     id: root
 
     required property string output
-    readonly property var aliases: ({ wifi: "chapman/wifi" })
+    readonly property var aliases: ({ "chapman/wifi": "wifi" })
     readonly property var map: ({
             workspaces: workspaces,
             equalizer: equalizer,
@@ -14,16 +14,17 @@ Item {
             layout: layout,
             bluetooth: bluetooth,
             battery: battery,
+            wifi: wifi,
             notifications: notifications,
             media: media
         })
 
     function has(id) {
-        return map[id] !== undefined || ModuleService.widget(aliases[id] ?? id) !== undefined;
+        return map[aliases[id] ?? id] !== undefined || ModuleService.widget(id) !== undefined;
     }
 
     function component(id) {
-        return map[id] ?? ModuleService.widget(aliases[id] ?? id);
+        return map[aliases[id] ?? id] ?? ModuleService.widget(id);
     }
 
     Component {
@@ -62,6 +63,12 @@ Item {
         id: battery
 
         RestBattery {}
+    }
+
+    Component {
+        id: wifi
+
+        RestWifi {}
     }
 
     Component {

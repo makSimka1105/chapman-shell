@@ -46,7 +46,7 @@
           "variant": "icon"
         },
         {
-          "id": "chapman/wifi",
+          "id": "wifi",
           "enabled": true,
           "variant": "icon"
         },

@@ -6,8 +6,6 @@ import qs.widgets
 Row {
     id: root
 
-    property string moduleId: ""
-    property var moduleData: ({})
     property string variant: "icon"
     readonly property bool present: true
     readonly property bool online: Status.wifiNetwork !== null
