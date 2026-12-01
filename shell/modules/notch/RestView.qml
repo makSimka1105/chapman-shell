@@ -1,5 +1,8 @@
 import QtQuick
+import Quickshell
 import qs.core
+import qs.services
+import qs.widgets
 
 Item {
     id: root
@@ -61,10 +64,37 @@ Item {
         id: rightSlot
         anchors.right: parent.right
         anchors.rightMargin: Tokens.marginWide
+        anchors.verticalCenter: parent.verticalCenter
         zone: root.rest.right
         zoneKey: "right"
         layout: root.rest.layout
         widgets: restWidgets
-        available: (root.width - centerSlot.width) / 2 - Tokens.marginWide - root.rest.layout.zoneGap
+        available: (root.width - centerSlot.width) / 2 - Tokens.marginWide - root.rest.layout.zoneGap - (root.editing ? 30 : 0)
+    }
+
+    Rectangle {
+        anchors.right: parent.right
+        anchors.rightMargin: Tokens.marginWide + 6
+        anchors.verticalCenter: parent.verticalCenter
+        width: 24
+        height: 24
+        radius: 12
+        visible: root.editing
+        color: Qt.alpha(Theme.accent, 0.2)
+        border.width: 1
+        border.color: Theme.accent
+
+        Glyph {
+            anchors.centerIn: parent
+            text: "+"
+            color: Theme.accent
+            font.pixelSize: Tokens.fontLabel
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: Spawn.run(["qs", "-p", Quickshell.shellDir, "ipc", "call", "catalog", "toggle", "right"])
+        }
     }
 }

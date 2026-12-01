@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import qs.core
 import qs.services
 import qs.modules.corners
+import qs.modules.catalog
 import qs.modules.lock
 import qs.modules.notch
 import qs.modules.polkit
@@ -81,6 +82,26 @@ ShellRoot {
 
     SettingsWindow {
         id: settingsWindow
+    }
+
+    CatalogWindow {
+        id: catalogWindow
+    }
+
+    IpcHandler {
+        target: "catalog"
+
+        function toggle(zone: string): void {
+            catalogWindow.toggle(zone);
+        }
+
+        function open(zone: string): void {
+            catalogWindow.show(zone);
+        }
+
+        function add(zone: string, id: string, variant: string): void {
+            catalogWindow.insert(zone, id, variant);
+        }
     }
 
     IpcHandler {
