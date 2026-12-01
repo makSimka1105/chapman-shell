@@ -7,8 +7,8 @@ Item {
     id: root
 
     property real size: 18
-    property real lift: 0
     property real travel: 26
+    property real progress: 0
 
     width: size
     height: size
@@ -18,65 +18,19 @@ Item {
     }
 
     Glyph {
-        id: bolt
-
-        x: (root.width - width) / 2
-        y: (root.height - height) / 2 - root.lift
+        anchors.centerIn: parent
+        anchors.horizontalCenterOffset: root.travel * root.progress
+        opacity: Math.min(1, root.progress * 5)
         text: "\udb85\udc0b"
         color: Theme.charge
         font.pixelSize: root.size
-        opacity: 0
-        scale: 0.5
     }
 
-    SequentialAnimation {
+    SequentialAnimation on progress {
         id: flight
-
-        ParallelAnimation {
-            NumberAnimation {
-                target: bolt
-                property: "opacity"
-                from: 0
-                to: 1
-                duration: Tokens.durationQuick
-            }
-
-            NumberAnimation {
-                target: bolt
-                property: "scale"
-                from: 0.5
-                to: 1.15
-                duration: Tokens.durationQuick
-                easing.type: Easing.OutBack
-            }
-        }
-
-        ParallelAnimation {
-            NumberAnimation {
-                target: root
-                property: "lift"
-                from: 0
-                to: root.travel
-                duration: Tokens.durationSlow
-                easing.type: Easing.OutCubic
-            }
-
-            NumberAnimation {
-                target: bolt
-                property: "opacity"
-                from: 1
-                to: 0
-                duration: Tokens.durationSlow
-                easing.type: Easing.InQuad
-            }
-
-            NumberAnimation {
-                target: bolt
-                property: "scale"
-                from: 1.15
-                to: 0.9
-                duration: Tokens.durationSlow
-            }
-        }
+        running: false
+        NumberAnimation { from: 0; to: 1; duration: 420; easing.type: Easing.OutCubic }
+        PauseAnimation { duration: 1200 }
+        NumberAnimation { from: 1; to: 0; duration: 420; easing.type: Easing.InCubic }
     }
 }

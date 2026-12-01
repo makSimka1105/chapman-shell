@@ -74,12 +74,30 @@ Item {
             }
         }
 
+        Rectangle {
+            anchors.centerIn: parent
+            width: 25
+            height: 14
+            radius: 3
+            color: "transparent"
+            border.color: Theme.charge
+            border.width: 2
+
+            Rectangle {
+                anchors.left: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                width: 3
+                height: 6
+                color: Theme.charge
+            }
+        }
+
         BoltEmit {
             id: reactionBolt
 
             anchors.centerIn: parent
             size: 22
-            travel: 12
+            travel: 28
         }
 
         Connections {
