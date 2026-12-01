@@ -9,8 +9,9 @@ import qs.widgets
 Item {
     id: root
 
-    readonly property int slotCount: 4
-    readonly property real ringSize: 42
+    property int slotCount: 4
+    property int columnCount: 4
+    property real ringSize: 42
     readonly property var devices: (Bluetooth.defaultAdapter?.devices.values ?? []).filter(device => device.connected && device.batteryAvailable && !device.name.toLowerCase().includes("airpods"))
     readonly property var laptopSlot: ({ icon: "laptop", level: Status.batteryLevel, charging: Status.charging })
     readonly property var podSlots: !Pods.available ? [] : [
@@ -49,9 +50,6 @@ Item {
     function tone(level, charging) {
         return charging ? Theme.charge : level < (Settings.get("battery.warningLevel") ?? 0.2) ? Theme.warning : Theme.accent;
     }
-
-    width: column.width
-    height: column.height
 
     component BatterySlot: Item {
         id: slot
@@ -129,11 +127,13 @@ Item {
 
     Column {
         id: column
+
+        anchors.centerIn: parent
         spacing: Tokens.spacingItem
 
         Grid {
             anchors.horizontalCenter: parent.horizontalCenter
-            columns: root.slotCount
+            columns: root.columnCount
             spacing: 12
 
             Repeater {

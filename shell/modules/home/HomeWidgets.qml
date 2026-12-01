@@ -14,12 +14,42 @@ Item {
             clock: clock,
             links: links
         })
+    readonly property var variants: ({
+            battery: {
+                "1x1": batteryIcon,
+                "2x2": batterySquare,
+                "4x2": batteryRow
+            }
+        })
     readonly property Component delegate: tileDelegate
 
     signal pageRequested(string page)
     signal pickerToggled(string name)
 
-    function component(id) {
+    function variant(id, span, rowSpan) {
+        const sizes = variants[id];
+        if (sizes === undefined)
+            return null;
+        const exact = sizes[span + "x" + rowSpan];
+        if (exact !== undefined)
+            return exact;
+        let best = null;
+        let nearest = Infinity;
+        for (const key in sizes) {
+            const parts = key.split("x");
+            const distance = Math.abs(Number(parts[0]) - span) + Math.abs(Number(parts[1]) - rowSpan);
+            if (distance < nearest) {
+                nearest = distance;
+                best = sizes[key];
+            }
+        }
+        return best;
+    }
+
+    function component(id, span, rowSpan) {
+        const sized = variant(id, span, rowSpan);
+        if (sized !== null)
+            return sized;
         return map[id] ?? (id === "settings" ? settings : ModuleService.widget(id));
     }
 
@@ -41,7 +71,7 @@ Item {
                 id: loader
 
                 anchors.fill: parent
-                sourceComponent: root.component(content.tileData.id)
+                sourceComponent: root.component(content.tileData.id, content.tileData.span ?? 1, content.tileData.rowSpan ?? 1)
                 onLoaded: {
                     if (loader.item.moduleId !== undefined)
                         loader.item.moduleId = content.tileData.id;
@@ -73,6 +103,31 @@ Item {
 
     Component {
         id: battery
+
+        BatteryCard {}
+    }
+
+    Component {
+        id: batteryIcon
+
+        BatteryCard {
+            slotCount: 1
+            columnCount: 1
+            ringSize: 34
+        }
+    }
+
+    Component {
+        id: batterySquare
+
+        BatteryCard {
+            columnCount: 2
+            ringSize: 40
+        }
+    }
+
+    Component {
+        id: batteryRow
 
         BatteryCard {}
     }

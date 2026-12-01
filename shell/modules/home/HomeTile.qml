@@ -13,20 +13,83 @@ Rectangle {
 
     signal clicked
 
+    property string shownGlyph: ""
+    property string leavingGlyph: ""
+    property bool leaving: false
+
     width: 58
     height: 46
     radius: Tokens.radiusRow
     color: Theme.card
+    scale: pointer.pressed ? 0.97 : 1
+
+    Component.onCompleted: shownGlyph = glyph
+
+    onGlyphChanged: {
+        if (shownGlyph === "") {
+            shownGlyph = glyph;
+            return;
+        }
+        leavingGlyph = shownGlyph;
+        shownGlyph = glyph;
+        leaving = true;
+        leaveTimer.restart();
+        enter.restart();
+    }
+
+    Behavior on scale {
+        SpringAnimation {
+            spring: 4
+            damping: 0.5
+            mass: 0.8
+            epsilon: 0.001
+        }
+    }
 
     Column {
         anchors.centerIn: parent
         spacing: Tokens.spacingHairline
 
-        Glyph {
+        Item {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: root.glyph
-            color: root.glyphColor
-            font.pixelSize: Tokens.fontIcon
+            implicitWidth: Math.max(shown.implicitWidth, leavingGlyphItem.implicitWidth)
+            implicitHeight: Math.max(shown.implicitHeight, leavingGlyphItem.implicitHeight)
+
+            Glyph {
+                id: leavingGlyphItem
+
+                anchors.centerIn: parent
+
+                text: root.leavingGlyph
+                color: root.glyphColor
+                font.pixelSize: Tokens.fontIcon
+                visible: root.leaving
+                scale: root.leaving ? 0 : 1
+                opacity: root.leaving ? 0 : 1
+
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: Tokens.durationFast
+                        easing.type: Easing.InBack
+                    }
+                }
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Tokens.durationFast
+                    }
+                }
+            }
+
+            Glyph {
+                id: shown
+
+                anchors.centerIn: parent
+
+                text: root.shownGlyph
+                color: root.glyphColor
+                font.pixelSize: Tokens.fontIcon
+            }
         }
 
         Label {
@@ -38,7 +101,27 @@ Rectangle {
         }
     }
 
+    Timer {
+        id: leaveTimer
+
+        interval: Tokens.durationFast
+        onTriggered: root.leaving = false
+    }
+
+    NumberAnimation {
+        id: enter
+
+        target: shown
+        property: "scale"
+        from: 0
+        to: 1
+        duration: Tokens.durationFast
+        easing.type: Easing.OutBack
+    }
+
     MouseArea {
+        id: pointer
+
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
