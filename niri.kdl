@@ -5,3 +5,11 @@ window-rule {
     default-column-width { fixed 1100; }
     default-window-height { fixed 720; }
 }
+
+window-rule {
+    match title="^chapman-catalog$"
+    open-floating true
+    open-focused true
+    default-column-width { fixed 520; }
+    default-window-height { fixed 560; }
+}
