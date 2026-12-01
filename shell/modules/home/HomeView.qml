@@ -2,6 +2,7 @@ import QtQuick
 import qs.core
 import qs.services
 import qs.widgets
+import qs.widgets.grid
 
 Item {
     id: root
@@ -14,7 +15,7 @@ Item {
 
     signal pageRequested(string page)
 
-    implicitWidth: grid.implicitWidth
+    implicitWidth: grid.implicitWidth + side * 2
     implicitHeight: grid.implicitHeight + Tokens.homeInsetVertical * 2
 
     onVisibleChanged: if (!visible) picker = ""
@@ -51,18 +52,29 @@ Item {
         }
     }
 
-    HomeGrid {
-        id: grid
-        widgets: homeWidgets
-        inset: root.side
-        anchors.verticalCenter: parent.verticalCenter
-    }
-
     HomeWidgets {
         id: homeWidgets
-        picker: root.picker
         onPageRequested: page => root.pageRequested(page)
         onPickerToggled: name => root.picker = root.picker === name ? "" : name
+    }
+
+    EditableGrid {
+        id: grid
+
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.horizontalCenter: parent.horizontalCenter
+        editMode: IslandConfig.homeEditing
+        sourceItems: IslandConfig.homeItems
+        columns: IslandConfig.data.home.columns ?? 10
+        cellWidth: IslandConfig.data.home.cell.width ?? 58
+        cellHeight: IslandConfig.data.home.cell.height ?? 46
+        gap: IslandConfig.data.home.gap ?? 8
+        isAvailable: item => item.enabled !== false && homeWidgets.available(item.id)
+        delegate: homeWidgets.delegate
+        commitHandler: items => IslandConfig.setHomeItems(items)
+        onRemoveRequested: index => IslandConfig.setHomeItems(IslandConfig.homeItems.filter((item, i) => i !== index))
+
+        Component.onCompleted: IslandConfig.editGrid = grid
     }
 
     HoverPicker {

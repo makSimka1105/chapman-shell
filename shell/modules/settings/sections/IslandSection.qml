@@ -7,16 +7,16 @@ Section {
     key: "island"
     title: "Остров"
     glyph: "󰍜"
-    subtitle: "Челка: редактор сетки кнопок и размерность"
+    subtitle: "Челка: редактор раскрытой сетки и размерность"
     groups: [
         {
             title: "Редактор",
             rows: [
                 {
                     type: "toggle",
-                    title: "Редактировать сетку кнопок",
+                    title: "Редактировать сетку челки",
                     subtitle: "Бейджи удаления, перетаскивание и размер прямо на челке; выход Esc или клик мимо",
-                    searchText: "остров челка редактор edit mode сетка кнопки перетащить island editor",
+                    searchText: "остров челка редактор edit mode сетка перетащить island editor",
                     read: () => IslandConfig.homeEditing,
                     write: value => IslandConfig.homeEditing = value
                 }
@@ -27,13 +27,13 @@ Section {
             rows: [
                 {
                     type: "module",
-                    title: "Сетка кнопок как на челке",
+                    title: "Сетка челки как на раскрытой",
                     source: "sections/IslandGridPreview.qml"
                 }
             ]
         },
         {
-            title: "Сетка кнопок",
+            title: "Сетка челки",
             rows: [
                 {
                     type: "slider",
@@ -88,22 +88,23 @@ Section {
         }
     ]
 
-    readonly property var tileRows: (IslandConfig.data.home.tiles ?? []).map((tile, index) => ({
+    readonly property var widgetNames: ({ media: "Медиа", clock: "Часы", battery: "Батарея", links: "Ссылки", usage: "Usage", settings: "Settings" })
+    readonly property var tileRows: IslandConfig.homeItems.map((tile, index) => ({
                 type: "actions",
                 title: root.tileName(tile.id),
-                subtitle: "Ширина " + (tile.span ?? 1) + " кл.",
-                searchText: (root.tileName(tile.id) + " " + tile.id + " кнопка убрать tile island").toLowerCase(),
+                subtitle: "Размер " + (tile.span ?? 1) + "x" + (tile.rowSpan ?? 1) + " кл.",
+                searchText: (root.tileName(tile.id) + " " + tile.id + " кнопка виджет убрать tile island").toLowerCase(),
                 actions: [{ glyph: "󰆴", label: "Убрать", run: () => root.removeTile(index) }]
             }))
 
     function tileName(id) {
-        if (id === "settings")
-            return "Settings";
+        if (root.widgetNames[id] !== undefined)
+            return root.widgetNames[id];
         const entry = ModuleService.list.find(candidate => candidate.id === id);
         return entry ? entry.name : id;
     }
 
     function removeTile(index) {
-        IslandConfig.set("home.tiles", (IslandConfig.data.home.tiles ?? []).filter((tile, i) => i !== index));
+        IslandConfig.setHomeItems(IslandConfig.homeItems.filter((tile, i) => i !== index));
     }
 }

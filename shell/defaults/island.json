@@ -59,61 +59,26 @@
     }
   },
   "home": {
-    "columns": 3,
+    "columns": 10,
     "cell": {
       "width": 58,
       "height": 46
     },
     "gap": 8,
-    "grid": {
-      "columns": 4,
-      "gap": 40,
-      "rowGap": 12,
-      "width": "fit",
-      "justify": "between"
-    },
-    "tiles": [
-      { "id": "chapman/layout", "span": 1 },
-      { "id": "chapman/tiling", "span": 1 },
-      { "id": "chapman/dnd", "span": 1 },
-      { "id": "chapman/awake", "span": 1 },
-      { "id": "chapman/lid", "span": 1 },
-      { "id": "chapman/limits", "span": 1 },
-      { "id": "chapman/power", "span": 1 },
-      { "id": "chapman/ipad", "span": 1 },
-      { "id": "settings", "span": 1 }
-    ],
     "items": [
-      {
-        "id": "media",
-        "enabled": true,
-        "col": 0,
-        "span": 1
-      },
-      {
-        "id": "clock",
-        "enabled": true,
-        "col": 1,
-        "span": 1
-      },
-      {
-        "id": "battery",
-        "enabled": true,
-        "col": 1,
-        "span": 1
-      },
-      {
-        "id": "tiles",
-        "enabled": true,
-        "col": 0,
-        "span": 1
-      },
-      {
-        "id": "links",
-        "enabled": true,
-        "col": 3,
-        "span": 1
-      }
+      { "id": "media", "enabled": true, "span": 4, "rowSpan": 2 },
+      { "id": "clock", "enabled": true, "span": 2, "rowSpan": 2 },
+      { "id": "battery", "enabled": true, "span": 2, "rowSpan": 2 },
+      { "id": "links", "enabled": true, "span": 2, "rowSpan": 3 },
+      { "id": "chapman/layout", "span": 1, "rowSpan": 1 },
+      { "id": "chapman/tiling", "span": 1, "rowSpan": 1 },
+      { "id": "chapman/dnd", "span": 1, "rowSpan": 1 },
+      { "id": "chapman/awake", "span": 1, "rowSpan": 1 },
+      { "id": "chapman/lid", "span": 1, "rowSpan": 1 },
+      { "id": "chapman/limits", "span": 1, "rowSpan": 1 },
+      { "id": "chapman/power", "span": 1, "rowSpan": 1 },
+      { "id": "chapman/ipad", "span": 1, "rowSpan": 1 },
+      { "id": "settings", "span": 1, "rowSpan": 1 }
     ]
   },
   "motion": {

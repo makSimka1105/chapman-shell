@@ -7,16 +7,7 @@ import qs.widgets.grid
 Item {
     id: previewRoot
 
-    readonly property var legacy: ({ tiling: "chapman/tiling", lid: "chapman/lid", limits: "chapman/limits", ipad: "chapman/ipad" })
-
     implicitHeight: preview.implicitHeight + 12
-
-    function tileName(id) {
-        if (id === "settings")
-            return "Settings";
-        const entry = ModuleService.list.find(candidate => candidate.id === id);
-        return entry ? entry.name : id;
-    }
 
     EditableGrid {
         id: preview
@@ -24,22 +15,22 @@ Item {
         y: 6
         anchors.horizontalCenter: parent.horizontalCenter
         editMode: true
-        sourceItems: (IslandConfig.data.home.tiles ?? []).map(tile => Object.assign({}, tile, { id: previewRoot.legacy[tile.id] ?? tile.id }))
-        columns: IslandConfig.data.home.columns ?? 3
+        sourceItems: IslandConfig.homeItems
+        columns: IslandConfig.data.home.columns ?? 10
         cellWidth: IslandConfig.data.home.cell.width ?? 58
         cellHeight: IslandConfig.data.home.cell.height ?? 46
         gap: IslandConfig.data.home.gap ?? 8
-        isAvailable: id => id === "settings" || ModuleService.widget(id) !== undefined
+        isAvailable: item => item.enabled !== false && (item.id === "settings" || ModuleService.widget(item.id) !== undefined || ["media", "clock", "battery", "links", "usage"].indexOf(item.id) >= 0)
         delegate: previewTile
-        commitHandler: items => IslandConfig.set("home.tiles", items)
-        onRemoveRequested: index => IslandConfig.set("home.tiles", sourceItems.filter((tile, i) => i !== index))
+        commitHandler: items => IslandConfig.setHomeItems(items)
+        onRemoveRequested: index => IslandConfig.setHomeItems(IslandConfig.homeItems.filter((item, i) => i !== index))
     }
 
     Component {
         id: previewTile
 
         Rectangle {
-            property var tileData: ({ id: "", span: 1 })
+            property var tileData: ({ id: "", span: 1, rowSpan: 1 })
 
             radius: Tokens.radiusRow
             color: Theme.card
@@ -54,5 +45,13 @@ Item {
                 font.pixelSize: Tokens.fontCaption
             }
         }
+    }
+
+    function tileName(id) {
+        const names = { media: "Медиа", clock: "Часы", battery: "Батарея", links: "Ссылки", usage: "Usage", settings: "Settings" };
+        if (names[id] !== undefined)
+            return names[id];
+        const entry = ModuleService.list.find(candidate => candidate.id === id);
+        return entry ? entry.name : id;
     }
 }

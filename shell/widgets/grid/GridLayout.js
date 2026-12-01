@@ -7,7 +7,7 @@ function packCells(cards, order, columns, isAvailable) {
         const card = cards[sourceIndex];
         if (!card)
             continue;
-        if (isAvailable && !isAvailable(card.id)) {
+        if (isAvailable && !isAvailable(card)) {
             cells[sourceIndex] = null;
             continue;
         }

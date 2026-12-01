@@ -175,7 +175,7 @@ FloatingWindow {
             const grid = IslandConfig.editGrid;
             return JSON.stringify({
                 editing: IslandConfig.homeEditing,
-                tiles: IslandConfig.data.home.tiles,
+                tiles: IslandConfig.homeItems,
                 slots: grid ? grid.slotLayout.slots : [],
                 dragIndex: grid ? grid.draggingSourceIndex : -1,
                 dragCell: grid ? grid.dragCell : null

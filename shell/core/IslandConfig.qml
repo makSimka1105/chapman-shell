@@ -14,6 +14,25 @@ Singleton {
     property bool homeEditing: false
     property var editGrid: null
 
+    readonly property var homeItems: {
+        const home = data.home ?? {};
+        const items = home.items ?? [];
+        const tiles = home.tiles;
+        const masonry = items.some(entry => entry.col !== undefined) || (items.length === 0 && Array.isArray(tiles));
+        if (!masonry)
+            return items;
+        const sizes = { media: { span: 4, rowSpan: 2 }, clock: { span: 2, rowSpan: 2 }, battery: { span: 2, rowSpan: 2 }, links: { span: 2, rowSpan: 3 }, usage: { span: 3, rowSpan: 3 } };
+        const legacy = { tiling: "chapman/tiling", lid: "chapman/lid", limits: "chapman/limits", ipad: "chapman/ipad" };
+        const widgets = items.filter(entry => entry.id !== "tiles").map(entry => Object.assign({ id: entry.id, span: 1, rowSpan: 1 }, sizes[entry.id], entry.enabled === undefined ? {} : { enabled: entry.enabled }));
+        const buttons = (Array.isArray(tiles) ? tiles : (defaults.home.items ?? []).filter(entry => sizes[entry.id] === undefined)).map(tile => typeof tile === "string" ? { id: legacy[tile] ?? tile, span: 1, rowSpan: 1 } : { id: legacy[tile.id] ?? tile.id, span: tile.span ?? 1, rowSpan: tile.rowSpan ?? 1 });
+        return widgets.concat(buttons);
+    }
+
+    function setHomeItems(items) {
+        set("home.items", items);
+        reset("home.tiles");
+    }
+
     signal changed
 
     function get(path) {
@@ -35,8 +54,6 @@ Singleton {
                 if (Array.isArray(rest[zone]))
                     rest[zone] = { items: rest[zone] };
         const home = tree.home;
-        if (home !== undefined && Array.isArray(home.tiles))
-            home.tiles = home.tiles.map(tile => typeof tile === "string" ? { id: tile, span: 1, rowSpan: 1 } : tile);
         if (home !== undefined && Array.isArray(home.columns)) {
             home.items = home.columns.reduce((items, column, col) => items.concat(column.items.map(item => Object.assign({ col: col, span: 1 }, item))), []);
             home.grid = Object.assign({ columns: home.columns.length }, home.grid);
