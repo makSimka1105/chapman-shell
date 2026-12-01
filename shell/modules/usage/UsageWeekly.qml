@@ -18,10 +18,10 @@ Column {
     readonly property var peak: full.reduce((best, week) => !best || Usage.weekTokens(week) > Usage.weekTokens(best) ? week : best, null)
     readonly property real used: Usage.windowUsed(source, "seven_day")
     readonly property var cards: [
-        { title: "Эта неделя", value: Usage.tokensText(Usage.weekTokens(current)), note: current ? "с " + Usage.shortDate(current.from) + " · " + Math.round(current.reqs) + " запросов" : "нет данных" },
-        { title: "Средняя неделя", value: Usage.tokensText(average), note: full.length + " полных нед. · эта " + Usage.deltaText(Usage.weekTokens(current), average) },
-        { title: "Пик", value: peak ? Usage.tokensText(Usage.weekTokens(peak)) : "-", note: peak ? "неделя с " + Usage.shortDate(peak.from) : "нет полных недель" },
-        { title: "Весь лимит ≈", value: used >= estimateFrom ? Usage.tokensText(Usage.weekTokens(current) / used) : "-", note: Math.round(used * 100) + "% недели потрачено" }
+        { title: "This week", value: Usage.tokensText(Usage.weekTokens(current)), note: current ? "since " + Usage.shortDate(current.from) + " · " + Math.round(current.reqs) + " requests" : "no data" },
+        { title: "Average week", value: Usage.tokensText(average), note: full.length + " full weeks · this " + Usage.deltaText(Usage.weekTokens(current), average) },
+        { title: "Peak", value: peak ? Usage.tokensText(Usage.weekTokens(peak)) : "-", note: peak ? "week since " + Usage.shortDate(peak.from) : "no full weeks" },
+        { title: "Whole limit ≈", value: used >= estimateFrom ? Usage.tokensText(Usage.weekTokens(current) / used) : "-", note: Math.round(used * 100) + "% of the week spent" }
     ]
 
     function toggle(from) {
@@ -87,7 +87,7 @@ Column {
 
     UsageCard {
         width: parent.width
-        title: "Токены по неделям лимита"
+        title: "Tokens per limit week"
 
         Flow {
             width: parent.width
@@ -140,7 +140,7 @@ Column {
 
         Label {
             visible: root.shown.length === 0
-            text: "Выбери недели выше"
+            text: "Pick weeks above"
             color: Theme.textDim
             font.pixelSize: Tokens.fontSmall
         }
@@ -148,7 +148,7 @@ Column {
 
     UsageCard {
         width: parent.width
-        title: "Модели за 30 дней"
+        title: "Models for 30 days"
 
         UsageTable {
             width: parent.width

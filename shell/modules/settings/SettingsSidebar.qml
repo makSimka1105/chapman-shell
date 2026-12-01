@@ -32,7 +32,7 @@ Item {
         SettingsSearch {
             id: search
             width: parent.width
-            placeholder: "Поиск"
+            placeholder: "Search"
             onAccepted: root.submitted()
             onEdited: text => root.searchEdited(text)
         }

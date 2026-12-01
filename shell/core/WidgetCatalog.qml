@@ -3,28 +3,28 @@ import QtQuick
 import Quickshell
 
 Singleton {
-    readonly property var categories: ["Часы", "Батарея", "Сеть", "Медиа", "Система", "Остров"]
+    readonly property var categories: ["Clock", "Battery", "Network", "Media", "System", "Island"]
     readonly property var icons: ["󰥔", "󰁹", "󰖩", "󰝚", "󰒓", "󰍜"]
     function kind(id, title, description, category, sizes, restVariant, states = []) {
         return { id, title, description, category, sizes, restVariant, states };
     }
     readonly property var buttons: ["1x1", "2x1", "2x2"]
     readonly property var kinds: [
-        kind("clock", "Часы", "Текущее время", "Часы", ["1x1", "1x2", "2x1"], ["time", "seconds", "date"]),
-        kind("calendarClock", "Часы с датой", "Время и день недели", "Часы", ["2x2"], []),
-        kind("calendar", "Календарь", "Сегодняшняя дата", "Часы", ["2x2"], []),
-        kind("battery", "Заряд устройств", "Батарея ноутбука, наушников и кейса", "Батарея", ["1x1", "2x1", "4x1", "2x2"], ["icon", "both", "percent", "ring"], ["charging", "low"]),
-        kind("status", "Wi-Fi и заряд", "Сеть и уровень батареи в одном слоте", "Сеть", ["1x1", "2x1"], ["icon", "name"], ["charging", "low"]),
-        kind("wifi", "Wi-Fi", "Подключение и имя сети", "Сеть", buttons, ["icon"], ["connected", "disconnected"]),
-        kind("bluetooth", "Bluetooth", "Подключённые устройства", "Сеть", buttons, ["icon"], ["connected", "disconnected"]),
-        kind("media", "Медиаплеер", "Обложка и текущий трек", "Медиа", buttons.concat(["4x2"]), ["icon"], ["playing", "paused"]),
-        kind("notifications", "Уведомления", "Последние события", "Система", buttons, ["icon"], ["dnd"]),
-        kind("usage", "Лимиты", "Использование сервисов", "Остров", buttons.concat(["3x3"]), []),
-        kind("workspaces", "Рабочие столы", "Столы активного экрана", "Остров", [], ["dots", "numbers"]),
-        kind("equalizer", "Эквалайзер", "Уровень звука", "Медиа", [], [""]),
-        kind("layout", "Раскладка", "Язык клавиатуры", "Система", [], ["code"]),
-        kind("settings", "Настройки", "Открыть настройки оболочки", "Система", buttons, [])
-    ].concat(ModuleService.list.filter(entry => ModuleService.widget(entry.id)).map(entry => kind(entry.id, entry.name, "Модуль оболочки", "Система", buttons, [""])))
+        kind("clock", "Clock", "Current time", "Clock", ["1x1", "1x2", "2x1"], ["time", "seconds", "date"]),
+        kind("calendarClock", "Clock with date", "Time and weekday", "Clock", ["2x2"], []),
+        kind("calendar", "Calendar", "Today date", "Clock", ["2x2"], []),
+        kind("battery", "Device charge", "Laptop, earbuds and case battery", "Battery", ["1x1", "2x1", "4x1", "2x2"], ["icon", "both", "percent", "ring"], ["charging", "low"]),
+        kind("status", "Wi-Fi and charge", "Network and battery level in one slot", "Network", ["1x1", "2x1"], ["icon", "name"], ["charging", "low"]),
+        kind("wifi", "Wi-Fi", "Connection and network name", "Network", buttons, ["icon"], ["connected", "disconnected"]),
+        kind("bluetooth", "Bluetooth", "Connected devices", "Network", buttons, ["icon"], ["connected", "disconnected"]),
+        kind("media", "Media player", "Cover art and current track", "Media", buttons.concat(["4x2"]), ["icon"], ["playing", "paused"]),
+        kind("notifications", "Notifications", "Recent events", "System", buttons, ["icon"], ["dnd"]),
+        kind("usage", "Limits", "Service usage", "Island", buttons.concat(["3x3"]), []),
+        kind("workspaces", "Workspaces", "Workspaces of the active output", "Island", [], ["dots", "numbers"]),
+        kind("equalizer", "Equalizer", "Sound level", "Media", [], [""]),
+        kind("layout", "Layout", "Keyboard language", "System", [], ["code"]),
+        kind("settings", "Settings", "Open shell settings", "System", buttons, [])
+    ].concat(ModuleService.list.filter(entry => ModuleService.widget(entry.id)).map(entry => kind(entry.id, entry.name, "Shell module", "System", buttons, [""])))
 
     function homeComponent(id, span, rows, components) {
         if (!supports(id, true)) return null;

@@ -98,7 +98,7 @@ Singleton {
 
     Process {
         id: pickProcess
-        command: [Quickshell.shellDir + "/../../../bin/chapman-pick", "Обои для темы"]
+        command: [Quickshell.shellDir + "/../../../bin/chapman-pick", "Theme wallpapers"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const paths = text.split("\n").filter(path => path.length > 0);

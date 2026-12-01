@@ -3,74 +3,74 @@ import qs.services
 
 Section {
     key: "notifications"
-    title: "Уведомления"
+    title: "Notifications"
     glyph: "󰂚"
-    subtitle: "Не беспокоить, история и время показа"
+    subtitle: "Do not disturb, history and display time"
     groups: [
         {
-            title: "Режим",
+            title: "Mode",
             rows: [
                 {
                     type: "toggle",
                     path: "notifications.dnd",
-                    title: "Не беспокоить",
-                    subtitle: "Критичные уведомления приходят всегда",
-                    searchText: "dnd не беспокоить тишина уведомления"
+                    title: "Do not disturb",
+                    subtitle: "Critical notifications always arrive",
+                    searchText: "dnd do not disturb silence notifications"
                 }
             ]
         },
         {
-            title: "История",
+            title: "History",
             rows: [
                 {
                     type: "info",
-                    title: "Уведомлений в истории",
-                    searchText: "история уведомлений history счётчик",
+                    title: "Notifications in history",
+                    searchText: "notification history counter",
                     read: () => String(Notifications.history.length)
                 },
                 {
                     type: "actions",
-                    title: "Очистить историю",
-                    subtitle: "Убрать все сохранённые уведомления",
-                    searchText: "очистить историю удалить clear history",
+                    title: "Clear history",
+                    subtitle: "Remove all saved notifications",
+                    searchText: "clear history remove",
                     actions: [
-                        { glyph: "󰆴", label: "Очистить", run: () => Notifications.clear() }
+                        { glyph: "󰆴", label: "Clear", run: () => Notifications.clear() }
                     ]
                 }
             ]
         },
         {
-            title: "Время показа",
+            title: "Display time",
             rows: [
                 {
                     type: "slider",
                     path: "notifications.timeout.low",
-                    title: "Низкая важность",
-                    searchText: "таймаут время показа low timeout уведомления",
+                    title: "Low urgency",
+                    searchText: "timeout display time low notifications",
                     min: 500,
                     max: 10000,
                     step: 250,
-                    format: value => (value / 1000).toFixed(1) + " с"
+                    format: value => (value / 1000).toFixed(1) + " s"
                 },
                 {
                     type: "slider",
                     path: "notifications.timeout.normal",
-                    title: "Обычная важность",
-                    searchText: "таймаут время показа normal timeout уведомления",
+                    title: "Normal urgency",
+                    searchText: "timeout display time normal notifications",
                     min: 500,
                     max: 10000,
                     step: 250,
-                    format: value => (value / 1000).toFixed(1) + " с"
+                    format: value => (value / 1000).toFixed(1) + " s"
                 },
                 {
                     type: "slider",
                     path: "notifications.timeout.critical",
-                    title: "Критичная важность",
-                    searchText: "таймаут время показа critical timeout уведомления",
+                    title: "Critical urgency",
+                    searchText: "timeout display time critical notifications",
                     min: 500,
                     max: 10000,
                     step: 250,
-                    format: value => (value / 1000).toFixed(1) + " с"
+                    format: value => (value / 1000).toFixed(1) + " s"
                 }
             ]
         }

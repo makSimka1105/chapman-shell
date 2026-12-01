@@ -16,7 +16,7 @@ Singleton {
     readonly property var months: cache.months ?? []
     readonly property date updated: new Date(cache.fetched_at ?? 0)
     readonly property bool known: cache.fetched_at !== undefined
-    readonly property string sinceLabel: cache.since ? "с " + Qt.formatDate(new Date(cache.since), "dd.MM") : "за всё время"
+    readonly property string sinceLabel: cache.since ? "since " + Qt.formatDate(new Date(cache.since), "dd.MM") : "all time"
     readonly property var windowSpans: ({
             five_hour: 5 * 3600000,
             seven_day: 7 * 86400000
@@ -36,12 +36,12 @@ Singleton {
     readonly property var nearestWindow: limitWindows.reduce((best, item) => !best || new Date(item.window.resets_at) < new Date(best.window.resets_at) ? item : best, null)
     readonly property var tightWindow: limitWindows.reduce((best, item) => !best || item.window.used > best.window.used ? item : best, null)
     readonly property var statusTexts: ({
-            "ok": "в норме",
-            "out of budget": "бюджет исчерпан",
-            "not logged in": "нет входа",
-            "no usage endpoint": "без запроса лимита",
-            "active, no spend data": "активен",
-            "network error": "нет сети"
+            "ok": "ok",
+            "out of budget": "out of budget",
+            "not logged in": "not signed in",
+            "no usage endpoint": "no limit endpoint",
+            "active, no spend data": "active",
+            "network error": "network error"
         })
     readonly property color inputColor: "#9ab8e8"
     readonly property color outputColor: "#f2a66b"
@@ -50,11 +50,11 @@ Singleton {
     function untilText(moment) {
         const minutes = Math.max(0, Math.round((moment - new Date()) / 60000));
         if (minutes < 60)
-            return minutes + "м";
+            return minutes + "m";
         const hours = Math.floor(minutes / 60);
         if (hours < 48)
-            return hours + "ч " + minutes % 60 + "м";
-        return Math.floor(hours / 24) + "д " + hours % 24 + "ч";
+            return hours + "h " + minutes % 60 + "m";
+        return Math.floor(hours / 24) + "d " + hours % 24 + "h";
     }
 
     function statusText(status) {
@@ -186,7 +186,7 @@ Singleton {
     }
 
     function dayLabel(iso) {
-        return ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(iso + "T12:00:00").getDay()];
+        return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date(iso + "T12:00:00").getDay()];
     }
 
     function deltaText(value, base) {

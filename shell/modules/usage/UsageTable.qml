@@ -25,12 +25,12 @@ Column {
     Row {
         height: 22
 
-        Cell { width: root.nameWidth; text: "МОДЕЛЬ"; color: Theme.textDim; font.pixelSize: Tokens.fontMicro; font.weight: Font.DemiBold }
-        Cell { width: root.sourceWidth; visible: root.showSource; text: "ИСТОЧНИК"; color: Theme.textDim; font.pixelSize: Tokens.fontMicro; font.weight: Font.DemiBold }
+        Cell { width: root.nameWidth; text: "MODEL"; color: Theme.textDim; font.pixelSize: Tokens.fontMicro; font.weight: Font.DemiBold }
+        Cell { width: root.sourceWidth; visible: root.showSource; text: "SOURCE"; color: Theme.textDim; font.pixelSize: Tokens.fontMicro; font.weight: Font.DemiBold }
         Cell { width: root.tokensColumnWidth; text: "INPUT"; horizontalAlignment: Text.AlignRight; color: Theme.textDim; font.pixelSize: Tokens.fontMicro; font.weight: Font.DemiBold }
         Cell { width: root.tokensColumnWidth; text: "OUTPUT"; horizontalAlignment: Text.AlignRight; color: Theme.textDim; font.pixelSize: Tokens.fontMicro; font.weight: Font.DemiBold }
-        Cell { width: root.priceColumnWidth; text: "ЦЕНА IN / OUT, 1M"; horizontalAlignment: Text.AlignRight; color: Theme.textDim; font.pixelSize: Tokens.fontMicro; font.weight: Font.DemiBold }
-        Cell { width: root.equivalentColumnWidth; text: "ЭКВИВАЛЕНТ"; horizontalAlignment: Text.AlignRight; color: Theme.textDim; font.pixelSize: Tokens.fontMicro; font.weight: Font.DemiBold }
+        Cell { width: root.priceColumnWidth; text: "PRICE IN / OUT, 1M"; horizontalAlignment: Text.AlignRight; color: Theme.textDim; font.pixelSize: Tokens.fontMicro; font.weight: Font.DemiBold }
+        Cell { width: root.equivalentColumnWidth; text: "EQUIVALENT"; horizontalAlignment: Text.AlignRight; color: Theme.textDim; font.pixelSize: Tokens.fontMicro; font.weight: Font.DemiBold }
     }
 
     Repeater {
@@ -64,14 +64,14 @@ Column {
 
                     Cell {
                         width: parent.width
-                        text: line.modelData.p ? Usage.priceText(line.modelData.p[0]) + " / " + Usage.priceText(line.modelData.p[1]) : "нет цены"
+                        text: line.modelData.p ? Usage.priceText(line.modelData.p[0]) + " / " + Usage.priceText(line.modelData.p[1]) : "no price"
                         horizontalAlignment: Text.AlignRight
                     }
 
                     Cell {
                         width: parent.width
                         visible: line.cached
-                        text: line.cached ? "кэш " + Usage.priceText(line.modelData.p[2]) + " / " + Usage.priceText(line.modelData.p[3]) : ""
+                        text: line.cached ? "cache " + Usage.priceText(line.modelData.p[2]) + " / " + Usage.priceText(line.modelData.p[3]) : ""
                         color: Theme.textDim
                         font.pixelSize: Tokens.fontCaption
                         horizontalAlignment: Text.AlignRight

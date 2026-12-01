@@ -14,10 +14,10 @@ QtObject {
         DisplaysSection {},
         BatterySection {},
         AppearanceSection {},
-        Section { key: "wallpaper"; title: "Обои"; glyph: "󰸉"; ready: false },
+        Section { key: "wallpaper"; title: "Wallpaper"; glyph: "󰸉"; ready: false },
         NotificationsSection {},
         KeyboardSection {},
-        Section { key: "lock"; title: "Экран блокировки"; glyph: "󰌾"; ready: false },
+        Section { key: "lock"; title: "Lock screen"; glyph: "󰌾"; ready: false },
         TilingSection {},
         IslandSection {}
     ]

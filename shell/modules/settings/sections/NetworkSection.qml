@@ -5,43 +5,43 @@ Section {
     id: root
 
     key: "network"
-    title: "Сеть"
+    title: "Network"
     glyph: "󰛳"
-    subtitle: "Подключение и адреса"
+    subtitle: "Connection and addresses"
     groups: [
         {
-            title: "Подключение",
+            title: "Connection",
             rows: [
                 {
                     type: "info",
-                    title: "Wi-Fi сеть",
-                    searchText: "сеть wifi подключение network ssid",
-                    read: () => Wifi.current?.name ?? "Не подключено"
+                    title: "Wi-Fi network",
+                    searchText: "network wifi connection ssid",
+                    read: () => Wifi.current?.name ?? "Not connected"
                 },
                 {
                     type: "info",
-                    title: "Интерфейс",
-                    searchText: "сеть интерфейс interface wlan network",
-                    read: () => Wifi.device?.name ?? "Нет устройства"
+                    title: "Interface",
+                    searchText: "network interface wlan",
+                    read: () => Wifi.device?.name ?? "No device"
                 },
                 {
                     type: "info",
-                    title: "Сигнал",
-                    searchText: "сеть сигнал strength wifi network",
+                    title: "Signal",
+                    searchText: "network signal strength wifi",
                     read: () => Math.round(Status.wifiStrength * 100) + "%"
                 },
                 ...Object.entries(Wifi.addresses).map(([key]) => ({
                     type: "info",
                     title: root.addressTitle(key),
                     subtitle: key,
-                    searchText: "сеть адрес ip network address " + key,
-                    read: () => Wifi.addresses[key] ?? "Нет данных"
+                    searchText: "network address ip " + key,
+                    read: () => Wifi.addresses[key] ?? "No data"
                 }))
             ]
         }
     ]
 
     function addressTitle(key) {
-        return key === "IP4.ADDRESS" ? "IPv4 адрес" : key;
+        return key === "IP4.ADDRESS" ? "IPv4 address" : key;
     }
 }

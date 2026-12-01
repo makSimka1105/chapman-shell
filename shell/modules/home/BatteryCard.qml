@@ -14,11 +14,11 @@ Item {
     property int slotCount: 1
     property int columnCount: 1
     readonly property var devices: (Bluetooth.defaultAdapter?.devices.values ?? []).filter(device => device.connected && device.batteryAvailable && !device.name.toLowerCase().includes("airpods"))
-    readonly property var laptopSlot: ({ icon: "laptop", level: Status.batteryLevel, charging: Status.charging, name: "Ноутбук" })
+    readonly property var laptopSlot: ({ icon: "laptop", level: Status.batteryLevel, charging: Status.charging, name: "Laptop" })
     readonly property var podSlots: !Pods.available ? [] : [
-        { icon: "pod-left", level: Pods.left, charging: Pods.leftCharging, name: "Левый" },
-        { icon: "pod-right", level: Pods.right, charging: Pods.rightCharging, name: "Правый" },
-        { icon: "pods-case", level: Pods.box, charging: false, name: "Кейс" }
+        { icon: "pod-left", level: Pods.left, charging: Pods.leftCharging, name: "Left" },
+        { icon: "pod-right", level: Pods.right, charging: Pods.rightCharging, name: "Right" },
+        { icon: "pods-case", level: Pods.box, charging: false, name: "Case" }
     ]
     readonly property var deviceSlots: devices.map(device => ({ icon: "headphones", level: device.battery, charging: false, name: device.name }))
     readonly property var slots: {
@@ -56,7 +56,7 @@ Item {
 
             Image {
                 anchors.centerIn: parent
-                visible: slot.modelData.icon !== ""
+                visible: slot.modelData.icon !== "" && !slot.modelData.charging
                 width: parent.width * 0.44
                 height: width
                 source: visible ? Qt.resolvedUrl("../../icons/" + slot.modelData.icon + ".svg") : ""
@@ -71,10 +71,7 @@ Item {
 
             Glyph {
                 visible: slot.modelData.charging
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.rightMargin: -2
-                anchors.topMargin: -2
+                anchors.centerIn: parent
                 text: "󱐋"
                 color: Theme.charge
                 font.pixelSize: Math.max(9, parent.width * 0.3)
@@ -104,7 +101,7 @@ Item {
                 width: parent.width - 8
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
-                text: slot.modelData.empty ? "" : (slot.modelData.name + " " + Math.round(slot.modelData.level * 100) + "%")
+                text: slot.modelData.empty ? "" : Math.round(slot.modelData.level * 100) + "%"
                 color: slot.modelData.charging ? Theme.charge : Theme.text
                 font.pixelSize: Tokens.fontCaption
                 font.weight: Font.DemiBold

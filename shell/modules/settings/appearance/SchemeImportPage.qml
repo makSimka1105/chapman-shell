@@ -16,7 +16,7 @@ Column {
 
     Label {
         width: parent.width
-        text: "Цветовые схемы ghostty: тема получает палитру схемы и стекло темы glass. Обои добавь потом во вкладке «Темы»."
+        text: "Ghostty color schemes: the theme takes the scheme palette and the glass surface. Add wallpapers later in the Themes tab."
         wrapMode: Text.WordWrap
         color: Theme.textDim
         font.pixelSize: Tokens.fontBody
@@ -25,7 +25,7 @@ Column {
     TextField {
         id: search
         width: parent.width
-        placeholder: "Поиск среди " + Themes.schemes.length + " схем"
+        placeholder: "Search among " + Themes.schemes.length + " schemes"
     }
 
     Repeater {
@@ -88,7 +88,7 @@ Column {
                 anchors.verticalCenter: parent.verticalCenter
                 enabled: !scheme.done
                 glyph: scheme.done ? "󰄬" : "󰋺"
-                label: scheme.done ? "Готово" : "Импорт"
+                label: scheme.done ? "Done" : "Import"
                 onClicked: {
                     Themes.importScheme(scheme.modelData.name);
                     root.imported = [...root.imported, scheme.modelData.name];
@@ -99,7 +99,7 @@ Column {
 
     Label {
         visible: Themes.schemes.length > 0 && root.matches.length === root.shown
-        text: "Показаны первые " + root.shown + ", уточни поиск"
+        text: "Showing first " + root.shown + ", refine the search"
         color: Theme.textDim
         font.pixelSize: Tokens.fontSmall
     }

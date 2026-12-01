@@ -3,31 +3,31 @@ import qs.services
 
 Section {
     key: "sound"
-    title: "Звук"
+    title: "Sound"
     glyph: "󰕾"
-    subtitle: "Громкость и устройства"
+    subtitle: "Volume and devices"
     groups: [
         {
-            title: "Вывод",
+            title: "Output",
             rows: [
                 {
                     type: "slider",
-                    title: "Громкость",
-                    searchText: "громкость звук volume output вывод sink",
+                    title: "Volume",
+                    searchText: "volume sound output sink",
                     read: () => Audio.outputVolume,
                     write: value => Audio.setOutputVolume(value)
                 },
                 {
                     type: "toggle",
-                    title: "Без звука",
-                    searchText: "без звука mute тишина выключить",
+                    title: "Muted",
+                    searchText: "mute silence off",
                     read: () => Audio.outputMuted,
                     write: muted => Audio.setOutputMuted(muted)
                 },
                 {
                     type: "choice",
-                    title: "Устройство вывода",
-                    searchText: "устройство вывода device sink колонки наушники",
+                    title: "Output device",
+                    searchText: "output device sink speakers headphones",
                     options: () => Audio.outputDevices,
                     read: () => Audio.outputId,
                     write: id => Audio.selectOutput(id)
@@ -35,19 +35,19 @@ Section {
             ]
         },
         {
-            title: "Ввод",
+            title: "Input",
             rows: [
                 {
                     type: "slider",
-                    title: "Микрофон",
-                    searchText: "микрофон micro input запись ввод",
+                    title: "Microphone",
+                    searchText: "microphone mic input record",
                     read: () => Audio.inputVolume,
                     write: value => Audio.setInputVolume(value)
                 },
                 {
                     type: "toggle",
-                    title: "Микрофон выключен",
-                    searchText: "микрофон выключен mute input запись",
+                    title: "Microphone muted",
+                    searchText: "microphone mute input record",
                     read: () => Audio.inputMuted,
                     write: muted => Audio.setInputMuted(muted)
                 }

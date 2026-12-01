@@ -23,13 +23,13 @@ Item {
 
         Repeater {
             model: [
-                { id: "claude", label: "CL 5ч", window: "five_hour" },
-                { id: "codex", label: "CX 5ч", window: "five_hour" },
+                { id: "claude", label: "CL 5h", window: "five_hour" },
+                { id: "codex", label: "CX 5h", window: "five_hour" },
                 { id: "openrouter", label: "OR" },
-                { id: "claude", label: "CL 7д", window: "seven_day" },
-                { id: "codex", label: "CX 7д", window: "seven_day" },
-                { id: "opencode-go", label: "OC 5ч", window: "five_hour" },
-                { id: "opencode-go", label: "OC 7д", window: "seven_day" },
+                { id: "claude", label: "CL 7d", window: "seven_day" },
+                { id: "codex", label: "CX 7d", window: "seven_day" },
+                { id: "opencode-go", label: "OC 5h", window: "five_hour" },
+                { id: "opencode-go", label: "OC 7d", window: "seven_day" },
                 { id: "" }
             ]
 
@@ -41,7 +41,7 @@ Item {
                 readonly property bool money: modelData.window === undefined
                 readonly property real used: money ? Usage.openRouterUsed : Usage.windowUsed(modelData.id, modelData.window)
                 readonly property string valueText: money ? Usage.moneyText(Usage.openRouterSpend) : Math.round(used * 100) + "%"
-                readonly property string footText: money ? "из " + Usage.moneyText(Usage.openRouterLimit) : Usage.untilText(Usage.windowReset(modelData.id, modelData.window))
+                readonly property string footText: money ? "of " + Usage.moneyText(Usage.openRouterLimit) : Usage.untilText(Usage.windowReset(modelData.id, modelData.window))
 
                 width: root.cellWidth
                 height: root.cellHeight

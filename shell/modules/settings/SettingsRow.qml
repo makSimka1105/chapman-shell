@@ -83,7 +83,7 @@ Item {
             Label {
                 id: badge
                 anchors.centerIn: parent
-                text: "изменено"
+                text: "changed"
                 font.pixelSize: Tokens.fontCaption
                 color: Theme.accent
             }
@@ -203,7 +203,7 @@ Item {
         id: unknown
 
         Label {
-            text: "Неизвестный тип: " + root.row.type
+            text: "Unknown type: " + root.row.type
             font.pixelSize: Tokens.fontBody
             color: Theme.warning
         }

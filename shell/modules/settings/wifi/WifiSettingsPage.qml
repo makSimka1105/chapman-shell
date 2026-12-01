@@ -15,7 +15,7 @@ Column {
                 {
                     type: "toggle",
                     title: "Wi-Fi",
-                    subtitle: Networking.wifiHardwareEnabled ? "" : "Выключен кнопкой или в BIOS",
+                    subtitle: Networking.wifiHardwareEnabled ? "" : "Disabled by switch or BIOS",
                     read: () => Networking.wifiEnabled,
                     write: on => Networking.wifiEnabled = on
                 }
@@ -68,7 +68,7 @@ Column {
 
             Label {
                 width: parent.width
-                text: root.current && Wifi.revealed === root.current ? "Пароль: " + Wifi.revealedPsk : root.current ? [WifiSecurityType.toString(root.current.security), Math.round(root.current.signalStrength * 100) + "%", (Wifi.addresses["IP4.ADDRESS"] ?? "").split("/")[0]].filter(part => part).join("  ·  ") : ""
+                text: root.current && Wifi.revealed === root.current ? "Password: " + Wifi.revealedPsk : root.current ? [WifiSecurityType.toString(root.current.security), Math.round(root.current.signalStrength * 100) + "%", (Wifi.addresses["IP4.ADDRESS"] ?? "").split("/")[0]].filter(part => part).join("  ·  ") : ""
                 elide: Text.ElideRight
                 font.pixelSize: Tokens.fontCaption
                 color: Theme.textDim
@@ -89,13 +89,13 @@ Column {
 
             IconButton {
                 glyph: "󰖪"
-                label: "Отключиться"
+                label: "Disconnect"
                 onClicked: root.current.disconnect()
             }
 
             IconButton {
                 glyph: "󰆴"
-                label: "Забыть"
+                label: "Forget"
                 onClicked: Wifi.forget(root.current)
             }
         }
@@ -108,7 +108,7 @@ Column {
 
         Label {
             x: Tokens.marginRow
-            text: Wifi.networks.length === 0 ? "Поиск сетей…" : "Сети рядом"
+            text: Wifi.networks.length === 0 ? "Scanning…" : "Nearby networks"
             font.pixelSize: Tokens.fontSmall
             font.weight: Font.DemiBold
             color: Theme.textDim

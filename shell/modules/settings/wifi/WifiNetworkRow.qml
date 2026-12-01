@@ -56,7 +56,7 @@ Column {
 
             Label {
                 width: parent.width
-                text: Wifi.revealed === root.network ? "Пароль: " + Wifi.revealedPsk : [root.network.stateChanging ? "Подключение…" : root.network.connected ? "Подключено" : root.network.known ? "Сохранена" : "", WifiSecurityType.toString(root.network.security), Math.round(root.network.signalStrength * 100) + "%"].filter(part => part).join("  ·  ")
+                text: Wifi.revealed === root.network ? "Password: " + Wifi.revealedPsk : [root.network.stateChanging ? "Connecting…" : root.network.connected ? "Connected" : root.network.known ? "Saved" : "", WifiSecurityType.toString(root.network.security), Math.round(root.network.signalStrength * 100) + "%"].filter(part => part).join("  ·  ")
                 elide: Text.ElideRight
                 font.pixelSize: Tokens.fontCaption
                 color: Theme.textDim
@@ -79,14 +79,14 @@ Column {
             IconButton {
                 visible: root.secured
                 glyph: "󰌾"
-                label: root.network.known ? "Пароль" : "Ввести пароль"
+                label: root.network.known ? "Password" : "Enter password"
                 onClicked: Wifi.ask(root.network)
             }
 
             IconButton {
                 visible: root.network.known
                 glyph: "󰆴"
-                label: "Забыть"
+                label: "Forget"
                 onClicked: Wifi.forget(root.network)
             }
         }
@@ -99,7 +99,7 @@ Column {
         visible: active
 
         sourceComponent: PasswordField {
-            placeholder: root.network.known ? "Новый пароль" : "Пароль"
+            placeholder: root.network.known ? "New password" : "Password"
             problem: Wifi.problem
             onAccepted: text => Wifi.submit(text)
             onCancelled: Wifi.cancel()

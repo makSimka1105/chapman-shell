@@ -15,29 +15,29 @@ Item {
     readonly property var rails: [allRail].concat(Usage.sourceIds.map(id => sourceRail(id)), [historyRail])
     readonly property var allRail: ({
             key: "all",
-            title: "Общая",
+            title: "Overview",
             tint: Theme.text,
-            chip: Usage.tightWindow && Usage.tightWindow.window.used > 0.85 ? Usage.sourceName(Usage.tightWindow.id) + " " + Math.round(Usage.tightWindow.window.used * 100) + "%" : "в норме",
+            chip: Usage.tightWindow && Usage.tightWindow.window.used > 0.85 ? Usage.sourceName(Usage.tightWindow.id) + " " + Math.round(Usage.tightWindow.window.used * 100) + "%" : "ok",
             warn: Usage.tightWindow !== null && Usage.tightWindow.window.used > 0.85,
             figure: Usage.moneyText(costSum),
-            unit: "эквивалент, 7д",
+            unit: "equivalent, 7d",
             caption: "in " + Usage.tokensText(Usage.allTotal("i")) + " · out " + Usage.tokensText(Usage.allTotal("o")),
             segments: Usage.tokenIds.map(id => ({ ratio: Usage.total(id, "eq") / costSum, color: Usage.sourceColor(id) }))
         })
     readonly property var historyRail: ({
             key: "history",
-            title: "История",
+            title: "History",
             tint: Theme.text,
-            chip: "по неделям",
+            chip: "by weeks",
             figure: Usage.tokensText(weekSum),
-            unit: "токенов, эта неделя лимита",
+            unit: "tokens, this limit week",
             caption: Usage.subscriptionIds.map((id, index) => Usage.sourceName(id) + " " + Usage.tokensText(weekTotals[index])).join(" · "),
             segments: Usage.subscriptionIds.map((id, index) => ({ ratio: weekTotals[index] / Math.max(1, weekSum), color: Usage.sourceColor(id) }))
         })
 
     function sourceRail(id) {
         const item = Usage.source(id);
-        const tokenCaption = Usage.hasTokens(id) ? "in " + Usage.tokensText(Usage.total(id, "i")) + " · out " + Usage.tokensText(Usage.total(id, "o")) : "токенов за 7д нет";
+        const tokenCaption = Usage.hasTokens(id) ? "in " + Usage.tokensText(Usage.total(id, "i")) + " · out " + Usage.tokensText(Usage.total(id, "o")) : "no tokens for 7d";
         const rail = { key: id, title: item.name, tint: item.color, chip: Usage.statusText(item.status), warn: Usage.statusWarn(item.status), caption: tokenCaption };
         if (item.kind === "subscription")
             return Object.assign(rail, subscriptionRail(id, item));
@@ -47,10 +47,10 @@ Item {
     function subscriptionRail(id, item) {
         const windows = item.live.windows;
         if (windows.length === 0)
-            return { figure: "-", unit: "лимиты недоступны", segments: [] };
+            return { figure: "-", unit: "limits unavailable", segments: [] };
         const tight = windows.some(entry => entry.used > 0.85);
         return {
-            chip: tight ? "лимит почти исчерпан" : "сброс " + Usage.untilText(new Date(windows[0].resets_at)),
+            chip: tight ? "limit almost exhausted" : "resets " + Usage.untilText(new Date(windows[0].resets_at)),
             warn: tight,
             figure: Math.round(windows[0].used * 100) + "%",
             unit: windows.slice(1).map(entry => Math.round(entry.used * 100) + "% " + entry.label).join(" · "),
@@ -64,7 +64,7 @@ Item {
         const hasLimit = (live.limit ?? 0) > 0;
         return {
             figure: live.spend !== null ? Usage.moneyText(live.spend) : Usage.tokensText(Usage.tokenTotal(id)),
-            unit: hasLimit ? "из " + Usage.moneyText(live.limit) : live.spend !== null ? "без лимита" : "токенов, 7д",
+            unit: hasLimit ? "of " + Usage.moneyText(live.limit) : live.spend !== null ? "no limit" : "tokens, 7d",
             segments: [{ ratio: hasLimit ? live.spend / live.limit : Usage.series(id, "i")[6] / peak, color: item.color }]
         };
     }
@@ -88,7 +88,7 @@ Item {
         Label {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            text: Usage.known ? "обновлено " + Qt.formatTime(Usage.updated, "HH:mm") : "нет данных"
+            text: Usage.known ? "updated " + Qt.formatTime(Usage.updated, "HH:mm") : "no data"
             color: Theme.textDim
             font.pixelSize: Tokens.fontBody
             font.weight: Font.Medium

@@ -8,7 +8,7 @@ Item {
     required property string output
     readonly property var aliases: ({ "chapman/wifi": "wifi" })
     readonly property var map: ({
-            status: status,
+            status: statusWidget,
             workspaces: workspaces,
             equalizer: equalizer,
             clock: clock,
@@ -29,7 +29,7 @@ Item {
     }
 
     Component {
-        id: status
+        id: statusWidget
 
         RestStatus {}
     }

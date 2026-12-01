@@ -5,26 +5,26 @@ Section {
     key: "tiling"
     title: "Tiling"
     glyph: "󰭮"
-    subtitle: "Пресеты раскладки окон"
+    subtitle: "Window layout presets"
     groups: [
         {
-            title: "Раскладка",
+            title: "Layout",
             rows: [
                 {
                     type: "choice",
-                    title: "Пресет текущего рабочего стола",
-                    subtitle: "Повторный выбор возвращает окна как было",
-                    searchText: "tiling тайлинг раскладка пресет окна strip grid tabs float сетка",
+                    title: "Preset of the current workspace",
+                    subtitle: "Picking it again restores the previous windows",
+                    searchText: "tiling layout preset windows strip grid tabs float",
                     options: () => Tiling.presets,
                     read: () => Tiling.preset,
                     write: id => Tiling.apply(id)
                 },
                 {
                     type: "actions",
-                    title: "Вернуть окна как было",
-                    searchText: "restore вернуть сброс раскладки окон",
+                    title: "Restore windows",
+                    searchText: "restore reset window layout",
                     actions: [
-                        { glyph: "↺", label: "Восстановить", run: () => Tiling.restore() }
+                        { glyph: "↺", label: "Restore", run: () => Tiling.restore() }
                     ]
                 }
             ]

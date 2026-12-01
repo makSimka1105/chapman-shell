@@ -61,7 +61,7 @@ Column {
         anchors.horizontalCenter: parent.horizontalCenter
         topPadding: Tokens.marginScreen
         visible: !root.section.ready
-        text: "Скоро"
+        text: "Coming soon"
         font.pixelSize: Tokens.fontLabel
         color: Theme.textDim
     }

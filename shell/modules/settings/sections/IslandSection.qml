@@ -8,63 +8,63 @@ Section {
     id: root
 
     key: "island"
-    title: "Остров"
+    title: "Island"
     glyph: "󰍜"
-    subtitle: "Челка: редакторы раскрытой сетки и покоя"
+    subtitle: "Notch: editors for the expanded grid and the rest bar"
     groups: [
         {
-            title: "Редактор",
+            title: "Editor",
             rows: [
                 {
                     type: "toggle",
-                    title: "Редактировать сетку челки",
-                    subtitle: "Бейджи удаления, перетаскивание и размер прямо на челке; выход Esc или клик мимо",
-                    searchText: "остров челка редактор edit mode сетка перетащить island editor",
+                    title: "Edit the notch grid",
+                    subtitle: "Remove badges, dragging and resizing right on the notch; leave with Esc or a click outside",
+                    searchText: "island notch editor edit mode grid drag",
                     read: () => IslandConfig.homeEditing,
                     write: value => IslandConfig.homeEditing = value
                 },
-                { type: "actions", title: "Каталог виджетов", actions: [{ label: "Открыть", run: () => Spawn.run(["qs", "-p", Quickshell.shellDir, "ipc", "call", "catalog", "open", "home"]) }] },
-                root.dimension("Столбцы", "columns", GridUtils.maxColumns),
-                root.dimension("Строки", "rows", GridUtils.maxRows)
+                { type: "actions", title: "Widget catalog", actions: [{ label: "Open", run: () => Spawn.run(["qs", "-p", Quickshell.shellDir, "ipc", "call", "catalog", "open", "home"]) }] },
+                root.dimension("Columns", "columns", GridUtils.maxColumns),
+                root.dimension("Rows", "rows", GridUtils.maxRows)
             ]
         },
         {
-            title: "Превью",
+            title: "Preview",
             rows: [
                 {
                     type: "module",
-                    title: "Сетка челки как на раскрытой",
+                    title: "Notch grid as expanded",
                     source: "sections/IslandGridPreview.qml"
                 }
             ]
         },
         {
-            title: "Покой",
+            title: "Rest",
             rows: [
                 {
                     type: "toggle",
-                    title: "Редактировать покой",
-                    subtitle: "Перетаскивание по ширине, растягивание справа, удаление бейджем; выход Esc или клик мимо",
-                    searchText: "остров челка покой редактор rest editor",
+                    title: "Edit the rest bar",
+                    subtitle: "Drag along the bar, resize from the right, remove with the badge; leave with Esc or a click outside",
+                    searchText: "island notch rest editor",
                     read: () => IslandConfig.restEditing,
                     write: value => IslandConfig.restEditing = value
                 },
-                root.justifyRow("left", "Слева"),
-                root.justifyRow("center", "Центр"),
-                root.justifyRow("right", "Справа")
+                root.justifyRow("left", "Left"),
+                root.justifyRow("center", "Center"),
+                root.justifyRow("right", "Right")
             ]
         },
         {
-            title: "Покой: состав зон",
-            rows: [{ type: "module", title: "Перетащите виджет в нужную зону", source: "sections/RestZoneEditor.qml" }]
+            title: "Rest: zone contents",
+            rows: [{ type: "module", title: "Drag a widget into a zone", source: "sections/RestZoneEditor.qml" }]
         },
         {
-            title: "Сетка челки",
+            title: "Notch grid",
             rows: [
                 {
                     type: "slider",
-                    title: "Ширина клетки",
-                    searchText: "остров сетка клетка ширина cell width island grid",
+                    title: "Cell width",
+                    searchText: "island grid cell width",
                     min: 40,
                     max: 96,
                     step: 2,
@@ -74,8 +74,8 @@ Section {
                 },
                 {
                     type: "slider",
-                    title: "Высота клетки",
-                    searchText: "остров сетка клетка высота cell height island grid",
+                    title: "Cell height",
+                    searchText: "island grid cell height",
                     min: 32,
                     max: 80,
                     step: 2,
@@ -85,8 +85,8 @@ Section {
                 },
                 {
                     type: "slider",
-                    title: "Зазор",
-                    searchText: "остров сетка зазор gap island grid",
+                    title: "Gap",
+                    searchText: "island grid gap",
                     min: 0,
                     max: 24,
                     step: 1,
@@ -97,21 +97,21 @@ Section {
             ]
         },
         {
-            title: "Кнопки",
+            title: "Tiles",
             rows: root.tileRows
         }
     ]
 
-    readonly property var widgetNames: ({ media: "Медиа", clock: "Часы", battery: "Батарея", wifi: "Wi-Fi", bluetooth: "Bluetooth", notifications: "Уведомления", usage: "Usage", settings: "Settings" })
-    readonly property var zoneNames: ({ left: "Слева", center: "Центр", right: "Справа" })
-    readonly property var restNames: ({ workspaces: "Рабочие столы", equalizer: "Эквалайзер", clock: "Часы", layout: "Раскладка", bluetooth: "Bluetooth", battery: "Батарея", wifi: "Wi-Fi", status: "Wi-Fi и заряд", notifications: "Уведомления", media: "Медиа" })
+    readonly property var widgetNames: ({ media: "Media", clock: "Clock", battery: "Battery", wifi: "Wi-Fi", bluetooth: "Bluetooth", notifications: "Notifications", usage: "Usage", settings: "Settings" })
+    readonly property var zoneNames: ({ left: "Left", center: "Center", right: "Right" })
+    readonly property var restNames: ({ workspaces: "Workspaces", equalizer: "Equalizer", clock: "Clock", layout: "Layout", bluetooth: "Bluetooth", battery: "Battery", wifi: "Wi-Fi", status: "Wi-Fi and charge", notifications: "Notifications", media: "Media" })
     readonly property var restRows: ["left", "center", "right"].reduce((rows, zone) => rows.concat(root.zoneRows(zone)), [])
     readonly property var tileRows: IslandConfig.homeItems.map((tile, index) => ({
                 type: "actions",
                 title: root.tileName(tile.id),
-                subtitle: "Размер " + (tile.span ?? 1) + "x" + (tile.rowSpan ?? 1) + " кл.",
-                searchText: (root.tileName(tile.id) + " " + tile.id + " кнопка виджет убрать tile island").toLowerCase(),
-                actions: [{ glyph: "󰆴", label: "Убрать", run: () => root.removeTile(index) }]
+                subtitle: "Size " + (tile.span ?? 1) + "x" + (tile.rowSpan ?? 1) + " cells",
+                searchText: (root.tileName(tile.id) + " " + tile.id + " tile widget remove island").toLowerCase(),
+                actions: [{ glyph: "󰆴", label: "Remove", run: () => root.removeTile(index) }]
             }))
 
     function dimension(title, key, max) {
@@ -122,14 +122,14 @@ Section {
     function justifyRow(zone, label) {
         return {
             type: "choice",
-            title: "Выравнивание: " + label,
-            subtitle: "Как виджеты распределяются по ширине зоны",
-            searchText: ("остров покой выравнивание justify " + zone).toLowerCase(),
+            title: "Justify: " + label,
+            subtitle: "How widgets spread along the zone width",
+            searchText: ("island rest justify " + zone).toLowerCase(),
             options: () => [
-                { id: "start", label: "К краю" },
-                { id: "center", label: "По центру" },
-                { id: "end", label: "К другому краю" },
-                { id: "between", label: "Равномерно" }
+                { id: "start", label: "Start" },
+                { id: "center", label: "Center" },
+                { id: "end", label: "End" },
+                { id: "between", label: "Spread" }
             ],
             read: () => IslandConfig.get("rest." + zone + ".justify") ?? "start",
             write: value => IslandConfig.set("rest." + zone + ".justify", value)
@@ -141,9 +141,9 @@ Section {
         return items.map((item, index) => ({
                     type: "actions",
                     title: root.zoneNames[zone] + ": " + root.restName(item.id),
-                    subtitle: (item.variant ?? "") !== "" ? "Вариант " + item.variant : "",
-                    searchText: (root.zoneNames[zone] + " " + item.id + " покой убрать rest").toLowerCase(),
-                    actions: [{ glyph: "󰆴", label: "Убрать", run: () => root.removeRest(zone, index) }]
+                    subtitle: (item.variant ?? "") !== "" ? "Variant " + item.variant : "",
+                    searchText: (root.zoneNames[zone] + " " + item.id + " rest remove").toLowerCase(),
+                    actions: [{ glyph: "󰆴", label: "Remove", run: () => root.removeRest(zone, index) }]
                 }));
     }
 

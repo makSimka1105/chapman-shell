@@ -17,12 +17,12 @@ Column {
     readonly property var cards: windows.map(entry => ({
                 title: entry.label,
                 value: Math.round(entry.used * 100) + "%",
-                note: "сброс через " + Usage.untilText(new Date(entry.resets_at))
+                note: "resets in " + Usage.untilText(new Date(entry.resets_at))
             })).concat([
-        { title: "Токены " + Usage.sinceLabel, value: Usage.tokensText(sinceInput + sinceOutput), note: "in " + Usage.tokensText(sinceInput) + " · out " + Usage.tokensText(sinceOutput) },
-        { title: "Эквивалент " + Usage.sinceLabel, value: Usage.moneyText(Usage.sinceTotal(source, "eq")), note: "по прайсу API" },
-        { title: "Запросов, 7д", value: Math.round(requests).toString(), note: requests > 0 ? Usage.tokensText((input + output) / requests) + " на запрос" : "нет" },
-        { title: "Статус", value: Usage.statusText(item.status), note: item.provider }
+        { title: "Tokens " + Usage.sinceLabel, value: Usage.tokensText(sinceInput + sinceOutput), note: "in " + Usage.tokensText(sinceInput) + " · out " + Usage.tokensText(sinceOutput) },
+        { title: "Equivalent " + Usage.sinceLabel, value: Usage.moneyText(Usage.sinceTotal(source, "eq")), note: "by API price" },
+        { title: "Requests, 7d", value: Math.round(requests).toString(), note: requests > 0 ? Usage.tokensText((input + output) / requests) + " per request" : "none" },
+        { title: "Status", value: Usage.statusText(item.status), note: item.provider }
     ]).slice(0, 4)
 
     spacing: Tokens.spacingMedium
@@ -47,7 +47,7 @@ Column {
 
     UsageCard {
         width: parent.width
-        title: "Окна лимитов"
+        title: "Limit windows"
 
         Repeater {
             model: root.windows
@@ -57,7 +57,7 @@ Column {
 
                 width: parent.width
                 title: modelData.label
-                note: Math.round(modelData.used * 100) + "% · сброс " + Usage.untilText(new Date(modelData.resets_at))
+                note: Math.round(modelData.used * 100) + "% · resets " + Usage.untilText(new Date(modelData.resets_at))
                 used: modelData.used
                 pace: Usage.windowPace(modelData.id, new Date(modelData.resets_at))
                 tint: Usage.sourceColor(root.source)
@@ -66,7 +66,7 @@ Column {
 
         Label {
             visible: root.windows.length === 0
-            text: "Лимиты недоступны: " + Usage.statusText(root.item.status)
+            text: "Limits unavailable: " + Usage.statusText(root.item.status)
             color: Usage.statusWarn(root.item.status) ? Theme.warning : Theme.textDim
             font.pixelSize: Tokens.fontBody
         }

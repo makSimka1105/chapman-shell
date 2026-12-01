@@ -4,6 +4,6 @@ Section {
     key: "wifi"
     title: "Wi-Fi"
     glyph: "󰖩"
-    subtitle: "Сети, пароли и подключение"
+    subtitle: "Networks, passwords and connection"
     file: "wifi/WifiSettingsPage.qml"
 }

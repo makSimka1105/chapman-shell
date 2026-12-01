@@ -4,18 +4,18 @@ import qs.services
 
 Section {
     key: "keyboard"
-    title: "Клавиатура"
+    title: "Keyboard"
     glyph: "󰌌"
-    subtitle: "Раскладки ввода"
+    subtitle: "Input layouts"
     groups: [
         {
-            title: "Раскладка",
+            title: "Layout",
             rows: [
                 {
                     type: "choice",
-                    title: "Раскладка клавиатуры",
-                    subtitle: "Переключение через niri",
-                    searchText: "клавиатура раскладка язык keyboard layout switch",
+                    title: "Keyboard layout",
+                    subtitle: "Switched through niri",
+                    searchText: "keyboard layout language switch",
                     options: () => Compositor.layouts.map((name, index) => ({ id: String(index), label: name })),
                     read: () => String(Compositor.layoutIndex),
                     write: id => Spawn.run(["niri", "msg", "action", "switch-layout", id])

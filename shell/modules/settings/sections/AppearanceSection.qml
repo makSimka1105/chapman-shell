@@ -3,20 +3,20 @@ import qs.services
 
 Section {
     key: "appearance"
-    title: "Оформление"
+    title: "Appearance"
     glyph: "󰏘"
-    subtitle: "Темы, обои и цветовые схемы"
+    subtitle: "Themes, wallpapers and color schemes"
     pages: [
         {
             key: "themes",
-            title: "Темы",
+            title: "Themes",
             groups: [
                 {
-                    title: "Тема",
+                    title: "Theme",
                     rows: [
                         {
                             type: "themes",
-                            searchText: "тема тему theme темами оформление палитра цвета colors схема",
+                            searchText: "theme themes appearance palette colors scheme",
                             items: () => Themes.themes,
                             read: () => Theme.name,
                             write: id => Themes.apply(id),
@@ -24,20 +24,20 @@ Section {
                         },
                         {
                             type: "input",
-                            title: "Новая тема",
-                            searchText: "новая тема создать имя name theme",
-                            subtitle: "Копия текущей, id из латиницы и дефисов. Свои темы удаляются крестиком",
+                            title: "New theme",
+                            searchText: "new theme create name",
+                            subtitle: "Copy of the current one, id from latin letters and dashes. Own themes are removed with the cross",
                             placeholder: "my-theme",
                             write: id => Themes.create(id)
                         }
                     ]
                 },
                 {
-                    title: "Обои",
+                    title: "Wallpapers",
                     rows: [
                         {
                             type: "wallpapers",
-                            searchText: "обои обои wallpaper фон картинка",
+                            searchText: "wallpaper background picture",
                             items: () => Themes.themes.find(theme => theme.id === Theme.name)?.wallpapers ?? [],
                             read: () => Theme.wallpaper,
                             write: path => Themes.setWallpaper(path),
@@ -45,12 +45,12 @@ Section {
                         },
                         {
                             type: "actions",
-                            title: "Папка обоев темы",
-                            searchText: "папка обои добавить открыть folder wallpaper",
-                            subtitle: "Все картинки из неё доступны в выборе",
+                            title: "Theme wallpaper folder",
+                            searchText: "folder wallpaper add open",
+                            subtitle: "Every picture from it is available in the picker",
                             actions: [
-                                { glyph: "󰋩", label: "Добавить", run: () => Themes.pickWallpapers() },
-                                { glyph: "󰉋", label: "Открыть", run: () => Themes.openWallpapers() }
+                                { glyph: "󰋩", label: "Add", run: () => Themes.pickWallpapers() },
+                                { glyph: "󰉋", label: "Open", run: () => Themes.openWallpapers() }
                             ]
                         }
                     ]
@@ -59,7 +59,7 @@ Section {
         },
         {
             key: "import",
-            title: "Импорт",
+            title: "Import",
             file: "appearance/SchemeImportPage.qml"
         }
     ]

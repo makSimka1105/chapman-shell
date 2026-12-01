@@ -46,7 +46,7 @@ PanelWindow {
                 sourceComponent: active ? rest.component(parent.payload.kind) : null
                 onLoaded: if ("variant" in item) item.variant=DragManager.payload.variant ?? ""
             }
-            Label { anchors.top: parent.bottom; text: "Нет места"; visible: DragManager.cell !== null && !DragManager.preview }
+            Label { anchors.top: parent.bottom; text: "No space"; visible: DragManager.cell !== null && !DragManager.preview }
         }
     }
 }

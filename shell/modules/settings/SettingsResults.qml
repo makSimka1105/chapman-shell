@@ -15,7 +15,7 @@ Column {
 
     Label {
         x: Tokens.marginRow
-        text: root.found.entries.length === 0 ? "Ничего не найдено" : "Найдено: " + root.found.entries.length
+        text: root.found.entries.length === 0 ? "Nothing found" : "Found: " + root.found.entries.length
         font.pixelSize: Tokens.fontSmall
         font.weight: Font.DemiBold
         color: Theme.textDim
@@ -90,7 +90,7 @@ Column {
     Label {
         x: Tokens.marginRow
         visible: root.found.capped
-        text: "Показаны первые " + root.found.entries.length + ", уточните запрос"
+        text: "Showing first " + root.found.entries.length + ", refine the query"
         font.pixelSize: Tokens.fontCaption
         color: Theme.textDim
     }

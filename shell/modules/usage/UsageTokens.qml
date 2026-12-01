@@ -22,7 +22,7 @@ Column {
             id: leftCard
             height: parent.height
             width: (root.width - 12) * 0.62
-            title: Usage.history(root.source).days ? "Токены за неделю лимита с " + Usage.shortDate(Usage.chartDays(root.source)[0]) : "Токены по дням, input и output"
+            title: Usage.history(root.source).days ? "Tokens for the limit week since " + Usage.shortDate(Usage.chartDays(root.source)[0]) : "Tokens per day, input and output"
 
             UsageBars {
                 width: parent.width
@@ -35,7 +35,7 @@ Column {
             }
 
             Label {
-                text: "СЕГОДНЯ ПО ЧАСАМ, ЗАПРОСЫ"
+                text: "TODAY BY HOUR, REQUESTS"
                 color: Theme.textDim
                 font.pixelSize: Tokens.fontCaption
                 font.weight: Font.DemiBold
@@ -54,7 +54,7 @@ Column {
             id: rightCard
             height: parent.height
             width: (root.width - 12) * 0.38
-            title: "Input и output"
+            title: "Input and output"
 
             UsageSplit {
                 width: parent.width
@@ -64,7 +64,7 @@ Column {
             }
 
             Label {
-                text: "ЦЕНА ЗА 1M ТОКЕНОВ"
+                text: "PRICE PER 1M TOKENS"
                 color: Theme.textDim
                 font.pixelSize: Tokens.fontCaption
                 font.weight: Font.DemiBold
@@ -93,7 +93,7 @@ Column {
                         id: priceLabel
 
                         anchors.right: parent.right
-                        text: priceRow.modelData.p ? Usage.priceText(priceRow.modelData.p[0]) + " in · " + Usage.priceText(priceRow.modelData.p[1]) + " out" : "нет цены"
+                        text: priceRow.modelData.p ? Usage.priceText(priceRow.modelData.p[0]) + " in · " + Usage.priceText(priceRow.modelData.p[1]) + " out" : "no price"
                         color: Theme.textDim
                         font.pixelSize: Tokens.fontSmall
                     }
@@ -105,11 +105,11 @@ Column {
     UsageCard {
         visible: !root.hasData
         width: parent.width
-        title: "Токены"
+        title: "Tokens"
 
         Label {
             width: parent.width
-            text: "За последние 7 дней в локальных логах нет запросов через этот источник."
+            text: "No requests through this source in the local logs of the last 7 days."
             color: Theme.textDim
             font.pixelSize: Tokens.fontBody
             wrapMode: Text.WordWrap
@@ -119,7 +119,7 @@ Column {
     UsageCard {
         visible: root.hasData
         width: parent.width
-        title: "Модели: токены, цена API, эквивалент"
+        title: "Models: tokens, API price, equivalent"
 
         UsageTable {
             width: parent.width

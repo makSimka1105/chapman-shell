@@ -30,7 +30,7 @@ Rectangle {
         spacing: 2
 
         Glyph { anchors.horizontalCenter: parent.horizontalCenter; text: "󰝚"; color: Theme.faint; font.pixelSize: root.large ? Tokens.fontHeading : Tokens.fontIcon }
-        Label { visible: root.large; text: "Ничего не играет"; color: Theme.faint; font.pixelSize: Tokens.fontCaption }
+        Label { visible: root.large; text: "Nothing playing"; color: Theme.faint; font.pixelSize: Tokens.fontCaption }
     }
 
     ClippingRectangle {

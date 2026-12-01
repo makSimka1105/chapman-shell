@@ -94,11 +94,11 @@ Singleton {
         if (named)
             dirs = Object.assign({}, dirs, { [id]: dir });
         if (!named || typeof manifest.name !== "string" || typeof manifest.version !== "string" || manifest.plugin_api !== pluginApi || manifest.surfaces === null || typeof manifest.surfaces !== "object") {
-            fail(named ? id : dir, "неверный манифест или несовместимый plugin_api");
+            fail(named ? id : dir, "invalid manifest or unsupported plugin_api");
             return;
         }
         if (!shellFits(manifest.requires_shell)) {
-            fail(id, "requires_shell " + manifest.requires_shell + ", шелл " + shellVersion);
+            fail(id, "requires_shell " + manifest.requires_shell + ", shell " + shellVersion);
             return;
         }
         const widget = loadSurface(id, dir, manifest.surfaces.widget);

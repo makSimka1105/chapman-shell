@@ -11,10 +11,10 @@ Column {
     readonly property real sinceOutput: Usage.sinceTotal("", "o")
     readonly property var nearest: Usage.nearestWindow
     readonly property var cards: [
-        { title: "Эквивалент API, 7д", value: Usage.moneyText(costTotal), note: "все источники" },
-        { title: "Платим на деле", value: Usage.moneyText(Usage.keySpend), note: "ключи, расход по данным серверов" },
-        { title: "Токены " + Usage.sinceLabel, value: Usage.tokensText(sinceInput + sinceOutput), note: "in " + Usage.tokensText(sinceInput) + " · out " + Usage.tokensText(sinceOutput) },
-        { title: "Ближайший лимит", value: nearest ? Usage.untilText(new Date(nearest.window.resets_at)) : "-", note: nearest ? Usage.sourceName(nearest.id) + ", " + nearest.window.label + ", " + Math.round(nearest.window.used * 100) + "%" : "нет данных" }
+        { title: "API equivalent, 7d", value: Usage.moneyText(costTotal), note: "all sources" },
+        { title: "Actually paid", value: Usage.moneyText(Usage.keySpend), note: "keys, spend reported by servers" },
+        { title: "Tokens " + Usage.sinceLabel, value: Usage.tokensText(sinceInput + sinceOutput), note: "in " + Usage.tokensText(sinceInput) + " · out " + Usage.tokensText(sinceOutput) },
+        { title: "Nearest limit", value: nearest ? Usage.untilText(new Date(nearest.window.resets_at)) : "-", note: nearest ? Usage.sourceName(nearest.id) + ", " + nearest.window.label + ", " + Math.round(nearest.window.used * 100) + "%" : "no data" }
     ]
     readonly property var costSeries: Usage.tokenIds.map(id => ({
                 values: Usage.series(id, "eq"),
@@ -22,13 +22,13 @@ Column {
             }))
     readonly property var limitRows: Usage.limitWindows.map(entry => ({
                 title: Usage.sourceName(entry.id) + ", " + entry.window.label,
-                note: Math.round(entry.window.used * 100) + "% · сброс " + Usage.untilText(new Date(entry.window.resets_at)),
+                note: Math.round(entry.window.used * 100) + "% · resets " + Usage.untilText(new Date(entry.window.resets_at)),
                 used: entry.window.used,
                 pace: Usage.windowPace(entry.window.id, new Date(entry.window.resets_at)),
                 tint: Usage.sourceColor(entry.id)
             })).concat(Usage.keyIds.filter(id => (Usage.source(id).live?.limit ?? 0) > 0).map(id => ({
-                title: Usage.sourceName(id) + ", ключ",
-                note: Usage.moneyText(Usage.source(id).live.spend ?? 0) + " из " + Usage.moneyText(Usage.source(id).live.limit),
+                title: Usage.sourceName(id) + ", key",
+                note: Usage.moneyText(Usage.source(id).live.spend ?? 0) + " of " + Usage.moneyText(Usage.source(id).live.limit),
                 used: (Usage.source(id).live.spend ?? 0) / Usage.source(id).live.limit,
                 pace: -1,
                 tint: Usage.sourceColor(id)
@@ -63,7 +63,7 @@ Column {
             id: leftCard
             height: parent.height
             width: (root.width - 12) * 0.58
-            title: "Стоимость по дням, эквивалент"
+            title: "Cost per day, equivalent"
 
             UsageBars {
                 width: parent.width
@@ -93,7 +93,7 @@ Column {
             id: rightCard
             height: parent.height
             width: (root.width - 12) * 0.42
-            title: "Окна и лимиты"
+            title: "Windows and limits"
 
             Repeater {
                 model: root.limitRows
@@ -114,7 +114,7 @@ Column {
 
     UsageCard {
         width: parent.width
-        title: "Дороже всего за неделю"
+        title: "Most expensive this week"
 
         UsageTable {
             width: parent.width

@@ -51,7 +51,7 @@ Column {
 
         Label {
             visible: root.cache > 0
-            text: "из input в кэше " + Usage.tokensText(root.cache)
+            text: "input from cache " + Usage.tokensText(root.cache)
             color: Theme.textDim
             font.pixelSize: Tokens.fontSmall
         }

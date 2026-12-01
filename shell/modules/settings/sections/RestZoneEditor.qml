@@ -29,7 +29,7 @@ Row {
             Column {
                 id: column
                 x: 8; y: 8; width: parent.width - 16
-                Label { text: ["Слева", "Центр", "Справа"][zone.index] }
+                Label { text: ["Left", "Center", "Right"][zone.index] }
                 Repeater {
                     model: zone.items
                     Item {
