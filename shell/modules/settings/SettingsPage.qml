@@ -2,6 +2,7 @@ import QtQuick
 import qs.core
 import qs.services
 import qs.widgets
+import qs.modules.settings.wifi
 
 Column {
     id: root
