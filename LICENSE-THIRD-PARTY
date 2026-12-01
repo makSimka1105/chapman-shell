@@ -37,3 +37,10 @@ Files adapted from DankMaterialShell (quickshell/):
 - shell/widgets/grid/GridEditChrome.qml
   from Widgets/DGridEditChrome.qml (remove badge, border, resize handle,
   size label), simplified
+- shell/widgets/VectorSpringMotion.qml
+  from Modules/SurfaceWidgets/VectorSpringMotion.qml (spring integrator for
+  width/height/offset/radius with fixed substeps)
+- shell/core/Reactions.qml
+  transient activity model from Modules/DIsland/IslandController.qml
+  (systemStateActivities, transientTimeout) and IslandSystemSource.qml
+  (charging trigger)

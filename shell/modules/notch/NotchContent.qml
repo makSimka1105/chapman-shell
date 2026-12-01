@@ -61,6 +61,37 @@ Item {
         }
     }
 
+    Item {
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: notch.reactionSize.width
+        height: notch.reactionSize.height
+        opacity: notch.mode === "reaction" ? 1 : 0
+        visible: opacity > 0
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Tokens.durationQuick
+            }
+        }
+
+        BoltEmit {
+            id: reactionBolt
+
+            anchors.centerIn: parent
+            size: 22
+            travel: 12
+        }
+
+        Connections {
+            target: Reactions
+
+            function onTriggered(name) {
+                if (notch.mode === "reaction")
+                    reactionBolt.emit();
+            }
+        }
+    }
+
     HomeView {
         id: homeView
         anchors.horizontalCenter: parent.horizontalCenter

@@ -22,6 +22,15 @@ ShellRoot {
 
     Component.onCompleted: Clipboard.refresh()
 
+    Connections {
+        target: Status
+
+        function onChargingChanged() {
+            if (Status.charging)
+                Reactions.trigger("charging");
+        }
+    }
+
     Variants {
         model: Quickshell.screens
 
@@ -90,7 +99,6 @@ ShellRoot {
 
     IpcHandler {
         target: "catalog"
-
         function toggle(zone: string): void {
             catalogWindow.toggle(zone);
         }
@@ -105,6 +113,18 @@ ShellRoot {
 
         function title(name: string): void {
             catalogWindow.title = name;
+        }
+    }
+
+    IpcHandler {
+        target: "reactions"
+
+        function fire(name: string, timeout: int): void {
+            Reactions.trigger(name, timeout > 0 ? timeout : undefined);
+        }
+
+        function state(): string {
+            return JSON.stringify(Reactions.pending);
         }
     }
 

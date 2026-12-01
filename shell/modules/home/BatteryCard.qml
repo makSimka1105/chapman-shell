@@ -143,6 +143,22 @@ Item {
             }
         }
 
+        BoltEmit {
+            id: boltPulse
+
+            anchors.horizontalCenter: parent.horizontalCenter
+            size: 16
+        }
+
+    }
+
+    Connections {
+        target: Reactions
+
+        function onTriggered(name) {
+            if (name === "charging")
+                boltPulse.emit();
+        }
     }
 
 }

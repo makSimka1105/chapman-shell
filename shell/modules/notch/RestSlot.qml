@@ -109,11 +109,12 @@ Item {
         const spare = available > 0 && growSum > 0 ? Math.max(0, available - total) : 0;
         const used = total + spare;
         const free = Math.max(0, width - used);
+        const squeeze = used > width && width > 0 ? width / used : 1;
         let x = zone.justify === "end" ? free : zone.justify === "center" ? free / 2 : 0;
         const extra = zone.justify === "between" && order.length > 1 ? free / (order.length - 1) : 0;
         for (const slot of order) {
             const grow = slot.modelData.grow ?? 0;
-            slot.planWidth = slotBase(slot) + (grow > 0 ? spare * grow / growSum : 0);
+            slot.planWidth = (slotBase(slot) + (grow > 0 ? spare * grow / growSum : 0)) * squeeze;
         }
         for (const slot of order) {
             if (slot.index === dragIndex) {
@@ -261,6 +262,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.verticalCenter: parent.verticalCenter
                 width: slot.modelData.grow > 0 ? parent.width : implicitWidth
+                clip: true
                 sourceComponent: root.widgets.component(slot.modelData.id)
                 onLoaded: root.arrange()
 

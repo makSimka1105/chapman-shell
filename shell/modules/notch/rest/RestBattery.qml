@@ -2,6 +2,7 @@ import QtQuick
 import qs.core
 import qs.services
 import qs.widgets
+import qs.modules.home
 import qs.modules.notch
 
 Row {
@@ -43,6 +44,24 @@ Row {
         WifiArcs {
             anchors.centerIn: parent
             anchors.verticalCenterOffset: -1
+        }
+
+        BoltEmit {
+            id: boltPulse
+
+            anchors.centerIn: parent
+            anchors.verticalCenterOffset: -6
+            size: 18
+            travel: 22
+        }
+    }
+
+    Connections {
+        target: Reactions
+
+        function onTriggered(name) {
+            if (name === "charging")
+                boltPulse.emit();
         }
     }
 }

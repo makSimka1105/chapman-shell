@@ -1,6 +1,7 @@
 import QtQuick
 import qs.core
 import qs.services
+import qs.widgets
 
 Item {
     id: root
@@ -8,7 +9,7 @@ Item {
     required property string output
     property string state: "rest"
     property bool pinned
-    readonly property string mode: state === "control" || state === "themes" || state === "search" ? state : Notifications.current ? "notification" : Osd.active && state === "rest" ? "osd" : state
+    readonly property string mode: state === "control" || state === "themes" || state === "search" ? state : Notifications.current ? "notification" : Osd.active && state === "rest" ? "osd" : Reactions.any && state === "rest" ? "reaction" : state
 
     readonly property int restWidth: typeof IslandConfig.data.rest.layout.width === "number" ? IslandConfig.data.rest.layout.width : IslandConfig.data.size.restWidth > 0 ? IslandConfig.data.size.restWidth : 340
     readonly property int restHeight: IslandConfig.data.size.restHeight > 0 ? IslandConfig.data.size.restHeight : 40
@@ -16,18 +17,21 @@ Item {
     readonly property size homeSize: Qt.size(content.homeView.implicitWidth, content.homeView.implicitHeight)
     readonly property size notificationSize: Qt.size(480, 104)
     readonly property size osdSize: Qt.size(300, 56)
+    readonly property size reactionSize: Qt.size(96, 44)
     readonly property real maxHeight: 700
     readonly property var sizes: ({
             rest: restSize,
             home: homeSize,
             notification: notificationSize,
-            osd: osdSize
+            osd: osdSize,
+            reaction: reactionSize
         })
     readonly property var radii: ({
             rest: 20,
             home: 36,
             notification: 30,
             osd: 24,
+            reaction: 22,
             control: 32,
             themes: 36,
             search: 36
@@ -37,7 +41,7 @@ Item {
 
     readonly property int morphDuration: Tokens.durationSlow
     readonly property bool hoverOpen: IslandConfig.data.behavior.hoverOpen
-    property real radius: radii[mode]
+    property real radius: motion.currentTopLeftRadius
     property real squash: 1
     // Light themes float as a detached island; dark themes stay as a notch.
     property real detach: state === "search" || Theme.light ? 1 : 0
@@ -79,24 +83,26 @@ Item {
         state = "rest";
     }
 
-    width: goal.width
-    height: goal.height
+    width: motion.currentWidth
+    height: motion.currentHeight
     onModeChanged: if (IslandConfig.data.motion.squash) squashAnimation.restart()
 
-    Behavior on width {
-        NumberAnimation {
-            duration: root.morphDuration
-            easing.type: Easing.OutBack
-            easing.overshoot: Tokens.overshootMild
-        }
-    }
+    readonly property var motionTarget: ({
+            width: goal.width,
+            height: goal.height,
+            offsetAlong: 0,
+            offsetCross: 0,
+            topLeftRadius: radii[mode],
+            topRightRadius: radii[mode],
+            bottomLeftRadius: radii[mode],
+            bottomRightRadius: radii[mode]
+        })
 
-    Behavior on height {
-        NumberAnimation {
-            duration: root.morphDuration
-            easing.type: Easing.OutBack
-            easing.overshoot: Tokens.overshootMild
-        }
+    onMotionTargetChanged: motion.setTarget(motionTarget)
+    Component.onCompleted: motion.snapTo(motionTarget)
+
+    VectorSpringMotion {
+        id: motion
     }
 
     Behavior on detach {
@@ -107,12 +113,6 @@ Item {
         }
     }
 
-    Behavior on radius {
-        NumberAnimation {
-            duration: root.morphDuration
-            easing.type: Easing.OutCubic
-        }
-    }
 
     SequentialAnimation {
         id: squashAnimation
