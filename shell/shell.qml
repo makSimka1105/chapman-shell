@@ -102,6 +102,10 @@ ShellRoot {
         function add(zone: string, id: string, variant: string): void {
             catalogWindow.insert(zone, id, variant);
         }
+
+        function title(name: string): void {
+            catalogWindow.title = name;
+        }
     }
 
     IpcHandler {
