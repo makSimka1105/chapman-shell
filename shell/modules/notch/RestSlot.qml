@@ -1,5 +1,6 @@
 import QtQuick
 import qs.core
+import qs.services
 
 Item {
     id: root
@@ -27,7 +28,7 @@ Item {
         const indexes = [];
         const items = zone.items ?? [];
         for (let index = 0; index < items.length; index++)
-            if (items[index].enabled && widgets.has(items[index].id))
+            if (items[index].enabled !== false && widgets.has(items[index].id))
                 indexes.push(index);
         return indexes;
     }
@@ -42,6 +43,11 @@ Item {
         return slot.content.implicitWidth;
     }
 
+    Rectangle {
+        anchors.fill: parent
+        visible: DragManager.receiver?.zones[root.zoneKey] === root && DragManager.zone === root.zoneKey
+        color: Qt.alpha(Theme.accent,0.2); radius: 10
+    }
     function baseWidth(slot) {
         if (!slot.content)
             return 0;
@@ -307,6 +313,7 @@ Item {
             }
 
             RestEditChrome {
+                payload: ({kind:slot.modelData.id,rest:true,from:"rest",zone:root.zoneKey,index:root.modelIndexes[slot.index],variant:slot.modelData.variant ?? ""})
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.verticalCenter: parent.verticalCenter
                 width: slot.width

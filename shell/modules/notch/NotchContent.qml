@@ -17,7 +17,9 @@ Item {
 
     clip: true
 
+    readonly property alias restZones: restReceiver.zones
     RestView {
+        id: restReceiver
         anchors.horizontalCenter: parent.horizontalCenter
         width: notch.restSize.width
         height: notch.restSize.height

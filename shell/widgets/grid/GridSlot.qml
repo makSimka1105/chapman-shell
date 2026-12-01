@@ -1,6 +1,7 @@
 import QtQuick
 import qs.core
 import qs.services
+import qs.widgets
 
 Item {
     id: root
@@ -143,9 +144,17 @@ Item {
         onWheel: wheel => wheel.accepted = true
     }
 
+    WidgetDragHandler {
+        enabled: root.grid.editMode && root.grid === DragManager.screens[root.grid.outputName]?.grid && !root.grid.interacting
+        payload: ({kind:root.tile.id,span:root.slot?.cols ?? 1,rowSpan:root.slot?.rows ?? 1,from:"grid",index:root.index})
+    }
+    Connections {
+        target: DragManager
+        function onSettled(index) { if (index === root.index) landing.restart(); }
+    }
     DragHandler {
         target: null
-        enabled: root.grid.editMode && (root.dragOrigin !== null || !root.grid.interacting)
+        enabled: root.grid !== DragManager.screens[root.grid.outputName]?.grid && root.grid.editMode && (root.dragOrigin !== null || !root.grid.interacting)
         cursorShape: Qt.ClosedHandCursor
 
         onGrabChanged: (transition, point) => {

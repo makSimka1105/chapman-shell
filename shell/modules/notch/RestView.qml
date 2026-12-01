@@ -25,6 +25,7 @@ Item {
     }
 
     Keys.onEscapePressed: event => {
+        if (DragManager.active) { DragManager.cancel(); return; }
         if (!root.editing) {
             event.accepted = false;
             return;

@@ -8,6 +8,7 @@ import "GridLayout.js" as GridUtils
 Item {
     id: root
 
+    property string outputName
     property bool editMode: false
     property var sourceItems: []
     property int columns: 3
@@ -27,6 +28,7 @@ Item {
     readonly property alias tileModel: tiles
     readonly property bool interacting: draggingSourceIndex >= 0 || sizePreview !== null
     readonly property var layoutItems: {
+        if (root === DragManager.receiver?.grid && DragManager.preview) return DragManager.preview;
         const changes = sizePreview ? sizePreview.changes : null;
         const index = sizePreview ? sizePreview.index : -1;
         if (index < 0 || !changes)
@@ -235,6 +237,15 @@ Item {
                 easing.type: Easing.OutCubic
             }
         }
+    }
+
+    Rectangle {
+        visible: root === DragManager.receiver?.grid && DragManager.cell !== null
+        x: (DragManager.cell?.col ?? 0)*(root.cellWidth+root.gap)
+        y: (DragManager.cell?.row ?? 0)*(root.cellHeight+root.gap)
+        width: (DragManager.payload?.span ?? 1)*(root.cellWidth+root.gap)-root.gap
+        height: (DragManager.payload?.rowSpan ?? 1)*(root.cellHeight+root.gap)-root.gap
+        radius: Tokens.radiusRow; color: Qt.alpha(Theme.accent,0.22); border.color: Theme.accent
     }
 
     Repeater {

@@ -93,6 +93,8 @@ ShellRoot {
         id: settingsWindow
     }
 
+    DragOverlay {}
+
     CatalogWindow {
         id: catalogWindow
     }

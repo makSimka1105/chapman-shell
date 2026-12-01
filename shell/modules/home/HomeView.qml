@@ -34,6 +34,7 @@ Item {
     }
 
     Keys.onEscapePressed: event => {
+        if (DragManager.active) { DragManager.cancel(); return; }
         if (!root.editing) {
             event.accepted = false;
             return;
@@ -68,6 +69,7 @@ Item {
 
     EditableGrid {
         id: grid
+        outputName: root.output
 
         anchors.verticalCenter: parent.verticalCenter
         anchors.horizontalCenter: parent.horizontalCenter
@@ -82,7 +84,7 @@ Item {
         commitHandler: items => IslandConfig.setHomeItems(items)
         onRemoveRequested: index => IslandConfig.setHomeItems(IslandConfig.homeItems.filter((item, i) => i !== index))
 
-        Component.onCompleted: IslandConfig.editGrid = grid
+        Component.onCompleted: { IslandConfig.editGrid = grid; Qt.callLater(() => DragManager.register(root.output,grid,root.parent.restZones)); }
     }
 
     HoverPicker {

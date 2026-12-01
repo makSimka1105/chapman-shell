@@ -6,6 +6,7 @@ import qs.widgets
 Item {
     id: root
 
+    required property var payload
     property real grabX: 0
 
     signal removeRequested
@@ -30,21 +31,7 @@ Item {
         onClicked: {}
         onWheel: wheel => wheel.accepted = true
 
-        DragHandler {
-            target: null
-            xAxis.enabled: true
-            yAxis.enabled: false
-
-            onGrabChanged: (transition, point) => {
-                if (transition === PointerDevice.GrabExclusive)
-                    root.dragStarted(point.scenePosition.x);
-                else if (transition === PointerDevice.UngrabExclusive)
-                    root.dragEnded();
-            }
-
-            onCentroidChanged: if (active)
-                root.dragMoved(centroid.scenePosition.x)
-        }
+        WidgetDragHandler { payload: root.payload }
     }
 
     Item {

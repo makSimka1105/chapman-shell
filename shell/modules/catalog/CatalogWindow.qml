@@ -57,6 +57,7 @@ FloatingWindow {
     implicitHeight: 560
     color: Theme.body
     visible: false
+    Shortcut { sequence: "Escape"; enabled: DragManager.active; onActivated: DragManager.cancel() }
     HomeWidgets { id: homeWidgets }
     RestWidgets { id: restWidgets; output: Compositor.focusedOutput }
     component Chip: Rectangle {
@@ -108,6 +109,7 @@ FloatingWindow {
                     Layout.fillWidth: true; Layout.fillHeight: true; color: Theme.card; radius: 20; clip: true
                     Item {
                         id: preview
+                        WidgetDragHandler { enabled: !!root.kind; payload: ({kind:root.kind?.id, span:root.dims[0], rowSpan:root.dims[1], rest:!root.home, variant:root.option, from:"catalog"}) }
                         anchors.centerIn: parent
                         width: root.home ? (root.dims[0] || 1) * (root.grid.cell.width + root.grid.gap) - root.grid.gap : rest.implicitWidth
                         height: root.home ? (root.dims[1] || 1) * (root.grid.cell.height + root.grid.gap) - root.grid.gap : 40
