@@ -8,7 +8,7 @@ FloatingWindow {
     id: root
 
     property string zone: "right"
-    readonly property var zoneNames: ({ left: "Слева", center: "Центр", right: "Справа" })
+    readonly property var zoneNames: ({ home: "Сетка", left: "Слева", center: "Центр", right: "Справа" })
     readonly property var widgets: ({
             workspaces: { name: "Рабочие столы", variants: ["dots", "numbers"] },
             equalizer: { name: "Эквалайзер", variants: [] },
@@ -34,6 +34,8 @@ FloatingWindow {
         })
 
     readonly property var rows: {
+        if (zone === "home")
+            return ["clock", "calendarClock", "battery", "wifi", "bluetooth", "notifications", "media", "usage", "settings", ...ModuleService.list.map(entry => entry.id)].map(id => ({ id: id, title: id === "calendarClock" ? "Часы с датой" : ModuleService.entries[id]?.name ?? widgets[id]?.name ?? id, subtitle: "Сетка", variant: "", taken: false }));
         const placed = IslandConfig.get("rest." + zone + ".items") ?? [];
         const result = [];
         for (const id of Object.keys(widgets)) {
@@ -79,6 +81,11 @@ FloatingWindow {
     }
 
     function insert(target, id, variant) {
+        if (target === "home") {
+            IslandConfig.setHomeItems([...IslandConfig.homeItems, { id: id, span: id === "calendarClock" ? 2 : 1, rowSpan: id === "calendarClock" || id === "clock" ? 2 : 1 }]);
+            visible = false;
+            return;
+        }
         const items = (IslandConfig.get("rest." + target + ".items") ?? []).slice();
         const entry = { id: id, enabled: true };
         if (variant !== "")
@@ -119,7 +126,7 @@ FloatingWindow {
                 spacing: Tokens.spacingItem
 
                 Repeater {
-                    model: ["left", "center", "right"]
+                    model: ["home", "left", "center", "right"]
 
                     Rectangle {
                         required property var modelData

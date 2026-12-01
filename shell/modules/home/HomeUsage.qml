@@ -11,11 +11,12 @@ Item {
     readonly property int cellWidth: 64
     readonly property int cellHeight: 36
 
-    width: usageGrid.width
-    height: usageGrid.height
+    width: parent.width
+    height: parent.height
 
     Grid {
         id: usageGrid
+        anchors.centerIn: parent
         columns: 3
         rowSpacing: Tokens.spacingRelaxed
         columnSpacing: Tokens.spacingMedium

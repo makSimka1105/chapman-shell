@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.core
 import qs.services
 import qs.widgets
@@ -50,6 +51,13 @@ Item {
                 IslandConfig.homeEditing = false;
             root.picker = "";
         }
+    }
+
+    IconButton {
+        visible: root.editing
+        anchors.right: parent.right
+        label: "+"
+        onClicked: Spawn.run(["qs", "-p", Quickshell.shellDir, "ipc", "call", "catalog", "open", "home"])
     }
 
     HomeWidgets {

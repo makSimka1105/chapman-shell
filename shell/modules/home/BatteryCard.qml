@@ -23,10 +23,7 @@ Item {
     ]
     readonly property var deviceSlots: devices.map(device => ({ icon: "headphones", level: device.battery, charging: false }))
     readonly property var slots: {
-        const filled = [laptopSlot, ...podSlots, ...deviceSlots].slice(0, slotCount);
-        while (filled.length < slotCount)
-            filled.push({ icon: "", level: 0, charging: false, empty: true });
-        return filled;
+        return [laptopSlot, ...podSlots, ...deviceSlots].slice(0, slotCount);
     }
     readonly property var profiles: [
         { profile: PowerProfile.PowerSaver, glyph: "󰌪", title: "Power Saver" },
@@ -58,7 +55,7 @@ Item {
 
         required property var modelData
 
-        width: Math.max(1, Math.min(root.ringSize, (root.width - 12) / root.columnCount - 4, (root.height - 12) / Math.ceil(root.slotCount / root.columnCount) - 4))
+        width: Math.max(1, Math.min(root.slots.length === 1 ? 74 : root.ringSize, (root.width - 8) / Math.min(root.slots.length, root.columnCount), (root.height - 8) / Math.ceil(root.slots.length / root.columnCount) - 2))
         height: width
         z: hover.hovered ? 1 : 0
 
@@ -70,12 +67,13 @@ Item {
             anchors.fill: parent
             thickness: 4
             value: slot.modelData.empty ? 0 : slot.modelData.level
-            text: ""
+            text: root.wide ? "" : Math.round(slot.modelData.level * 100) + "%"
+            fontSize: Math.min(20, width / 3)
             fillColor: root.tone(slot.modelData.level, slot.modelData.charging)
 
             Image {
                 anchors.centerIn: parent
-                visible: slot.modelData.icon !== ""
+                visible: root.wide && slot.modelData.icon !== ""
                 width: 19
                 height: 19
                 source: visible ? Qt.resolvedUrl("../../icons/" + slot.modelData.icon + ".svg") : ""
@@ -148,22 +146,6 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             visible: root.wide
             text: Math.round(Status.batteryLevel * 100) + "%"
-        }
-    }
-
-    BoltEmit {
-        id: boltPulse
-        anchors.centerIn: parent
-        size: 16
-        travel: Math.min(26, Math.max(0, (parent.width - size) / 2 - 4))
-    }
-
-    Connections {
-        target: Reactions
-
-        function onTriggered(name) {
-            if (name === "charging")
-                boltPulse.emit();
         }
     }
 

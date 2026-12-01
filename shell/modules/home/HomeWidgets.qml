@@ -11,7 +11,7 @@ Item {
             usage: usage,
             battery: battery,
             media: media,
-            clock: clock,
+            clock: clock, calendarClock: calendarClock,
             wifi: link, bluetooth: link, notifications: link
         })
     readonly property var variants: ({
@@ -150,6 +150,11 @@ Item {
         id: media
 
         MediaCard {}
+    }
+
+    Component {
+        id: calendarClock
+        HomeClock { calendar: true }
     }
 
     Component {

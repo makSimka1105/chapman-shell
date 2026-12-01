@@ -310,7 +310,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.verticalCenter: parent.verticalCenter
                 width: slot.width
-                height: Math.min(slot.height, Math.max(26, slot.content ? slot.content.implicitHeight + 8 : 26))
+                height: Math.max(26, slot.height - 8)
                 visible: root.editing
                 onRemoveRequested: root.removeAt(slot.index)
                 onDragStarted: sceneX => root.beginDrag(slot.index, root.mapFromItem(null, sceneX, 0).x)

@@ -25,9 +25,9 @@ Item {
         if (!dragOrigin || !dragging)
             return;
         const point = grid.mapFromItem(null, scenePosition.x, scenePosition.y);
-        x = dragOrigin.x + point.x - dragOrigin.px;
-        y = dragOrigin.y + point.y - dragOrigin.py;
-        grid.updateDragTarget(x, y);
+        dragX = dragOrigin.x + point.x - dragOrigin.px;
+        dragY = dragOrigin.y + point.y - dragOrigin.py;
+        grid.updateDragTarget(dragX, dragY);
     }
 
     function beginResize(px, py, edge) {
@@ -77,21 +77,10 @@ Item {
     height: slot ? slot.h : 0
     z: raised ? 2 : hoverTracker.hovered ? 1 : 0
 
-    Binding {
-        target: root
-        property: "x"
-        value: root.slot ? root.slot.x : 0
-        when: !root.dragging
-        restoreMode: Binding.RestoreNone
-    }
-
-    Binding {
-        target: root
-        property: "y"
-        value: root.slot ? root.slot.y : 0
-        when: !root.dragging
-        restoreMode: Binding.RestoreNone
-    }
+    property real dragX: 0
+    property real dragY: 0
+    x: dragging && dragOrigin ? dragX : slot?.x ?? 0
+    y: dragging && dragOrigin ? dragY : slot?.y ?? 0
 
     Behavior on x {
         enabled: !root.dragging && root.resizeOrigin === null && root.grid.animateLayout
@@ -159,6 +148,8 @@ Item {
         onGrabChanged: (transition, point) => {
             if (transition === PointerDevice.GrabExclusive) {
                 const origin = root.grid.mapFromItem(null, point.scenePressPosition.x, point.scenePressPosition.y);
+                root.dragX = root.x;
+                root.dragY = root.y;
                 root.dragOrigin = { x: root.x, y: root.y, px: origin.x, py: origin.y };
                 root.grid.beginDrag(root.index);
                 root.moveDrag(point.scenePosition);

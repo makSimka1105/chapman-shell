@@ -1,4 +1,6 @@
 import QtQuick
+import Quickshell
+import qs.services
 import qs.core
 import "../../../widgets/grid/GridLayout.js" as GridUtils
 
@@ -21,6 +23,7 @@ Section {
                     read: () => IslandConfig.homeEditing,
                     write: value => IslandConfig.homeEditing = value
                 },
+                { type: "actions", title: "Каталог виджетов", actions: [{ label: "Открыть", run: () => Spawn.run(["qs", "-p", Quickshell.shellDir, "ipc", "call", "catalog", "open", "home"]) }] },
                 root.dimension("Столбцы", "columns", GridUtils.maxColumns),
                 root.dimension("Строки", "rows", GridUtils.maxRows)
             ]
@@ -53,7 +56,7 @@ Section {
         },
         {
             title: "Покой: состав зон",
-            rows: root.restRows
+            rows: [{ type: "module", title: "Перетащите виджет в нужную зону", source: "sections/RestZoneEditor.qml" }]
         },
         {
             title: "Сетка челки",

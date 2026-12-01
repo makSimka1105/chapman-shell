@@ -30,7 +30,7 @@ Item {
             cellWidth: IslandConfig.data.home.cell.width ?? 58
             cellHeight: IslandConfig.data.home.cell.height ?? 46
             gap: IslandConfig.data.home.gap ?? 8
-            isAvailable: item => item.enabled !== false && (item.id !== "media" || Media.active) && (item.id === "settings" || ModuleService.widget(item.id) !== undefined || ["media", "clock", "battery", "wifi", "bluetooth", "notifications", "usage"].indexOf(item.id) >= 0)
+            isAvailable: item => item.enabled !== false && (item.id !== "media" || Media.active) && (item.id === "settings" || ModuleService.widget(item.id) !== undefined || ["media", "calendarClock", "clock", "battery", "wifi", "bluetooth", "notifications", "usage"].indexOf(item.id) >= 0)
             delegate: previewTile
             commitHandler: items => IslandConfig.setHomeItems(items)
             onRemoveRequested: index => IslandConfig.setHomeItems(IslandConfig.homeItems.filter((item, i) => i !== index))
@@ -59,7 +59,7 @@ Item {
     }
 
     function tileName(id) {
-        const names = { media: "Медиа", clock: "Часы", battery: "Батарея", wifi: "Wi-Fi", bluetooth: "Bluetooth", notifications: "Уведомления", usage: "Usage", settings: "Settings" };
+        const names = { media: "Медиа", clock: "Часы", calendarClock: "Часы с датой", battery: "Батарея", wifi: "Wi-Fi", bluetooth: "Bluetooth", notifications: "Уведомления", usage: "Usage", settings: "Settings" };
         if (names[id] !== undefined)
             return names[id];
         const entry = ModuleService.list.find(candidate => candidate.id === id);

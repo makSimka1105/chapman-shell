@@ -16,8 +16,8 @@ Row {
     Battery {
         visible: root.variant === "icon" || root.variant === "both"
         anchors.verticalCenter: parent.verticalCenter
-        bodyWidth: 30
-        bodyHeight: 15
+        bodyWidth: 34
+        bodyHeight: 18
     }
 
     Label {
@@ -38,19 +38,15 @@ Row {
         startAngle: 0.75 * Math.PI
         sweep: 1.5 * Math.PI
         value: Status.batteryLevel
-        text: ""
+        text: String(Math.round(Status.batteryLevel * 100))
         fillColor: Status.charging ? Theme.charge : Status.batteryLevel < 0.2 ? Theme.warning : Theme.text
 
-        WifiArcs {
-            anchors.centerIn: parent
-            anchors.verticalCenterOffset: -1
-        }
+
 
         BoltEmit {
             id: boltPulse
 
             anchors.centerIn: parent
-            anchors.verticalCenterOffset: -6
             size: 18
             travel: 22
         }

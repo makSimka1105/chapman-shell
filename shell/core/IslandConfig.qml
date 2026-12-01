@@ -55,11 +55,23 @@ Singleton {
                 set("home.rows", packed.rows);
             setHomeItems(items);
         }
-        if (!Array.isArray(items) || items.length === 0 || items.every(entry => Number.isFinite(entry?.col) && Number.isFinite(entry?.row)))
-            return;
-        const columns = data.home?.columns ?? 10;
-        const packed = GridUtils.packCells(items, items.map((item, i) => i), columns, null);
-        setHomeItems(items.map((item, i) => packed.cells[i] ? Object.assign({}, item, { col: packed.cells[i].col, row: packed.cells[i].row }) : item));
+        const columns = data.home.columns;
+        const taken = [];
+        let rows = data.home.rows;
+        let changed = false;
+        const placed = items.map(item => {
+            const w = Math.min(columns, item.span ?? 1), h = item.rowSpan ?? 1;
+            const fits = GridUtils.positioned(item) && item.col + w <= columns && item.row + h <= data.home.rows && !GridUtils.overlaps(taken, item.col, item.row, w, h);
+            const cell = fits ? { x: item.col, y: item.row, w: w, h: h } : GridUtils.firstFit(taken, columns, w, h);
+            taken.push(cell);
+            rows = Math.max(rows, cell.y + h);
+            changed = changed || item.col !== cell.x || item.row !== cell.y || w !== (item.span ?? 1);
+            return Object.assign({}, item, { col: cell.x, row: cell.y, span: w });
+        });
+        if (changed)
+            setHomeItems(placed);
+        if (rows !== data.home.rows)
+            set("home.rows", rows);
     }
 
     Component.onCompleted: Qt.callLater(placeItems)
