@@ -8,55 +8,21 @@ Item {
     id: root
 
     readonly property var map: ({
+            settings: settings, smallUsage: smallUsage, smallMedia: smallMedia,
+            batteryRow: batteryRow, batterySquare: batterySquare, batteryWide: batteryWide, batteryIcon: batteryIcon,
             usage: usage,
             battery: battery,
             media: media,
-            clock: clock, calendarClock: calendarClock,
+            calendar: calendar, clock: clock, calendarClock: calendarClock,
             wifi: link, bluetooth: link, notifications: link
-        })
-    readonly property var variants: ({
-            battery: {
-                "1x1": batteryIcon,
-                "2x1": batteryWide,
-                "2x2": batterySquare,
-                "4x1": batteryRow,
-                "4x2": batteryRow
-            }
         })
     readonly property Component delegate: tileDelegate
 
     signal pageRequested(string page)
     signal pickerToggled(string name)
 
-    function variant(id, span, rowSpan) {
-        const sizes = variants[id];
-        if (sizes === undefined)
-            return null;
-        const exact = sizes[span + "x" + rowSpan];
-        if (exact !== undefined)
-            return exact;
-        let best = null;
-        let nearest = Infinity;
-        for (const key in sizes) {
-            const parts = key.split("x");
-            const distance = Math.abs(Number(parts[0]) - span) + Math.abs(Number(parts[1]) - rowSpan);
-            if (distance < nearest) {
-                nearest = distance;
-                best = sizes[key];
-            }
-        }
-        return best;
-    }
-
     function component(id, span, rowSpan) {
-        if (id === "media" && span <= 2)
-            return smallMedia;
-        if (id === "usage" && span <= 2)
-            return smallUsage;
-        const sized = variant(id, span, rowSpan);
-        if (sized !== null)
-            return sized;
-        return map[id] ?? (id === "settings" ? settings : ModuleService.widget(id));
+        return WidgetCatalog.homeComponent(id, span, rowSpan, map);
     }
 
     function available(id) {
@@ -151,6 +117,18 @@ Item {
         id: media
 
         MediaCard {}
+    }
+
+    Component {
+        id: calendar
+        Item {
+            SystemClock { id: today; precision: SystemClock.Minutes }
+            Column {
+                anchors.centerIn: parent
+                Label { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(today.date, "MMMM"); color: Theme.accent }
+                Label { anchors.horizontalCenter: parent.horizontalCenter; text: today.date.getDate(); font.pixelSize: 36 }
+            }
+        }
     }
 
     Component {

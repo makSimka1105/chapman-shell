@@ -1,175 +1,138 @@
 import QtQuick
+import QtQuick.Controls as Controls
+import QtQuick.Layouts
 import Quickshell
 import qs.core
 import qs.services
 import qs.widgets
+import qs.modules.home
+import qs.modules.notch
+import "../../widgets/grid/GridLayout.js" as Grid
 
 FloatingWindow {
     id: root
-
-    property string zone: "right"
-    readonly property var zoneNames: ({ home: "Сетка", left: "Слева", center: "Центр", right: "Справа" })
-    readonly property var widgets: ({
-            workspaces: { name: "Рабочие столы", variants: ["dots", "numbers"] },
-            equalizer: { name: "Эквалайзер", variants: [] },
-            clock: { name: "Часы", variants: ["time", "seconds", "date"] },
-            layout: { name: "Раскладка", variants: ["code"] },
-            bluetooth: { name: "Bluetooth", variants: ["icon"] },
-            battery: { name: "Батарея", variants: ["icon", "both", "percent", "ring"] },
-            wifi: { name: "Wi-Fi", variants: ["icon"] },
-            notifications: { name: "Уведомления", variants: ["icon"] },
-            media: { name: "Медиа", variants: ["icon"] }
-        })
-    readonly property var variantNames: ({
-            icon: "значок",
-            both: "значок и процент",
-            percent: "процент",
-            ring: "кольцо",
-            dots: "точки",
-            numbers: "номера",
-            time: "время",
-            seconds: "с секундами",
-            date: "дата",
-            code: "код"
-        })
-
-    readonly property var rows: {
-        if (zone === "home")
-            return ["clock", "calendarClock", "battery", "wifi", "bluetooth", "notifications", "media", "usage", "settings", ...ModuleService.list.map(entry => entry.id)].map(id => ({ id: id, title: id === "calendarClock" ? "Часы с датой" : ModuleService.entries[id]?.name ?? widgets[id]?.name ?? id, subtitle: "Сетка", variant: "", taken: false }));
-        const placed = IslandConfig.get("rest." + zone + ".items") ?? [];
-        const result = [];
-        for (const id of Object.keys(widgets)) {
-            const entry = widgets[id];
-            const variants = entry.variants.length > 0 ? entry.variants : [""];
-            for (const variant of variants)
-                result.push({
-                    id: id,
-                    variant: variant,
-                    title: entry.name,
-                    subtitle: variant === "" ? "без варианта" : variantNames[variant] ?? variant,
-                    taken: placed.some(item => item.id === id && (item.variant ?? "") === variant)
-                });
-        }
-        for (const entry of ModuleService.list)
-            result.push({
-                id: entry.id,
-                variant: "",
-                title: entry.name,
-                subtitle: "модуль",
-                taken: placed.some(item => item.id === entry.id)
-            });
-        return result;
-    }
-
+    property string zone: "home"
+    property string category: "Часы"
+    property int selected: 0
+    property int page: 0
+    property string message
+    readonly property bool home: zone === "home"
+    readonly property var matches: WidgetCatalog.kinds.filter(entry => WidgetCatalog.supports(entry.id, home) && (search.text ? (entry.title + " " + entry.description + " " + entry.id).toLowerCase().includes(search.text.toLowerCase()) : entry.category === category))
+    readonly property var kind: matches[selected] ?? matches[0]
+    readonly property var options: kind ? (home ? kind.sizes : kind.restVariant) : []
+    readonly property string option: options[page] ?? options[0] ?? ""
+    readonly property var dims: home ? option.split("x").map(Number) : [1, 1]
+    readonly property var grid: IslandConfig.data.home
+    onKindChanged: { page = 0; message = ""; }
     function show(target) {
-        zone = target === "" ? zone : target;
-        visible = false;
-        visible = true;
-        panel.forceActiveFocus();
+        zone = target || zone;
+        selected = 0; page = 0; message = ""; search.text = "";
+        visible = false; visible = true; search.forceActiveFocus();
     }
-
-    function toggle(target) {
-        if (visible) {
-            visible = false;
-            return;
-        }
-        show(target);
-    }
-
-    function add(id, variant) {
-        insert(zone, id, variant);
-    }
-
+    function toggle(target) { if (visible) visible = false; else show(target); }
     function insert(target, id, variant) {
+        const entry = WidgetCatalog.find(id);
+        if (!entry || !WidgetCatalog.supports(id, target === "home")) return;
         if (target === "home") {
-            IslandConfig.setHomeItems([...IslandConfig.homeItems, { id: id, span: id === "calendarClock" ? 2 : 1, rowSpan: id === "calendarClock" || id === "clock" ? 2 : 1 }]);
-            visible = false;
-            return;
+            const size = variant || entry.sizes[0];
+            if (!entry.sizes.includes(size)) return;
+            const [w,h] = size.split("x").map(Number);
+            const items = IslandConfig.homeItems;
+            const taken = items.map(i => ({ x: i.col, y: i.row, w: i.span ?? 1, h: i.rowSpan ?? 1 }));
+            const cell = Grid.freeCell(taken, grid.columns, 0, w, h, grid.rows);
+            if (!cell) { message = "Нет места"; return; }
+            IslandConfig.setHomeItems([...items, { id, enabled: true, col: cell.x, row: cell.y, span: w, rowSpan: h }]);
+        } else {
+            if (!["left", "center", "right"].includes(target)) return;
+            const path = "rest." + target + ".items";
+            const value = variant || entry.restVariant[0];
+            if (!entry.restVariant.includes(value)) return;
+            IslandConfig.set(path, [...IslandConfig.get(path), { id, enabled: true, variant: value }]);
         }
-        const items = (IslandConfig.get("rest." + target + ".items") ?? []).slice();
-        const entry = { id: id, enabled: true };
-        if (variant !== "")
-            entry.variant = variant;
-        items.push(entry);
-        IslandConfig.set("rest." + target + ".items", items);
-        visible = false;
+        message = "Добавлено: " + entry.title;
+        landing.restart();
     }
-
     title: Quickshell.env("CHAPMAN_CATALOG_TITLE") || "chapman-catalog"
-    implicitWidth: 380
-    implicitHeight: 520
+    implicitWidth: 780
+    implicitHeight: 560
     color: Theme.body
     visible: false
-
-    Item {
-        id: panel
-
-        anchors.fill: parent
-        focus: true
-
+    HomeWidgets { id: homeWidgets }
+    RestWidgets { id: restWidgets; output: Compositor.focusedOutput }
+    component Chip: Rectangle {
+        id: chip
+        property string label
+        property bool chosen
+        signal clicked
+        implicitWidth: caption.implicitWidth + 18
+        implicitHeight: 32
+        radius: 12
+        color: chosen ? Theme.accent : Theme.card
+        Label { id: caption; anchors.centerIn: parent; text: chip.label; color: chip.chosen ? Theme.onAccent : Theme.text }
+        MouseArea { anchors.fill: parent; onClicked: chip.clicked() }
+    }
+    ColumnLayout {
+        anchors.fill: parent; anchors.margins: 16; spacing: 12
         Keys.onEscapePressed: root.visible = false
-
-        Column {
-            id: body
-
-            anchors.fill: parent
-            anchors.margins: Tokens.marginPanel
-            spacing: Tokens.spacingMedium
-
-            Label {
-                text: "Добавить виджет"
-                font.pixelSize: Tokens.fontHeading
-                font.weight: Font.DemiBold
-            }
-
-            Row {
-                spacing: Tokens.spacingItem
-
+        RowLayout {
+            Layout.fillWidth: true
+            Controls.TextField { id: search; Layout.fillWidth: true; placeholderText: "Найти виджет"; onTextChanged: root.selected = 0 }
+            Chip { label: "Раскрытый"; chosen: root.home; onClicked: root.show("home") }
+            Chip { label: "Покой"; chosen: !root.home; onClicked: root.show("right") }
+        }
+        RowLayout {
+            Layout.fillHeight: true; Layout.fillWidth: true; spacing: 14
+            ColumnLayout {
+                Layout.preferredWidth: 156; Layout.maximumWidth: 156; Layout.alignment: Qt.AlignTop
                 Repeater {
-                    model: ["home", "left", "center", "right"]
-
+                    model: WidgetCatalog.categories
                     Rectangle {
-                        required property var modelData
-                        readonly property bool chosen: modelData === root.zone
-
-                        width: label.implicitWidth + 2 * Tokens.marginInner
-                        height: 28
-                        radius: Tokens.radiusChip
-                        color: chosen ? Qt.alpha(Theme.accent, 0.18) : Theme.card
-
-                        Label {
-                            id: label
-                            anchors.centerIn: parent
-                            text: root.zoneNames[modelData]
-                            font.pixelSize: Tokens.fontBody
-                            color: chosen ? Theme.accent : Theme.textDim
+                        required property string modelData
+                        required property int index
+                        Layout.fillWidth: true; implicitHeight: 52; radius: 12
+                        color: root.category === modelData ? Theme.faint : Theme.card
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter; x: 8; width: parent.width - 16
+                            Label { text: WidgetCatalog.icons[parent.parent.index] + "  " + parent.parent.modelData }
+                            Label { width: parent.width; elide: Text.ElideRight; color: Theme.textDim; font.pixelSize: 11; text: WidgetCatalog.kinds.find(k => k.category === parent.parent.modelData && WidgetCatalog.supports(k.id, root.home))?.description ?? "" }
                         }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.show(modelData)
-                        }
+                        MouseArea { anchors.fill: parent; onClicked: { search.text = ""; root.category = parent.modelData; root.selected = 0; } }
                     }
                 }
             }
-
-            ListView {
-                width: parent.width
-                height: parent.height - y
-                clip: true
-                spacing: Tokens.spacingSnug
-                model: root.rows
-
-                delegate: ListRow {
-                    required property var modelData
-
-                    width: ListView.view.width
-                    title: modelData.title
-                    subtitle: modelData.subtitle + (modelData.taken ? " - уже в зоне" : "")
-                    active: modelData.taken
-                    onClicked: if (!modelData.taken)
-                        root.add(modelData.id, modelData.variant)
+            ColumnLayout {
+                Layout.fillWidth: true; Layout.fillHeight: true; spacing: 12
+                Controls.ComboBox { Layout.fillWidth: true; model: root.matches.map(k => k.title); currentIndex: root.selected; onActivated: index => root.selected = index }
+                Label { text: root.kind?.description ?? "Ничего не найдено"; color: Theme.textDim }
+                Rectangle {
+                    Layout.fillWidth: true; Layout.fillHeight: true; color: Theme.card; radius: 20; clip: true
+                    Item {
+                        id: preview
+                        anchors.centerIn: parent
+                        width: root.home ? (root.dims[0] || 1) * (root.grid.cell.width + root.grid.gap) - root.grid.gap : rest.implicitWidth
+                        height: root.home ? (root.dims[1] || 1) * (root.grid.cell.height + root.grid.gap) - root.grid.gap : 40
+                        Loader { anchors.fill: parent; active: root.home && !!root.kind; enabled: false; sourceComponent: homeWidgets.delegate; onLoaded: item.tileData = Qt.binding(() => ({ id: root.kind?.id ?? "", span: root.dims[0], rowSpan: root.dims[1] })) }
+                        Loader { id: rest; anchors.centerIn: parent; enabled: false; active: !root.home && !!root.kind; sourceComponent: active ? restWidgets.component(root.kind.id) : null; onLoaded: { if ("variant" in item) item.variant = Qt.binding(() => root.option); if ("moduleId" in item) item.moduleId = root.kind.id; } }
+                    }
+                    NumberAnimation { id: landing; target: preview; property: "scale"; from: 0.88; to: 1; duration: 300; easing.type: Easing.OutBack }
+                }
+                RowLayout {
+                    Layout.alignment: Qt.AlignHCenter
+                    Chip { label: "‹"; enabled: root.page > 0; onClicked: root.page-- }
+                    Label { text: root.option || "Стандартный" }
+                    Chip { label: "›"; enabled: root.page + 1 < root.options.length; onClicked: root.page++ }
+                }
+                Row {
+                    Layout.alignment: Qt.AlignHCenter; spacing: 5
+                    Repeater { model: root.options.length; Rectangle { required property int index; width: 6; height: 6; radius: 3; color: index === root.page ? Theme.accent : Theme.faint } }
+                }
+                RowLayout {
+                    visible: !root.home
+                    Repeater { model: ["left", "center", "right"]; Chip { required property string modelData; required property int index; label: ["Слева", "Центр", "Справа"][index]; chosen: root.zone === modelData; onClicked: root.zone = modelData } }
+                }
+                RowLayout {
+                    Chip { label: "+ Добавить"; chosen: true; enabled: !!root.kind; onClicked: root.insert(root.zone, root.kind.id, root.option) }
+                    Label { text: root.message; color: Theme.textDim }
                 }
             }
         }

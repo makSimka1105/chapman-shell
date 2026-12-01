@@ -20,7 +20,7 @@ Item {
         })
 
     function has(id) {
-        return map[aliases[id] ?? id] !== undefined || ModuleService.widget(id) !== undefined;
+        return !!WidgetCatalog.supports(aliases[id] ?? id, false);
     }
 
     function component(id) {

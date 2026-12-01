@@ -19,6 +19,9 @@ Item {
     property var dragOrigin: null
     property var resizeOrigin: null
 
+    Component.onCompleted: if (grid.animateLayout) landing.start()
+    NumberAnimation { id: landing; target: root; property: "scale"; from: 0.85; to: 1; duration: Tokens.durationMove; easing.type: Easing.OutBack }
+
     signal removeRequested
 
     function moveDrag(scenePosition) {
