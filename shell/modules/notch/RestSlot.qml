@@ -70,7 +70,7 @@ Item {
             const slot = repeater.itemAt(index);
             if (slot === null)
                 continue;
-            slot.shown = slot.content !== null && slot.content.present;
+            slot.shown = slot.content !== null && (editing || slot.content.present);
             if (slot.shown)
                 shown.push(slot);
         }
@@ -237,7 +237,7 @@ Item {
     Repeater {
         id: repeater
 
-        model: root.zone.items.filter(entry => entry.enabled && root.widgets.has(entry.id))
+        model: root.zone.items.filter(entry => entry.enabled !== false && root.widgets.has(entry.id))
         onCountChanged: Qt.callLater(root.arrange)
 
         Item {

@@ -185,6 +185,7 @@ ShellRoot {
             WlrLayershell.keyboardFocus: notch.state === "search" ? WlrKeyboardFocus.Exclusive : notch.state === "control" || notch.state === "themes" || IslandConfig.homeEditing || IslandConfig.restEditing ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
             mask: Region {
                 item: notch
+                Region { item: dropButton }
             }
 
             readonly property bool testMode: Quickshell.env("CHAPMAN_TEST") === "1"
@@ -195,6 +196,21 @@ ShellRoot {
                 anchors.top: parent.top
                 anchors.topMargin: notch.detachOffset + (window.testMode ? 96 : 0)
                 output: window.modelData.name
+            }
+
+            Rectangle {
+                id: dropButton
+                anchors.horizontalCenter: notch.horizontalCenter
+                y: notch.y + notch.height - height + progress * (height + 2)
+                property real progress: IslandConfig.restEditing ? 1 : 0
+                width: progress > 0 ? 28 : 0
+                height: width
+                radius: width / 2
+                visible: progress > 0
+                color: "black"
+                Behavior on progress { NumberAnimation { duration: Tokens.durationMove; easing.type: Easing.OutBack } }
+                Text { anchors.centerIn: parent; text: "+"; color: "white"; font.pixelSize: 20 }
+                MouseArea { anchors.fill: parent; onClicked: catalogWindow.show("right") }
             }
 
             IpcHandler {

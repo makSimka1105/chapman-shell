@@ -9,7 +9,7 @@ Item {
     required property string output
     property string state: "rest"
     property bool pinned
-    readonly property string mode: state === "control" || state === "themes" || state === "search" ? state : Notifications.current ? "notification" : Osd.active && state === "rest" ? "osd" : Reactions.any && state === "rest" ? "reaction" : state
+    readonly property string mode: IslandConfig.restEditing ? "rest" : state === "control" || state === "themes" || state === "search" ? state : Notifications.current ? "notification" : Osd.active && state === "rest" ? "osd" : Reactions.any && state === "rest" ? "reaction" : state
 
     readonly property int restWidth: typeof IslandConfig.data.rest.layout.width === "number" ? IslandConfig.data.rest.layout.width : IslandConfig.data.size.restWidth > 0 ? IslandConfig.data.size.restWidth : 340
     readonly property int restHeight: IslandConfig.data.size.restHeight > 0 ? IslandConfig.data.size.restHeight : 40

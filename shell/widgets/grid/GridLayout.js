@@ -95,9 +95,9 @@ function slotRect(layout, col, row, cols, rows) {
 }
 
 function cellAt(layout, x, y, cols, rows) {
-    const col = Math.round(x / (layout.colW + layout.gap));
+    const col = Math.floor(x / (layout.colW + layout.gap));
     return {
         col: Math.max(0, Math.min(layout.columns - cols, col)),
-        row: Math.max(0, Math.min(layout.rows - rows, Math.round(y / (layout.rowUnit + layout.gap))))
+        row: Math.max(0, Math.min(layout.rows - rows, Math.floor(y / (layout.rowUnit + layout.gap))))
     };
 }

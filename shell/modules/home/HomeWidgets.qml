@@ -19,6 +19,7 @@ Item {
                 "1x1": batteryIcon,
                 "2x1": batteryWide,
                 "2x2": batterySquare,
+                "4x1": batteryRow,
                 "4x2": batteryRow
             }
         })

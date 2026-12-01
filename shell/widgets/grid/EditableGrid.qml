@@ -53,7 +53,7 @@ Item {
     height: implicitHeight
 
     function pin() {
-        pinnedCells = slotLayout.slots.slice();
+        pinnedCells = GridUtils.fixedSlots(sourceItems, columns, cellWidth, cellHeight, gap, null, rows).slots;
     }
 
     function cancelInteraction() {
@@ -95,12 +95,11 @@ Item {
             let fits = true;
             for (const entry of overlaps) {
                 const slot = entry.cell;
-                if (overlaps.length === 1 && slot.cols <= origin.cols && slot.rows <= origin.rows) {
+                if (overlaps.length === 1 && slot.cols <= origin.cols && slot.rows <= origin.rows && !GridUtils.overlaps(taken, origin.col, origin.row, slot.cols, slot.rows)) {
                     displaced.push({ index: entry.index, col: origin.col, row: origin.row });
                     continue;
                 }
-                const own = { x: slot.col, y: slot.row, w: slot.cols, h: slot.rows };
-                const free = GridUtils.freeCell(taken.concat([own]), columns, 0, slot.cols, slot.rows, rows);
+                const free = GridUtils.firstFit(taken, columns, slot.cols, slot.rows);
                 if (free === null) {
                     fits = false;
                     break;
@@ -116,8 +115,12 @@ Item {
             }
         }
         cancelInteraction();
-        if (moved && commitHandler)
+        if (moved && commitHandler) {
+            const needed = items.reduce((height, item) => Math.max(height, item.row + (item.rowSpan ?? 1)), rows);
+            if (needed > rows)
+                IslandConfig.set("home.rows", needed);
             commitHandler(items);
+        }
     }
 
     function previewSize(index, changes) {

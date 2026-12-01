@@ -27,7 +27,7 @@ Item {
         const point = grid.mapFromItem(null, scenePosition.x, scenePosition.y);
         dragX = dragOrigin.x + point.x - dragOrigin.px;
         dragY = dragOrigin.y + point.y - dragOrigin.py;
-        grid.updateDragTarget(dragX, dragY);
+        grid.updateDragTarget(point.x, point.y);
     }
 
     function beginResize(px, py, edge) {

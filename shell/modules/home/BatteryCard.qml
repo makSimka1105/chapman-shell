@@ -25,29 +25,8 @@ Item {
     readonly property var slots: {
         return [laptopSlot, ...podSlots, ...deviceSlots].slice(0, slotCount);
     }
-    readonly property var profiles: [
-        { profile: PowerProfile.PowerSaver, glyph: "󰌪", title: "Power Saver" },
-        { profile: PowerProfile.Balanced, glyph: "󰾅", title: "Balanced" },
-        { profile: PowerProfile.Performance, glyph: "󱐋", title: "Performance" }
-    ].filter(entry => entry.profile !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile)
-    readonly property var current: profiles.find(entry => entry.profile === PowerProfiles.profile) ?? profiles[0]
-
-    function duration(seconds) {
-        const minutes = Math.round(seconds / 60);
-        return Math.floor(minutes / 60) + "h " + minutes % 60 + "m";
-    }
-
-    function caption() {
-        const battery = Status.battery;
-        if (Status.charging)
-            return battery?.timeToFull > 0 ? duration(battery.timeToFull) + " to full" : "Charging";
-        if (battery?.state === UPowerDeviceState.FullyCharged)
-            return "Fully charged";
-        return battery?.timeToEmpty > 0 ? duration(battery.timeToEmpty) : "On battery";
-    }
-
     function tone(level, charging) {
-        return charging ? Theme.charge : level < (Settings.get("battery.warningLevel") ?? 0.2) ? Theme.warning : Theme.accent;
+        return charging ? Theme.charge : level < (Settings.get("battery.warningLevel") ?? 0.2) ? "#ff453a" : Theme.accent;
     }
 
     component BatterySlot: Item {
@@ -55,7 +34,7 @@ Item {
 
         required property var modelData
 
-        width: Math.max(1, Math.min(root.slots.length === 1 ? 74 : root.ringSize, (root.width - 8) / Math.min(root.slots.length, root.columnCount), (root.height - 8) / Math.ceil(root.slots.length / root.columnCount) - 2))
+        width: Math.max(1, Math.min(root.ringSize, (root.width - 8) / Math.min(root.slots.length, root.columnCount), (root.height - 8) / Math.ceil(root.slots.length / root.columnCount) - 2))
         height: width
         z: hover.hovered ? 1 : 0
 
@@ -67,13 +46,13 @@ Item {
             anchors.fill: parent
             thickness: 4
             value: slot.modelData.empty ? 0 : slot.modelData.level
-            text: root.wide ? "" : Math.round(slot.modelData.level * 100) + "%"
+            text: ""
             fontSize: Math.min(20, width / 3)
             fillColor: root.tone(slot.modelData.level, slot.modelData.charging)
 
             Image {
                 anchors.centerIn: parent
-                visible: root.wide && slot.modelData.icon !== ""
+                visible: slot.modelData.icon !== ""
                 width: 19
                 height: 19
                 source: visible ? Qt.resolvedUrl("../../icons/" + slot.modelData.icon + ".svg") : ""
@@ -89,7 +68,7 @@ Item {
             Glyph {
                 visible: slot.modelData.charging
                 anchors.horizontalCenter: parent.horizontalCenter
-                anchors.verticalCenter: parent.top
+                anchors.top: parent.top
                 text: "󱐋"
                 color: Theme.charge
                 font.pixelSize: Tokens.fontCaption

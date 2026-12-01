@@ -59,11 +59,19 @@ Singleton {
         const taken = [];
         let rows = data.home.rows;
         let changed = false;
-        const placed = items.map(item => {
+        const reserved = items.map(item => {
             const w = Math.min(columns, item.span ?? 1), h = item.rowSpan ?? 1;
-            const fits = GridUtils.positioned(item) && item.col + w <= columns && item.row + h <= data.home.rows && !GridUtils.overlaps(taken, item.col, item.row, w, h);
-            const cell = fits ? { x: item.col, y: item.row, w: w, h: h } : GridUtils.firstFit(taken, columns, w, h);
+            if (!GridUtils.positioned(item) || item.col < 0 || item.row < 0 || item.col + w > columns || item.row + h > rows || GridUtils.overlaps(taken, item.col, item.row, w, h))
+                return null;
+            const cell = { x: item.col, y: item.row, w: w, h: h };
             taken.push(cell);
+            return cell;
+        });
+        const placed = items.map((item, index) => {
+            const w = Math.min(columns, item.span ?? 1), h = item.rowSpan ?? 1;
+            const cell = reserved[index] ?? GridUtils.firstFit(taken, columns, w, h);
+            if (!reserved[index])
+                taken.push(cell);
             rows = Math.max(rows, cell.y + h);
             changed = changed || item.col !== cell.x || item.row !== cell.y || w !== (item.span ?? 1);
             return Object.assign({}, item, { col: cell.x, row: cell.y, span: w });
