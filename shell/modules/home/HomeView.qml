@@ -8,7 +8,9 @@ Item {
 
     required property string output
     readonly property real side: 36
+    readonly property bool editing: IslandConfig.homeEditing
     property string picker
+    property bool pinnedBeforeEdit: false
 
     signal pageRequested(string page)
 
@@ -16,12 +18,37 @@ Item {
     implicitHeight: grid.implicitHeight + Tokens.homeInsetVertical * 2
 
     onVisibleChanged: if (!visible) picker = ""
+    onEditingChanged: {
+        if (editing) {
+            picker = "";
+            pinnedBeforeEdit = parent.notch.pinned;
+            parent.notch.pinned = true;
+            parent.notch.state = "home";
+            forceActiveFocus();
+        } else {
+            parent.notch.pinned = pinnedBeforeEdit;
+            focus = false;
+        }
+    }
+
+    Keys.onEscapePressed: event => {
+        if (!root.editing) {
+            event.accepted = false;
+            return;
+        }
+        IslandConfig.homeEditing = false;
+        event.accepted = true;
+    }
 
     MouseArea {
         anchors.fill: parent
         z: -1
-        onPressed: mouse => mouse.accepted = root.picker !== ""
-        onClicked: root.picker = ""
+        onPressed: mouse => mouse.accepted = root.picker !== "" || root.editing
+        onClicked: {
+            if (root.editing)
+                IslandConfig.homeEditing = false;
+            root.picker = "";
+        }
     }
 
     HomeGrid {

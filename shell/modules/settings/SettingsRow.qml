@@ -233,6 +233,7 @@ Item {
         Loader {
             width: parent.width
             sourceComponent: root.row.component
+            source: root.row.source ?? ""
             onLoaded: {
                 if (item.moduleId !== undefined)
                     item.moduleId = root.row.moduleId;

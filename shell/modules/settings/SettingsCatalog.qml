@@ -19,6 +19,7 @@ QtObject {
         KeyboardSection {},
         Section { key: "lock"; title: "Экран блокировки"; glyph: "󰌾"; ready: false },
         TilingSection {},
+        IslandSection {},
         ModulesSection {}
     ]
 

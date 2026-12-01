@@ -137,7 +137,7 @@ ShellRoot {
             color: "transparent"
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.namespace: "notch"
-            WlrLayershell.keyboardFocus: notch.state === "search" ? WlrKeyboardFocus.Exclusive : notch.state === "control" || notch.state === "themes" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: notch.state === "search" ? WlrKeyboardFocus.Exclusive : notch.state === "control" || notch.state === "themes" || IslandConfig.homeEditing ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
             mask: Region {
                 item: notch
             }

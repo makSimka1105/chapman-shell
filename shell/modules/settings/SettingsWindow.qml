@@ -125,6 +125,64 @@ FloatingWindow {
         }
     }
 
+    IpcHandler {
+        target: "island"
+
+        function edit(on: bool): void {
+            IslandConfig.homeEditing = on;
+        }
+
+        function dragBegin(index: int): void {
+            if (IslandConfig.editGrid)
+                IslandConfig.editGrid.beginDrag(index);
+        }
+
+        function dragTo(x: real, y: real): void {
+            if (IslandConfig.editGrid)
+                IslandConfig.editGrid.updateDragTarget(x, y);
+        }
+
+        function dragEnd(): void {
+            if (IslandConfig.editGrid)
+                IslandConfig.editGrid.endDrag();
+        }
+
+        function resize(index: int, span: int, rowSpan: int): void {
+            if (IslandConfig.editGrid)
+                IslandConfig.editGrid.commitChange(index, { span: span, rowSpan: rowSpan });
+        }
+
+        function resizePreview(index: int, span: int, rowSpan: int, row: int): void {
+            if (IslandConfig.editGrid) {
+                const changes = { span: span, rowSpan: rowSpan };
+                if (row >= 0)
+                    changes.row = row;
+                IslandConfig.editGrid.previewSize(index, changes);
+            }
+        }
+
+        function resizeEnd(): void {
+            if (IslandConfig.editGrid)
+                IslandConfig.editGrid.commitSize();
+        }
+
+        function remove(index: int): void {
+            if (IslandConfig.editGrid)
+                IslandConfig.editGrid.removeRequested(index);
+        }
+
+        function state(): string {
+            const grid = IslandConfig.editGrid;
+            return JSON.stringify({
+                editing: IslandConfig.homeEditing,
+                tiles: IslandConfig.data.home.tiles,
+                slots: grid ? grid.slotLayout.slots : [],
+                dragIndex: grid ? grid.draggingSourceIndex : -1,
+                dragCell: grid ? grid.dragCell : null
+            });
+        }
+    }
+
     Item {
         anchors.fill: parent
         focus: true

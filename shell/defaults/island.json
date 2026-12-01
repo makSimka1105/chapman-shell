@@ -59,6 +59,12 @@
     }
   },
   "home": {
+    "columns": 3,
+    "cell": {
+      "width": 58,
+      "height": 46
+    },
+    "gap": 8,
     "grid": {
       "columns": 4,
       "gap": 40,
@@ -67,15 +73,15 @@
       "justify": "between"
     },
     "tiles": [
-      "chapman/layout",
-      "chapman/tiling",
-      "chapman/dnd",
-      "chapman/awake",
-      "chapman/lid",
-      "chapman/limits",
-      "chapman/power",
-      "chapman/ipad",
-      "settings"
+      { "id": "chapman/layout", "span": 1 },
+      { "id": "chapman/tiling", "span": 1 },
+      { "id": "chapman/dnd", "span": 1 },
+      { "id": "chapman/awake", "span": 1 },
+      { "id": "chapman/lid", "span": 1 },
+      { "id": "chapman/limits", "span": 1 },
+      { "id": "chapman/power", "span": 1 },
+      { "id": "chapman/ipad", "span": 1 },
+      { "id": "settings", "span": 1 }
     ],
     "items": [
       {

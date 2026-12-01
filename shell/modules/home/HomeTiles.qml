@@ -3,52 +3,65 @@ import Quickshell
 import qs.core
 import qs.services
 import qs.widgets
+import qs.widgets.grid
 
-Column {
+EditableGrid {
     id: root
 
     required property string picker
     readonly property bool present: true
     readonly property var builtin: ({ settings: settings })
     readonly property var legacy: ({ tiling: "chapman/tiling", lid: "chapman/lid", limits: "chapman/limits", ipad: "chapman/ipad" })
-    readonly property var tileIds: (IslandConfig.data.home.tiles ?? []).map(id => legacy[id] ?? id).filter(id => builtin[id] !== undefined || ModuleService.widget(id) !== undefined)
+    readonly property var tiles: (IslandConfig.data.home.tiles ?? []).map(tile => Object.assign({}, tile, { id: root.legacy[tile.id] ?? tile.id }))
 
     signal pageRequested(string page)
     signal pickerToggled(string name)
 
-    spacing: Tokens.spacingRelaxed
+    editMode: IslandConfig.homeEditing
+    sourceItems: root.tiles
+    columns: IslandConfig.data.home.columns ?? 3
+    cellWidth: IslandConfig.data.home.cell.width ?? 58
+    cellHeight: IslandConfig.data.home.cell.height ?? 46
+    gap: IslandConfig.data.home.gap ?? 8
+    isAvailable: id => root.builtin[id] !== undefined || ModuleService.widget(id) !== undefined
+    delegate: tileContent
+    commitHandler: items => IslandConfig.set("home.tiles", items)
+    onRemoveRequested: index => IslandConfig.set("home.tiles", root.tiles.filter((tile, i) => i !== index))
 
-    Grid {
-        columns: 3
-        spacing: Tokens.spacingItem
+    Component.onCompleted: IslandConfig.editGrid = root
 
-        Repeater {
-            model: root.tileIds
+    Component {
+        id: tileContent
+
+        Item {
+            id: content
+
+            property var tileData: ({ id: "", span: 1 })
+            readonly property bool isModule: root.builtin[content.tileData.id] === undefined
 
             Loader {
-                id: slot
+                id: loader
 
-                required property var modelData
-                readonly property bool isModule: root.builtin[slot.modelData] === undefined
-                sourceComponent: root.builtin[slot.modelData] ?? ModuleService.widget(slot.modelData)
+                anchors.fill: parent
+                sourceComponent: root.builtin[content.tileData.id] ?? ModuleService.widget(content.tileData.id)
                 onLoaded: {
-                    if (!slot.isModule)
+                    if (!content.isModule)
                         return;
-                    if (slot.item.moduleId !== undefined)
-                        slot.item.moduleId = slot.modelData;
-                    if (slot.item.moduleData !== undefined)
-                        slot.item.moduleData = Qt.binding(() => ModuleService.data(slot.modelData));
+                    if (loader.item.moduleId !== undefined)
+                        loader.item.moduleId = content.tileData.id;
+                    if (loader.item.moduleData !== undefined)
+                        loader.item.moduleData = Qt.binding(() => ModuleService.data(content.tileData.id));
                 }
+            }
 
-                Connections {
-                    target: slot.item
-                    ignoreUnknownSignals: true
-                    function onPickerToggled(name) {
-                        root.pickerToggled(name);
-                    }
-                    function onPageRequested(page) {
-                        root.pageRequested(page);
-                    }
+            Connections {
+                target: loader.item
+                ignoreUnknownSignals: true
+                function onPickerToggled(name) {
+                    root.pickerToggled(name);
+                }
+                function onPageRequested(page) {
+                    root.pageRequested(page);
                 }
             }
         }
