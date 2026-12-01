@@ -181,6 +181,57 @@ FloatingWindow {
                 dragCell: grid ? grid.dragCell : null
             });
         }
+
+        function restEdit(on: bool): void {
+            IslandConfig.restEditing = on;
+        }
+
+        function restState(): string {
+            const zones = IslandConfig.restZones;
+            const report = {};
+            for (const key of ["left", "center", "right"]) {
+                const slot = zones ? zones[key] : null;
+                const items = IslandConfig.data.rest[key].items ?? [];
+                report[key] = {
+                    items: items.map(entry => entry.id),
+                    slots: slot ? slot.visualOrder.map(slot => ({ id: slot.modelData.id, x: Math.round(slot.x), width: Math.round(slot.planWidth) })) : [],
+                    dragIndex: slot ? slot.dragIndex : -1,
+                    resizeIndex: slot ? slot.resizeIndex : -1
+                };
+            }
+            report.editing = IslandConfig.restEditing;
+            return JSON.stringify(report);
+        }
+
+        function restDragBegin(zone: string, index: int, x: real): void {
+            const slot = IslandConfig.restZones ? IslandConfig.restZones[zone] : null;
+            if (slot)
+                slot.beginDrag(index, x);
+        }
+
+        function restDragMove(zone: string, x: real): void {
+            const slot = IslandConfig.restZones ? IslandConfig.restZones[zone] : null;
+            if (slot)
+                slot.moveDrag(x);
+        }
+
+        function restDragEnd(zone: string): void {
+            const slot = IslandConfig.restZones ? IslandConfig.restZones[zone] : null;
+            if (slot)
+                slot.endDrag();
+        }
+
+        function restResize(zone: string, index: int, width: real): void {
+            const slot = IslandConfig.restZones ? IslandConfig.restZones[zone] : null;
+            if (slot)
+                slot.widthSlot(index, width);
+        }
+
+        function restRemove(zone: string, index: int): void {
+            const slot = IslandConfig.restZones ? IslandConfig.restZones[zone] : null;
+            if (slot)
+                slot.removeAt(index);
+        }
     }
 
     Item {

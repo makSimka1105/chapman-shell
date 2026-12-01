@@ -13,6 +13,8 @@ Singleton {
 
     property bool homeEditing: false
     property var editGrid: null
+    property bool restEditing: false
+    property var restZones: null
 
     readonly property var homeItems: {
         const home = data.home ?? {};

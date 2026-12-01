@@ -7,7 +7,7 @@ Section {
     key: "island"
     title: "Остров"
     glyph: "󰍜"
-    subtitle: "Челка: редактор раскрытой сетки и размерность"
+    subtitle: "Челка: редакторы раскрытой сетки и покоя"
     groups: [
         {
             title: "Редактор",
@@ -31,6 +31,26 @@ Section {
                     source: "sections/IslandGridPreview.qml"
                 }
             ]
+        },
+        {
+            title: "Покой",
+            rows: [
+                {
+                    type: "toggle",
+                    title: "Редактировать покой",
+                    subtitle: "Перетаскивание по ширине, растягивание справа, удаление бейджем; выход Esc или клик мимо",
+                    searchText: "остров челка покой редактор rest editor",
+                    read: () => IslandConfig.restEditing,
+                    write: value => IslandConfig.restEditing = value
+                },
+                root.justifyRow("left", "Слева"),
+                root.justifyRow("center", "Центр"),
+                root.justifyRow("right", "Справа")
+            ]
+        },
+        {
+            title: "Покой: состав зон",
+            rows: root.restRows
         },
         {
             title: "Сетка челки",
@@ -89,6 +109,9 @@ Section {
     ]
 
     readonly property var widgetNames: ({ media: "Медиа", clock: "Часы", battery: "Батарея", links: "Ссылки", usage: "Usage", settings: "Settings" })
+    readonly property var zoneNames: ({ left: "Слева", center: "Центр", right: "Справа" })
+    readonly property var restNames: ({ workspaces: "Рабочие столы", equalizer: "Эквалайзер", clock: "Часы", layout: "Раскладка", bluetooth: "Bluetooth", battery: "Батарея", wifi: "Wi-Fi", notifications: "Уведомления", media: "Медиа" })
+    readonly property var restRows: ["left", "center", "right"].reduce((rows, zone) => rows.concat(root.zoneRows(zone)), [])
     readonly property var tileRows: IslandConfig.homeItems.map((tile, index) => ({
                 type: "actions",
                 title: root.tileName(tile.id),
@@ -96,6 +119,46 @@ Section {
                 searchText: (root.tileName(tile.id) + " " + tile.id + " кнопка виджет убрать tile island").toLowerCase(),
                 actions: [{ glyph: "󰆴", label: "Убрать", run: () => root.removeTile(index) }]
             }))
+
+    function justifyRow(zone, label) {
+        return {
+            type: "choice",
+            title: "Выравнивание: " + label,
+            subtitle: "Как виджеты распределяются по ширине зоны",
+            searchText: ("остров покой выравнивание justify " + zone).toLowerCase(),
+            options: () => [
+                { id: "start", label: "К краю" },
+                { id: "center", label: "По центру" },
+                { id: "end", label: "К другому краю" },
+                { id: "between", label: "Равномерно" }
+            ],
+            read: () => IslandConfig.get("rest." + zone + ".justify") ?? "start",
+            write: value => IslandConfig.set("rest." + zone + ".justify", value)
+        };
+    }
+
+    function zoneRows(zone) {
+        const items = IslandConfig.get("rest." + zone + ".items") ?? [];
+        return items.map((item, index) => ({
+                    type: "actions",
+                    title: root.zoneNames[zone] + ": " + root.restName(item.id),
+                    subtitle: (item.variant ?? "") !== "" ? "Вариант " + item.variant : "",
+                    searchText: (root.zoneNames[zone] + " " + item.id + " покой убрать rest").toLowerCase(),
+                    actions: [{ glyph: "󰆴", label: "Убрать", run: () => root.removeRest(zone, index) }]
+                }));
+    }
+
+    function restName(id) {
+        if (root.restNames[id] !== undefined)
+            return root.restNames[id];
+        const entry = ModuleService.list.find(candidate => candidate.id === id);
+        return entry ? entry.name : id;
+    }
+
+    function removeRest(zone, index) {
+        const items = IslandConfig.get("rest." + zone + ".items") ?? [];
+        IslandConfig.set("rest." + zone + ".items", items.filter((item, i) => i !== index));
+    }
 
     function tileName(id) {
         if (root.widgetNames[id] !== undefined)

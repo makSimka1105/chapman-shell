@@ -150,7 +150,7 @@ Item {
     Timer {
         id: openDelay
         interval: IslandConfig.data.behavior.hoverDelay
-        onTriggered: if (root.state === "rest") root.state = "home"
+        onTriggered: if (root.state === "rest" && !IslandConfig.restEditing) root.state = "home"
     }
 
     Timer {
@@ -181,8 +181,12 @@ Item {
                 Notifications.activate(Notifications.current);
             else if (root.mode === "home")
                 root.pinned = !root.pinned;
-            else if (root.mode === "rest")
-                root.state = "home";
+            else if (root.mode === "rest") {
+                if (IslandConfig.restEditing)
+                    IslandConfig.restEditing = false;
+                else
+                    root.state = "home";
+            }
         }
     }
 

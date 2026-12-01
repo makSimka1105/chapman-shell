@@ -137,16 +137,18 @@ ShellRoot {
             color: "transparent"
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.namespace: "notch"
-            WlrLayershell.keyboardFocus: notch.state === "search" ? WlrKeyboardFocus.Exclusive : notch.state === "control" || notch.state === "themes" || IslandConfig.homeEditing ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: notch.state === "search" ? WlrKeyboardFocus.Exclusive : notch.state === "control" || notch.state === "themes" || IslandConfig.homeEditing || IslandConfig.restEditing ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
             mask: Region {
                 item: notch
             }
+
+            readonly property bool testMode: Quickshell.env("CHAPMAN_TEST") === "1"
 
             Notch {
                 id: notch
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: parent.top
-                anchors.topMargin: notch.detachOffset
+                anchors.topMargin: notch.detachOffset + (window.testMode ? 96 : 0)
                 output: window.modelData.name
             }
 
