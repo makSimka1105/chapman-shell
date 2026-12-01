@@ -11,6 +11,7 @@ Item {
     property bool editMode: false
     property var sourceItems: []
     property int columns: 3
+    property int rows: IslandConfig.data.home.rows ?? 4
     property real cellWidth: 58
     property real cellHeight: 46
     property real gap: 8
@@ -21,49 +22,38 @@ Item {
     property var dragCell: null
     property var sizePreview: null
     property var pinnedCells: null
-    property real heldHeight: 0
     property bool animateLayout: false
 
     readonly property alias tileModel: tiles
     readonly property bool interacting: draggingSourceIndex >= 0 || sizePreview !== null
-    readonly property int interactingIndex: draggingSourceIndex >= 0 ? draggingSourceIndex : (sizePreview ? sizePreview.index : -1)
-    readonly property var placementOrder: {
-        const order = sourceItems.map((item, i) => i);
-        if (interactingIndex < 0)
-            return order;
-        order.splice(interactingIndex, 1);
-        order.unshift(interactingIndex);
-        return order;
-    }
     readonly property var layoutItems: {
-        const changes = sizePreview ? sizePreview.changes : dragCell;
-        if (interactingIndex < 0 || !changes)
+        const changes = sizePreview ? sizePreview.changes : null;
+        const index = sizePreview ? sizePreview.index : -1;
+        if (index < 0 || !changes)
             return sourceItems;
-        const anchor = sizePreview && pinnedCells ? pinnedCells[interactingIndex] : null;
-        const merged = Object.assign({}, anchor ? { col: anchor.col, row: anchor.row } : {}, changes);
+        const merged = Object.assign({}, sourceItems[index], changes);
         if (merged.span !== undefined)
             merged.span = Math.max(1, Math.min(columns - merged.col, merged.span));
         if (merged.rowSpan !== undefined) {
-            merged.rowSpan = Math.max(1, merged.rowSpan);
+            merged.rowSpan = Math.max(1, Math.min(rows - merged.row, merged.rowSpan));
             if (merged.row < 0) {
                 merged.rowSpan = Math.max(1, merged.rowSpan + merged.row);
                 merged.row = 0;
             }
         }
-        return sourceItems.map((item, i) => i === interactingIndex ? Object.assign({}, item, merged) : item);
+        return sourceItems.map((item, i) => i === index ? merged : item);
     }
-    readonly property var slotLayout: GridUtils.packSlots(layoutItems, placementOrder, columns, cellWidth, cellHeight, gap, isAvailable)
+    readonly property var slotLayout: GridUtils.fixedSlots(layoutItems, columns, cellWidth, cellHeight, gap, isAvailable, rows)
 
     signal removeRequested(int index)
 
     implicitWidth: columns * cellWidth + Math.max(columns - 1, 0) * gap
-    implicitHeight: interacting ? Math.max(heldHeight, slotLayout.totalHeight) : slotLayout.totalHeight
+    implicitHeight: slotLayout.totalHeight
     width: implicitWidth
     height: implicitHeight
 
     function pin() {
         pinnedCells = slotLayout.slots.slice();
-        heldHeight = slotLayout.totalHeight;
     }
 
     function cancelInteraction() {
@@ -71,7 +61,6 @@ Item {
         dragCell = null;
         sizePreview = null;
         pinnedCells = null;
-        heldHeight = 0;
     }
 
     function beginDrag(sourceIndex) {
@@ -85,7 +74,7 @@ Item {
         const slot = draggingSourceIndex >= 0 ? slotLayout.slots[draggingSourceIndex] : null;
         if (!slot)
             return;
-        const cell = GridUtils.cellAt(slotLayout, x, y, slot.cols);
+        const cell = GridUtils.cellAt(slotLayout, x, y, slot.cols, slot.rows);
         if (dragCell && dragCell.col === cell.col && dragCell.row === cell.row)
             return;
         dragCell = cell;
@@ -94,8 +83,38 @@ Item {
     function endDrag() {
         if (draggingSourceIndex < 0)
             return;
-        const items = GridUtils.orderedItems(layoutItems, slotLayout.slots);
-        const moved = pinnedCells.some((cell, i) => cell && slotLayout.slots[i] && (cell.col !== slotLayout.slots[i].col || cell.row !== slotLayout.slots[i].row));
+        const origin = pinnedCells[draggingSourceIndex];
+        const target = dragCell;
+        const items = sourceItems.slice();
+        let moved = false;
+        if (target !== null && (target.col !== origin.col || target.row !== origin.row)) {
+            const overlaps = pinnedCells.map((cell, i) => ({ cell: cell, index: i })).filter(entry => entry.index !== draggingSourceIndex && entry.cell !== null && target.col < entry.cell.col + entry.cell.cols && entry.cell.col < target.col + origin.cols && target.row < entry.cell.row + entry.cell.rows && entry.cell.row < target.row + origin.rows);
+            const taken = pinnedCells.filter((cell, i) => i !== draggingSourceIndex && cell !== null && overlaps.every(entry => entry.index !== i)).map(cell => ({ x: cell.col, y: cell.row, w: cell.cols, h: cell.rows }));
+            taken.push({ x: target.col, y: target.row, w: origin.cols, h: origin.rows });
+            const displaced = [];
+            let fits = true;
+            for (const entry of overlaps) {
+                const slot = entry.cell;
+                if (overlaps.length === 1 && slot.cols <= origin.cols && slot.rows <= origin.rows) {
+                    displaced.push({ index: entry.index, col: origin.col, row: origin.row });
+                    continue;
+                }
+                const own = { x: slot.col, y: slot.row, w: slot.cols, h: slot.rows };
+                const free = GridUtils.freeCell(taken.concat([own]), columns, 0, slot.cols, slot.rows, rows);
+                if (free === null) {
+                    fits = false;
+                    break;
+                }
+                taken.push(free);
+                displaced.push({ index: entry.index, col: free.x, row: free.y });
+            }
+            if (fits) {
+                items[draggingSourceIndex] = Object.assign({}, sourceItems[draggingSourceIndex], { col: target.col, row: target.row });
+                for (const entry of displaced)
+                    items[entry.index] = Object.assign({}, sourceItems[entry.index], { col: entry.col, row: entry.row });
+                moved = true;
+            }
+        }
         cancelInteraction();
         if (moved && commitHandler)
             commitHandler(items);
@@ -116,7 +135,7 @@ Item {
             return;
         const item = sourceItems[sizePreview.index];
         const changed = item && Object.keys(sizePreview.changes).some(key => item[key] !== sizePreview.changes[key]);
-        const items = GridUtils.orderedItems(layoutItems, slotLayout.slots);
+        const items = layoutItems.slice();
         cancelInteraction();
         if (changed && commitHandler)
             commitHandler(items);
@@ -190,13 +209,14 @@ Item {
     }
 
     Rectangle {
-        readonly property var slot: root.draggingSourceIndex >= 0 ? root.slotLayout.slots[root.draggingSourceIndex] ?? null : null
+        readonly property var origin: root.draggingSourceIndex >= 0 ? root.slotLayout.slots[root.draggingSourceIndex] ?? null : null
+        readonly property var target: origin && root.dragCell ? GridUtils.slotRect(root.slotLayout, root.dragCell.col, root.dragCell.row, origin.cols, origin.rows) : null
 
-        visible: slot !== null
-        x: slot ? slot.x : 0
-        y: slot ? slot.y : 0
-        width: slot ? slot.w : 0
-        height: slot ? slot.h : 0
+        visible: target !== null
+        x: target ? target.x : 0
+        y: target ? target.y : 0
+        width: target ? target.w : 0
+        height: target ? target.h : 0
         radius: Tokens.radiusRow
         color: Qt.alpha(Theme.accent, 0.16)
 

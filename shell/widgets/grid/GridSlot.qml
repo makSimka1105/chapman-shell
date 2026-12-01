@@ -132,7 +132,7 @@ Item {
         sourceComponent: root.grid.delegate
         active: root.slot !== null && root.grid.delegate !== null
         enabled: !root.grid.editMode
-        onLoaded: item.tileData = Qt.binding(() => root.tile)
+        onLoaded: item.tileData = Qt.binding(() => root.grid.layoutItems[root.index] ?? root.tile)
     }
 
     HoverHandler {
@@ -187,6 +187,11 @@ Item {
             dragging: root.dragging
             resizing: root.resizing
             sizeText: root.previewSpan + "x" + root.previewRows
+            onNextSizeRequested: {
+                const w = root.slot.cols;
+                const h = root.slot.rows;
+                root.grid.commitChange(root.index, { span: w === 1 || h === 1 ? 2 : 1, rowSpan: w === 2 && h === 1 ? 2 : 1 });
+            }
             onRemoveRequested: root.removeRequested()
             onResizeStarted: (px, py, edge) => root.beginResize(px, py, edge)
             onResizeMoved: (px, py) => root.resizeTo(px, py)

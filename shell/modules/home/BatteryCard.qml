@@ -9,6 +9,8 @@ import qs.widgets
 Item {
     id: root
 
+    clip: true
+    property bool wide: false
     property int slotCount: 4
     property int columnCount: 4
     property real ringSize: 42
@@ -56,8 +58,8 @@ Item {
 
         required property var modelData
 
-        width: root.ringSize
-        height: root.ringSize
+        width: Math.max(1, Math.min(root.ringSize, (root.width - 12) / root.columnCount - 4, (root.height - 12) / Math.ceil(root.slotCount / root.columnCount) - 4))
+        height: width
         z: hover.hovered ? 1 : 0
 
         HoverHandler {
@@ -98,8 +100,7 @@ Item {
 
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.top
-            anchors.bottomMargin: Tokens.spacingSmall
+            anchors.verticalCenter: parent.verticalCenter
             width: percent.implicitWidth + 16
             height: percent.implicitHeight + 8
             radius: height / 2
@@ -125,16 +126,16 @@ Item {
         }
     }
 
-    Column {
+    Row {
         id: column
 
         anchors.centerIn: parent
         spacing: Tokens.spacingItem
 
         Grid {
-            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: parent.verticalCenter
             columns: root.columnCount
-            spacing: 12
+            spacing: 4
 
             Repeater {
                 model: root.slots
@@ -143,13 +144,18 @@ Item {
             }
         }
 
-        BoltEmit {
-            id: boltPulse
-
-            anchors.horizontalCenter: parent.horizontalCenter
-            size: 16
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.wide
+            text: Math.round(Status.batteryLevel * 100) + "%"
         }
+    }
 
+    BoltEmit {
+        id: boltPulse
+        anchors.centerIn: parent
+        size: 16
+        travel: Math.min(26, Math.max(0, (parent.width - size) / 2 - 4))
     }
 
     Connections {

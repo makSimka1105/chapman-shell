@@ -1,5 +1,6 @@
 import QtQuick
 import qs.core
+import "../../../widgets/grid/GridLayout.js" as GridUtils
 
 Section {
     id: root
@@ -19,7 +20,9 @@ Section {
                     searchText: "остров челка редактор edit mode сетка перетащить island editor",
                     read: () => IslandConfig.homeEditing,
                     write: value => IslandConfig.homeEditing = value
-                }
+                },
+                root.dimension("Столбцы", "columns", GridUtils.maxColumns),
+                root.dimension("Строки", "rows", GridUtils.maxRows)
             ]
         },
         {
@@ -55,18 +58,6 @@ Section {
         {
             title: "Сетка челки",
             rows: [
-                {
-                    type: "slider",
-                    title: "Колонки",
-                    subtitle: "Чётное или нечётное число колонок раскрытой сетки",
-                    searchText: "остров сетка колонки columns island grid",
-                    min: 1,
-                    max: 6,
-                    step: 1,
-                    format: value => String(value),
-                    read: () => IslandConfig.get("home.columns") ?? 3,
-                    write: value => IslandConfig.set("home.columns", value)
-                },
                 {
                     type: "slider",
                     title: "Ширина клетки",
@@ -108,7 +99,7 @@ Section {
         }
     ]
 
-    readonly property var widgetNames: ({ media: "Медиа", clock: "Часы", battery: "Батарея", links: "Ссылки", usage: "Usage", settings: "Settings" })
+    readonly property var widgetNames: ({ media: "Медиа", clock: "Часы", battery: "Батарея", wifi: "Wi-Fi", bluetooth: "Bluetooth", notifications: "Уведомления", usage: "Usage", settings: "Settings" })
     readonly property var zoneNames: ({ left: "Слева", center: "Центр", right: "Справа" })
     readonly property var restNames: ({ workspaces: "Рабочие столы", equalizer: "Эквалайзер", clock: "Часы", layout: "Раскладка", bluetooth: "Bluetooth", battery: "Батарея", wifi: "Wi-Fi", notifications: "Уведомления", media: "Медиа" })
     readonly property var restRows: ["left", "center", "right"].reduce((rows, zone) => rows.concat(root.zoneRows(zone)), [])
@@ -119,6 +110,11 @@ Section {
                 searchText: (root.tileName(tile.id) + " " + tile.id + " кнопка виджет убрать tile island").toLowerCase(),
                 actions: [{ glyph: "󰆴", label: "Убрать", run: () => root.removeTile(index) }]
             }))
+
+    function dimension(title, key, max) {
+        return { type: "slider", title: title, min: 1, max: max, step: 1, format: String,
+            read: () => IslandConfig.get("home." + key), write: value => IslandConfig.set("home." + key, value) };
+    }
 
     function justifyRow(zone, label) {
         return {

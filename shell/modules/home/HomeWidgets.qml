@@ -12,11 +12,12 @@ Item {
             battery: battery,
             media: media,
             clock: clock,
-            links: links
+            wifi: link, bluetooth: link, notifications: link
         })
     readonly property var variants: ({
             battery: {
                 "1x1": batteryIcon,
+                "2x1": batteryWide,
                 "2x2": batterySquare,
                 "4x2": batteryRow
             }
@@ -47,6 +48,10 @@ Item {
     }
 
     function component(id, span, rowSpan) {
+        if (id === "media" && span <= 2)
+            return smallMedia;
+        if (id === "usage" && span <= 2)
+            return smallUsage;
         const sized = variant(id, span, rowSpan);
         if (sized !== null)
             return sized;
@@ -73,6 +78,10 @@ Item {
                 anchors.fill: parent
                 sourceComponent: root.component(content.tileData.id, content.tileData.span ?? 1, content.tileData.rowSpan ?? 1)
                 onLoaded: {
+                    if ("kind" in item)
+                        item.kind = Qt.binding(() => content.tileData.id);
+                    if ("tileSize" in item)
+                        item.tileSize = Qt.binding(() => (content.tileData.span ?? 1) < 2 ? "1x1" : (content.tileData.rowSpan ?? 1) < 2 ? "2x1" : "2x2");
                     if (loader.item.moduleId !== undefined)
                         loader.item.moduleId = content.tileData.id;
                     if (loader.item.moduleData !== undefined)
@@ -118,6 +127,11 @@ Item {
     }
 
     Component {
+        id: batteryWide
+        BatteryCard { slotCount: 1; columnCount: 1; wide: true }
+    }
+
+    Component {
         id: batterySquare
 
         BatteryCard {
@@ -145,10 +159,23 @@ Item {
     }
 
     Component {
-        id: links
+        id: link
+        HomeLinkTile { onClicked: root.pageRequested(kind) }
+    }
 
-        HomeLinks {
-            onPageRequested: page => root.pageRequested(page)
+    Component {
+        id: smallMedia
+        MediaTile {}
+    }
+
+    Component {
+        id: smallUsage
+        HomeTile {
+            glyph: "󰄧"
+            caption: "Usage"
+            glyphColor: Theme.accent
+            captionColor: Theme.text
+            onClicked: root.pageRequested("usage")
         }
     }
 

@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import "../widgets/grid/GridLayout.js" as GridUtils
 
 Singleton {
     id: root
@@ -20,7 +21,7 @@ Singleton {
         const home = data.home ?? {};
         const items = home.items ?? [];
         const tiles = home.tiles;
-        const masonry = items.some(entry => entry.col !== undefined) || (items.length === 0 && Array.isArray(tiles));
+        const masonry = items.some(entry => entry.col !== undefined && entry.row === undefined) || (items.length === 0 && Array.isArray(tiles));
         if (!masonry)
             return items;
         const sizes = { media: { span: 4, rowSpan: 2 }, clock: { span: 2, rowSpan: 2 }, battery: { span: 2, rowSpan: 2 }, links: { span: 2, rowSpan: 3 }, usage: { span: 3, rowSpan: 3 } };
@@ -34,6 +35,36 @@ Singleton {
         set("home.items", items);
         reset("home.tiles");
     }
+
+    function placeItems() {
+        let items = homeItems;
+        if (items.some(item => item.id === "links")) {
+            const columns = data.home.columns ?? 10;
+            const packed = GridUtils.packCells(items, items.map((item, i) => i), columns, null);
+            const expanded = [];
+            items.forEach((item, i) => {
+                const cell = packed.cells[i];
+                const placed = Object.assign({}, item, { col: cell.col, row: cell.row });
+                if (item.id !== "links")
+                    expanded.push(placed);
+                else
+                    ["wifi", "bluetooth", "notifications"].forEach((id, offset) => expanded.push(Object.assign({}, placed, { id: id, row: cell.row + offset, rowSpan: 1 })));
+            });
+            items = expanded;
+            if (packed.rows > data.home.rows)
+                set("home.rows", packed.rows);
+            setHomeItems(items);
+        }
+        if (!Array.isArray(items) || items.length === 0 || items.every(entry => Number.isFinite(entry?.col) && Number.isFinite(entry?.row)))
+            return;
+        const columns = data.home?.columns ?? 10;
+        const packed = GridUtils.packCells(items, items.map((item, i) => i), columns, null);
+        setHomeItems(items.map((item, i) => packed.cells[i] ? Object.assign({}, item, { col: packed.cells[i].col, row: packed.cells[i].row }) : item));
+    }
+
+    Component.onCompleted: Qt.callLater(placeItems)
+    onUserExistsChanged: Qt.callLater(placeItems)
+    onChanged: Qt.callLater(placeItems)
 
     signal changed
 

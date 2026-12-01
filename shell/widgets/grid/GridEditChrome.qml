@@ -10,6 +10,7 @@ Item {
     property bool resizing: false
     property string sizeText: ""
 
+    signal nextSizeRequested
     signal removeRequested
     signal resizeStarted(real px, real py, string edge)
     signal resizeMoved(real px, real py)
@@ -74,6 +75,12 @@ Item {
         radius: 2
         color: Theme.accent
         visible: !root.dragging
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.RightButton
+        onClicked: root.nextSizeRequested()
     }
 
     ResizeBand {

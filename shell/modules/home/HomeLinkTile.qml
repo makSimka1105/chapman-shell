@@ -1,0 +1,153 @@
+import QtQuick
+import Quickshell.Bluetooth
+import Quickshell.Networking
+import qs.core
+import qs.services
+import qs.widgets
+
+Item {
+    id: root
+
+    property string kind
+    property string tileSize: "1x1"
+    readonly property string size: tileSize
+
+    readonly property bool compact: size === "1x1"
+    readonly property bool large: size === "2x2"
+    readonly property bool bluetoothOn: Bluetooth.defaultAdapter?.enabled ?? false
+    readonly property var headset: Bluetooth.defaultAdapter?.devices.values.find(device => device.connected) ?? null
+    readonly property int notificationCount: Notifications.history.length
+    readonly property string notificationApps: {
+        const names = [];
+        for (const item of Notifications.history)
+            if (item.appName && names.indexOf(item.appName) < 0)
+                names.push(item.appName);
+        return names.slice(0, 2).join(", ");
+    }
+    readonly property bool active: kind === "wifi" ? Status.wifiNetwork !== null : kind === "bluetooth" ? root.bluetoothOn : root.notificationCount > 0
+    readonly property string glyph: kind === "wifi" ? (Status.wifiNetwork !== null ? "󰤨" : "󰤭") : kind === "bluetooth" ? (root.headset !== null ? "󰂱" : root.bluetoothOn ? "󰂯" : "󰂲") : root.notificationCount === 0 ? "󰂛" : "󰂚"
+    readonly property string label: kind === "wifi" ? "Wi-Fi" : kind === "bluetooth" ? "BT" : String(root.notificationCount)
+    readonly property string title: kind === "wifi" ? "Wi-Fi" : kind === "bluetooth" ? "Bluetooth" : root.notificationCount === 0 ? "Quiet" : root.notificationCount + " new"
+    readonly property string caption: kind === "wifi" ? (Status.wifiNetwork?.name ?? (Networking.wifiEnabled ? "Not connected" : "Off")) : kind === "bluetooth" ? (root.headset !== null ? root.headset.name + (root.headset.batteryAvailable ? " " + Math.round(root.headset.battery * 100) + "%" : "") : root.bluetoothOn ? "No device" : "Off") : root.notificationCount === 0 ? "No notifications" : root.notificationApps
+    readonly property color tint: root.active ? Theme.accent : Theme.textDim
+
+    signal clicked
+
+    Rectangle {
+        anchors.fill: parent
+        radius: Tokens.radiusRow
+        color: Theme.card
+        border.width: 1
+        border.color: hover.hovered ? Qt.alpha(Theme.accent, 0.35) : "transparent"
+
+        Behavior on border.color {
+            ColorAnimation {
+                duration: Tokens.durationHover
+            }
+        }
+    }
+
+    Column {
+        anchors.centerIn: parent
+        visible: root.compact
+        spacing: Tokens.spacingHairline
+
+        Glyph {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: root.glyph
+            color: root.tint
+            font.pixelSize: Tokens.fontIcon
+        }
+
+        Label {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: root.label
+            color: root.active ? Theme.text : Theme.textDim
+            font.pixelSize: Tokens.fontMicro
+        }
+    }
+
+    Row {
+        anchors.fill: parent
+        anchors.leftMargin: Tokens.marginInner
+        anchors.rightMargin: Tokens.marginInner
+        visible: root.size === "2x1"
+        spacing: Tokens.marginInner
+
+        Glyph {
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.glyph
+            color: root.tint
+            font.pixelSize: Tokens.fontSubtitle
+        }
+
+        Column {
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - parent.spacing - Tokens.fontSubtitle
+            spacing: 0
+
+            Label {
+                width: parent.width
+                text: root.title
+                color: root.tint
+                elide: Text.ElideRight
+                font.pixelSize: Tokens.fontBody
+                font.weight: Font.DemiBold
+            }
+
+            Label {
+                width: parent.width
+                text: root.caption
+                visible: text !== ""
+                color: Theme.textDim
+                elide: Text.ElideRight
+                font.pixelSize: Tokens.fontCaption
+            }
+        }
+    }
+
+    Column {
+        anchors.centerIn: parent
+        anchors.margins: Tokens.marginInner
+        width: parent.width - 2 * Tokens.marginInner
+        visible: root.large
+        spacing: Tokens.spacingSmall
+
+        Glyph {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: root.glyph
+            color: root.tint
+            font.pixelSize: Tokens.fontHeading
+        }
+
+        Label {
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            text: root.title
+            color: root.tint
+            elide: Text.ElideRight
+            font.pixelSize: Tokens.fontMedium
+            font.weight: Font.DemiBold
+        }
+
+        Label {
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            text: root.caption
+            visible: text !== ""
+            color: Theme.textDim
+            elide: Text.ElideRight
+            font.pixelSize: Tokens.fontCaption
+        }
+    }
+
+    HoverHandler {
+        id: hover
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.clicked()
+    }
+}

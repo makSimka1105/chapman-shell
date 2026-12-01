@@ -13,7 +13,7 @@ function packCells(cards, order, columns, isAvailable) {
         }
         const w = Math.max(1, Math.min(columns, card.span ?? 1));
         const h = Math.max(1, card.rowSpan ?? 1);
-        const cell = positioned(card) ? settle(taken, Math.max(0, Math.min(columns - w, card.col)), Math.max(0, card.row), w, h) : firstFit(taken, columns, w, h);
+        const cell = positioned(card) ? firstFree(taken, Math.max(0, Math.min(columns - w, card.col)), Math.max(0, card.row), w, h) : firstFit(taken, columns, w, h);
         taken.push(cell);
         cells[sourceIndex] = cell;
     }
@@ -35,10 +35,19 @@ function overlaps(taken, x, y, w, h) {
     return taken.some(cell => x < cell.x + cell.w && cell.x < x + w && y < cell.y + cell.h && cell.y < y + h);
 }
 
-function settle(taken, x, y, w, h) {
+function firstFree(taken, x, y, w, h) {
     while (overlaps(taken, x, y, w, h))
-        y++;
+        if (++y > 256)
+            return { x: x, y: 999, w: w, h: h };
     return { x: x, y: y, w: w, h: h };
+}
+
+function freeCell(taken, columns, row, w, h, rows) {
+    for (let y = row; y + h <= rows; y++)
+        for (let x = 0; x + w <= columns; x++)
+            if (!overlaps(taken, x, y, w, h))
+                return { x: x, y: y, w: w, h: h };
+    return null;
 }
 
 function firstFit(taken, columns, w, h) {
@@ -50,19 +59,30 @@ function firstFit(taken, columns, w, h) {
     return { x: 0, y: ceiling, w: w, h: h };
 }
 
-function packSlots(cards, order, columns, cellWidth, cellHeight, gap, isAvailable) {
-    const packed = packCells(cards, order, columns, isAvailable);
-    const layout = {
-        slots: [],
-        rows: packed.rows,
-        totalHeight: packed.rows > 0 ? packed.rows * cellHeight + (packed.rows - 1) * gap : 0,
+var maxColumns = 16;
+var maxRows = 16;
+
+function fixedSlots(cards, columns, cellWidth, cellHeight, gap, isAvailable, rows) {
+    const slots = cards.map(card => {
+        if (!card || (isAvailable && !isAvailable(card)))
+            return null;
+        const cols = Math.max(1, Math.min(columns, card.span ?? 1));
+        const col = Math.max(0, Math.min(columns - cols, Math.round(card.col ?? 0)));
+        const rowSpan = Math.max(1, card.rowSpan ?? 1);
+        const row = Math.max(0, Math.round(card.row ?? 0));
+        if (row + rowSpan > rows || (card.col ?? 0) + cols > columns)
+            return null;
+        return Object.assign({ col: col, row: row, cols: cols, rows: rowSpan }, slotRect({ colW: cellWidth, rowUnit: cellHeight, gap: gap }, col, row, cols, rowSpan));
+    });
+    return {
+        slots: slots,
+        rows: rows,
+        totalHeight: rows > 0 ? rows * cellHeight + (rows - 1) * gap : 0,
         columns: columns,
         colW: cellWidth,
         rowUnit: cellHeight,
         gap: gap
     };
-    layout.slots = packed.cells.map(cell => cell ? Object.assign(slotRect(layout, cell.col, cell.row, cell.cols, cell.rows), cell) : null);
-    return layout;
 }
 
 function slotRect(layout, col, row, cols, rows) {
@@ -74,34 +94,10 @@ function slotRect(layout, col, row, cols, rows) {
     };
 }
 
-function cellAt(layout, x, y, cols) {
+function cellAt(layout, x, y, cols, rows) {
     const col = Math.round(x / (layout.colW + layout.gap));
     return {
         col: Math.max(0, Math.min(layout.columns - cols, col)),
-        row: Math.max(0, Math.round(y / (layout.rowUnit + layout.gap)))
+        row: Math.max(0, Math.min(layout.rows - rows, Math.round(y / (layout.rowUnit + layout.gap))))
     };
-}
-
-function placedItems(items, slots) {
-    return items.map((item, i) => slots[i] ? Object.assign({}, item, { col: slots[i].col, row: slots[i].row }) : item);
-}
-
-function orderedItems(items, slots) {
-    const placed = [];
-    const holes = [];
-    items.forEach((item, i) => {
-        if (slots[i])
-            placed.push({ item: item, cell: slots[i] });
-        else
-            holes.push({ item: item, index: i });
-    });
-    placed.sort((a, b) => a.cell.row - b.cell.row || a.cell.col - b.cell.col);
-    const result = placed.map(entry => plain(entry.item));
-    for (const hole of holes)
-        result.splice(Math.min(hole.index, result.length), 0, plain(hole.item));
-    return result;
-}
-
-function plain(item) {
-    return { id: item.id, span: item.span ?? 1, rowSpan: item.rowSpan ?? 1 };
 }

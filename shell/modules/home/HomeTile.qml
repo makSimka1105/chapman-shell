@@ -11,6 +11,9 @@ Rectangle {
     required property color glyphColor
     required property color captionColor
 
+    property string tileSize: "1x1"
+    readonly property string displayName: ("moduleId" in root ? ModuleService.entries[root.moduleId]?.name : null) ?? caption
+
     signal clicked
 
     property string shownGlyph: ""
@@ -46,12 +49,14 @@ Rectangle {
         }
     }
 
-    Column {
+    Grid {
+        columns: root.tileSize === "2x1" ? 2 : 1
+        horizontalItemAlignment: Grid.AlignHCenter
+        verticalItemAlignment: Grid.AlignVCenter
         anchors.centerIn: parent
         spacing: Tokens.spacingHairline
 
         Item {
-            anchors.horizontalCenter: parent.horizontalCenter
             implicitWidth: Math.max(shown.implicitWidth, leavingGlyphItem.implicitWidth)
             implicitHeight: Math.max(shown.implicitHeight, leavingGlyphItem.implicitHeight)
 
@@ -93,8 +98,9 @@ Rectangle {
         }
 
         Label {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: root.caption
+            width: Math.min(implicitWidth, root.width - (root.tileSize === "2x1" ? 34 : 8))
+            elide: Text.ElideRight
+            text: root.tileSize === "1x1" ? root.caption : root.displayName
             color: root.captionColor
             font.pixelSize: Tokens.fontCaption
             font.weight: Font.DemiBold
