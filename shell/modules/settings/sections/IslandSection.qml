@@ -104,7 +104,7 @@ Section {
 
     readonly property var widgetNames: ({ media: "Медиа", clock: "Часы", battery: "Батарея", wifi: "Wi-Fi", bluetooth: "Bluetooth", notifications: "Уведомления", usage: "Usage", settings: "Settings" })
     readonly property var zoneNames: ({ left: "Слева", center: "Центр", right: "Справа" })
-    readonly property var restNames: ({ workspaces: "Рабочие столы", equalizer: "Эквалайзер", clock: "Часы", layout: "Раскладка", bluetooth: "Bluetooth", battery: "Батарея", wifi: "Wi-Fi", notifications: "Уведомления", media: "Медиа" })
+    readonly property var restNames: ({ workspaces: "Рабочие столы", equalizer: "Эквалайзер", clock: "Часы", layout: "Раскладка", bluetooth: "Bluetooth", battery: "Батарея", wifi: "Wi-Fi", status: "Wi-Fi и заряд", notifications: "Уведомления", media: "Медиа" })
     readonly property var restRows: ["left", "center", "right"].reduce((rows, zone) => rows.concat(root.zoneRows(zone)), [])
     readonly property var tileRows: IslandConfig.homeItems.map((tile, index) => ({
                 type: "actions",

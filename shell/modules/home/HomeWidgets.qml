@@ -85,12 +85,7 @@ Item {
 
     Component {
         id: batteryIcon
-
-        BatteryCard {
-            slotCount: 1
-            columnCount: 1
-            ringSize: 34
-        }
+        BatteryCard { slotCount: 1; columnCount: 1 }
     }
 
     Component {
@@ -100,17 +95,12 @@ Item {
 
     Component {
         id: batterySquare
-
-        BatteryCard {
-            columnCount: 2
-            ringSize: 40
-        }
+        BatteryCard { slotCount: 4; columnCount: 2; padded: true }
     }
 
     Component {
         id: batteryRow
-
-        BatteryCard {}
+        BatteryCard { slotCount: 4; columnCount: 4; padded: true }
     }
 
     Component {
@@ -125,8 +115,9 @@ Item {
             SystemClock { id: today; precision: SystemClock.Minutes }
             Column {
                 anchors.centerIn: parent
-                Label { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(today.date, "MMMM"); color: Theme.accent }
-                Label { anchors.horizontalCenter: parent.horizontalCenter; text: today.date.getDate(); font.pixelSize: 36 }
+                Label { anchors.horizontalCenter: parent.horizontalCenter; text: today.date.toLocaleDateString(Qt.locale(), "dddd"); color: Theme.accent; font.pixelSize: Tokens.fontCaption }
+                Label { anchors.horizontalCenter: parent.horizontalCenter; text: today.date.getDate(); font.pixelSize: 36; font.weight: Font.DemiBold }
+                Label { anchors.horizontalCenter: parent.horizontalCenter; text: today.date.toLocaleDateString(Qt.locale(), "MMMM"); color: Theme.textDim; font.pixelSize: Tokens.fontCaption }
             }
         }
     }

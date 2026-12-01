@@ -14,6 +14,7 @@ Singleton {
         kind("calendarClock", "Часы с датой", "Время и день недели", "Часы", ["2x2"], []),
         kind("calendar", "Календарь", "Сегодняшняя дата", "Часы", ["2x2"], []),
         kind("battery", "Заряд устройств", "Батарея ноутбука, наушников и кейса", "Батарея", ["1x1", "2x1", "4x1", "2x2"], ["icon", "both", "percent", "ring"], ["charging", "low"]),
+        kind("status", "Wi-Fi и заряд", "Сеть и уровень батареи в одном слоте", "Сеть", ["1x1", "2x1"], ["icon", "name"], ["charging", "low"]),
         kind("wifi", "Wi-Fi", "Подключение и имя сети", "Сеть", buttons, ["icon"], ["connected", "disconnected"]),
         kind("bluetooth", "Bluetooth", "Подключённые устройства", "Сеть", buttons, ["icon"], ["connected", "disconnected"]),
         kind("media", "Медиаплеер", "Обложка и текущий трек", "Медиа", buttons.concat(["4x2"]), ["icon"], ["playing", "paused"]),

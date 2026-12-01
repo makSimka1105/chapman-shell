@@ -8,6 +8,7 @@ Item {
     required property string output
     readonly property var aliases: ({ "chapman/wifi": "wifi" })
     readonly property var map: ({
+            status: status,
             workspaces: workspaces,
             equalizer: equalizer,
             clock: clock,
@@ -25,6 +26,12 @@ Item {
 
     function component(id) {
         return map[aliases[id] ?? id] ?? ModuleService.widget(id);
+    }
+
+    Component {
+        id: status
+
+        RestStatus {}
     }
 
     Component {

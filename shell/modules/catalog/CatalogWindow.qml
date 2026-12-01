@@ -12,23 +12,15 @@ import "../../widgets/grid/GridLayout.js" as Grid
 FloatingWindow {
     id: root
     property string zone: "home"
-    property string category: "Часы"
-    property int selected: 0
-    property int page: 0
     property string message
     readonly property bool home: zone === "home"
-    readonly property var matches: WidgetCatalog.kinds.filter(entry => WidgetCatalog.supports(entry.id, home) && (search.text ? (entry.title + " " + entry.description + " " + entry.id).toLowerCase().includes(search.text.toLowerCase()) : entry.category === category))
-    readonly property var kind: matches[selected] ?? matches[0]
-    readonly property var options: kind ? (home ? kind.sizes : kind.restVariant) : []
-    readonly property string option: options[page] ?? options[0] ?? ""
-    readonly property var dims: home ? option.split("x").map(Number) : [1, 1]
     readonly property var grid: IslandConfig.data.home
-    onKindChanged: { page = 0; message = ""; }
-    function show(target) {
-        zone = target || zone;
-        selected = 0; page = 0; message = ""; search.text = "";
-        visible = false; visible = true; search.forceActiveFocus();
+    readonly property string filter: search.text.toLowerCase()
+    function grouped(mode) {
+        return WidgetCatalog.categories.map((name, index) => ({ name: name, glyph: WidgetCatalog.icons[index], kinds: WidgetCatalog.kinds.filter(entry => entry.category === name && WidgetCatalog.supports(entry.id, mode) && (root.filter === "" || (entry.title + " " + entry.description + " " + entry.id).toLowerCase().includes(root.filter))) })).filter(group => group.kinds.length > 0);
     }
+    readonly property var groups: grouped(home)
+    function show(target) { zone = target || zone; message = ""; search.text = ""; visible = false; visible = true; search.forceActiveFocus(); }
     function toggle(target) { if (visible) visible = false; else show(target); }
     function insert(target, id, variant) {
         const entry = WidgetCatalog.find(id);
@@ -37,11 +29,10 @@ FloatingWindow {
             const size = variant || entry.sizes[0];
             if (!entry.sizes.includes(size)) return;
             const [w,h] = size.split("x").map(Number);
-            const items = IslandConfig.homeItems;
-            const taken = items.map(i => ({ x: i.col, y: i.row, w: i.span ?? 1, h: i.rowSpan ?? 1 }));
+            const taken = IslandConfig.homeItems.map(i => ({ x: i.col, y: i.row, w: i.span ?? 1, h: i.rowSpan ?? 1 }));
             const cell = Grid.freeCell(taken, grid.columns, 0, w, h, grid.rows);
             if (!cell) { message = "Нет места"; return; }
-            IslandConfig.setHomeItems([...items, { id, enabled: true, col: cell.x, row: cell.y, span: w, rowSpan: h }]);
+            IslandConfig.setHomeItems([...IslandConfig.homeItems, { id, enabled: true, col: cell.x, row: cell.y, span: w, rowSpan: h }]);
         } else {
             if (!["left", "center", "right"].includes(target)) return;
             const path = "rest." + target + ".items";
@@ -50,7 +41,6 @@ FloatingWindow {
             IslandConfig.set(path, [...IslandConfig.get(path), { id, enabled: true, variant: value }]);
         }
         message = "Добавлено: " + entry.title;
-        landing.restart();
     }
     title: Quickshell.env("CHAPMAN_CATALOG_TITLE") || "chapman-catalog"
     implicitWidth: 780
@@ -73,70 +63,160 @@ FloatingWindow {
         MouseArea { anchors.fill: parent; onClicked: chip.clicked() }
     }
     ColumnLayout {
-        anchors.fill: parent; anchors.margins: 16; spacing: 12
+        anchors.fill: parent
+        anchors.margins: 16
+        spacing: 10
         Keys.onEscapePressed: root.visible = false
         RowLayout {
             Layout.fillWidth: true
-            Controls.TextField { id: search; Layout.fillWidth: true; placeholderText: "Найти виджет"; onTextChanged: root.selected = 0 }
+            Controls.TextField { id: search; Layout.fillWidth: true; placeholderText: "Найти виджет" }
             Chip { label: "Раскрытый"; chosen: root.home; onClicked: root.show("home") }
             Chip { label: "Покой"; chosen: !root.home; onClicked: root.show("right") }
         }
         RowLayout {
-            Layout.fillHeight: true; Layout.fillWidth: true; spacing: 14
-            ColumnLayout {
-                Layout.preferredWidth: 156; Layout.maximumWidth: 156; Layout.alignment: Qt.AlignTop
-                Repeater {
-                    model: WidgetCatalog.categories
-                    Rectangle {
-                        required property string modelData
-                        required property int index
-                        Layout.fillWidth: true; implicitHeight: 52; radius: 12
-                        color: root.category === modelData ? Theme.faint : Theme.card
-                        Column {
-                            anchors.verticalCenter: parent.verticalCenter; x: 8; width: parent.width - 16
-                            Label { text: WidgetCatalog.icons[parent.parent.index] + "  " + parent.parent.modelData }
-                            Label { width: parent.width; elide: Text.ElideRight; color: Theme.textDim; font.pixelSize: 11; text: WidgetCatalog.kinds.find(k => k.category === parent.parent.modelData && WidgetCatalog.supports(k.id, root.home))?.description ?? "" }
-                        }
-                        MouseArea { anchors.fill: parent; onClicked: { search.text = ""; root.category = parent.modelData; root.selected = 0; } }
-                    }
-                }
+            visible: !root.home
+            Label { text: "Зона:"; color: Theme.textDim }
+            Repeater {
+                model: ["left", "center", "right"]
+                Chip { required property string modelData; required property int index; label: ["Слева", "Центр", "Справа"][index]; chosen: root.zone === modelData; onClicked: root.zone = modelData }
             }
-            ColumnLayout {
-                Layout.fillWidth: true; Layout.fillHeight: true; spacing: 12
-                Controls.ComboBox { Layout.fillWidth: true; model: root.matches.map(k => k.title); currentIndex: root.selected; onActivated: index => root.selected = index }
-                Label { text: root.kind?.description ?? "Ничего не найдено"; color: Theme.textDim }
-                Rectangle {
-                    Layout.fillWidth: true; Layout.fillHeight: true; color: Theme.card; radius: 20; clip: true
-                    Item {
-                        id: preview
-                        WidgetDragHandler { enabled: !!root.kind; payload: ({kind:root.kind?.id, span:root.dims[0], rowSpan:root.dims[1], rest:!root.home, variant:root.option, from:"catalog"}) }
-                        anchors.centerIn: parent
-                        width: root.home ? (root.dims[0] || 1) * (root.grid.cell.width + root.grid.gap) - root.grid.gap : rest.implicitWidth
-                        height: root.home ? (root.dims[1] || 1) * (root.grid.cell.height + root.grid.gap) - root.grid.gap : 40
-                        Loader { anchors.fill: parent; active: root.home && !!root.kind; enabled: false; sourceComponent: homeWidgets.delegate; onLoaded: item.tileData = Qt.binding(() => ({ id: root.kind?.id ?? "", span: root.dims[0], rowSpan: root.dims[1] })) }
-                        Loader { id: rest; anchors.centerIn: parent; enabled: false; active: !root.home && !!root.kind; sourceComponent: active ? restWidgets.component(root.kind.id) : null; onLoaded: { if ("variant" in item) item.variant = Qt.binding(() => root.option); if ("moduleId" in item) item.moduleId = root.kind.id; } }
+        }
+        Flickable {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            contentWidth: width
+            contentHeight: rows.height
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            Controls.ScrollBar.vertical: Controls.ScrollBar {}
+            Column {
+                id: rows
+                width: parent.width
+                spacing: 14
+                Repeater {
+                    model: root.groups
+                    Column {
+                        id: group
+                        required property var modelData
+                        width: rows.width
+                        spacing: 6
+                        Label { x: 4; text: modelData.glyph + "  " + modelData.name; font.pixelSize: Tokens.fontBody; font.weight: Font.DemiBold; color: Theme.textDim }
+                        Flickable {
+                            width: parent.width
+                            height: 250
+                            contentWidth: strip.width
+                            contentHeight: height
+                            clip: true
+                            boundsBehavior: Flickable.StopAtBounds
+                            Row {
+                                id: strip
+                                spacing: 10
+                                Repeater {
+                                    model: group.modelData?.kinds ?? []
+                                    Rectangle {
+                                        id: card
+                                        required property var modelData
+                                        property int page: 0
+                                        readonly property var options: root.home ? modelData.sizes : modelData.restVariant
+                                        readonly property string option: options[Math.min(page, options.length - 1)] ?? ""
+                                        readonly property var dims: root.home ? option.split("x").map(Number) : [1, 1]
+                                        readonly property real rawWidth: root.home ? dims[0] * (root.grid.cell.width + root.grid.gap) - root.grid.gap : 120
+                                        readonly property real rawHeight: root.home ? dims[1] * (root.grid.cell.height + root.grid.gap) - root.grid.gap : 40
+                                        readonly property real scale: Math.min(1, 168 / rawWidth, 96 / rawHeight)
+                                        width: 190
+                                        height: 246
+                                        radius: 16
+                                        color: Theme.card
+                                        Column {
+                                            anchors.fill: parent
+                                            anchors.margins: 8
+                                            spacing: 4
+                                            Item {
+                                                width: parent.width
+                                                height: 96
+
+                                                Item {
+                                                    anchors.centerIn: parent
+                                                    width: card.rawWidth * card.scale
+                                                    height: card.rawHeight * card.scale
+
+                                                    Item {
+                                                        width: card.rawWidth
+                                                        height: card.rawHeight
+                                                        transform: Scale { xScale: root.home ? card.scale : Math.min(1, 150 / card.rawWidth, 76 / card.rawHeight); yScale: root.home ? card.scale : Math.min(1, 150 / card.rawWidth, 76 / card.rawHeight) }
+                                                        Loader {
+                                                            anchors.fill: parent
+                                                            enabled: false
+                                                            active: root.home
+                                                            sourceComponent: homeWidgets.delegate
+                                                            onLoaded: item.tileData = Qt.binding(() => ({ id: card.modelData.id, span: card.dims[0], rowSpan: card.dims[1] }))
+                                                        }
+                                                        Loader {
+                                                            anchors.centerIn: parent
+                                                            enabled: false
+                                                            active: !root.home
+                                                            sourceComponent: active ? restWidgets.component(card.modelData.id) : null
+                                                            onLoaded: { if ("variant" in item) item.variant = Qt.binding(() => card.option); if ("moduleId" in item) item.moduleId = card.modelData.id; }
+                                                        }
+                                                    }
+                                                }
+                                            }
+
+                                            Label {
+                                                width: parent.width
+                                                text: card.modelData.title
+                                                horizontalAlignment: Text.AlignHCenter
+                                                elide: Text.ElideRight
+                                                font.pixelSize: Tokens.fontSmall
+                                                font.weight: Font.DemiBold
+                                            }
+
+                                            Row {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                spacing: 6
+
+                                                Chip { label: "‹"; implicitHeight: 22; visible: card.page > 0; onClicked: card.page-- }
+                                                Label { anchors.verticalCenter: parent.verticalCenter; text: card.option || "—"; color: Theme.textDim; font.pixelSize: Tokens.fontCaption }
+                                                Chip { label: "›"; implicitHeight: 22; visible: card.page + 1 < card.options.length; onClicked: card.page++ }
+                                            }
+
+                                            Row {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                spacing: 4
+
+                                                Repeater {
+                                                    model: card.options.length
+                                                    Rectangle { required property int index; width: 5; height: 5; radius: 3; color: index === card.page ? Theme.accent : Theme.faint }
+                                                }
+                                            }
+
+                                            Rectangle {
+                                                width: parent.width
+                                                height: 26
+                                                radius: 13
+                                                color: Theme.accent
+
+                                                Label { anchors.centerIn: parent; text: "+ Добавить"; color: Theme.onAccent; font.pixelSize: Tokens.fontCaption; font.weight: Font.DemiBold }
+                                                MouseArea { anchors.fill: parent; onClicked: root.insert(root.zone, card.modelData.id, card.option) }
+                                            }
+
+                                            Label {
+                                                width: parent.width
+                                                text: card.modelData.description
+                                                horizontalAlignment: Text.AlignHCenter
+                                                elide: Text.ElideRight
+                                                color: Theme.textDim
+                                                font.pixelSize: 10
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
-                    NumberAnimation { id: landing; target: preview; property: "scale"; from: 0.88; to: 1; duration: 300; easing.type: Easing.OutBack }
-                }
-                RowLayout {
-                    Layout.alignment: Qt.AlignHCenter
-                    Chip { label: "‹"; enabled: root.page > 0; onClicked: root.page-- }
-                    Label { text: root.option || "Стандартный" }
-                    Chip { label: "›"; enabled: root.page + 1 < root.options.length; onClicked: root.page++ }
-                }
-                Row {
-                    Layout.alignment: Qt.AlignHCenter; spacing: 5
-                    Repeater { model: root.options.length; Rectangle { required property int index; width: 6; height: 6; radius: 3; color: index === root.page ? Theme.accent : Theme.faint } }
-                }
-                RowLayout {
-                    visible: !root.home
-                    Repeater { model: ["left", "center", "right"]; Chip { required property string modelData; required property int index; label: ["Слева", "Центр", "Справа"][index]; chosen: root.zone === modelData; onClicked: root.zone = modelData } }
-                }
-                RowLayout {
-                    Chip { label: "+ Добавить"; chosen: true; enabled: !!root.kind; onClicked: root.insert(root.zone, root.kind.id, root.option) }
-                    Label { text: root.message; color: Theme.textDim }
                 }
             }
         }
+        Label { Layout.fillWidth: true; text: root.message; color: Theme.textDim; visible: text !== "" }
     }
 }

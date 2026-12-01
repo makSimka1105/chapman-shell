@@ -11,6 +11,7 @@ Rectangle {
     readonly property string size: tileSize
 
     readonly property bool compact: size === "1x1"
+    readonly property bool hasPlayer: Media.player !== null && Media.player !== undefined
     readonly property bool large: size === "2x2"
 
     radius: Tokens.radiusRow
@@ -18,13 +19,23 @@ Rectangle {
 
     MouseArea {
         anchors.fill: parent
-        enabled: Media.player !== null
+        enabled: root.hasPlayer
         cursorShape: Qt.PointingHandCursor
         onClicked: Media.focusSource()
     }
 
+    Column {
+        anchors.centerIn: parent
+        visible: !root.hasPlayer
+        spacing: 2
+
+        Glyph { anchors.horizontalCenter: parent.horizontalCenter; text: "󰝚"; color: Theme.faint; font.pixelSize: root.large ? Tokens.fontHeading : Tokens.fontIcon }
+        Label { visible: root.large; text: "Ничего не играет"; color: Theme.faint; font.pixelSize: Tokens.fontCaption }
+    }
+
     ClippingRectangle {
         id: cover
+        visible: root.hasPlayer
 
         x: root.size === "2x1" ? Tokens.marginTight : (parent.width - width) / 2
         y: root.large ? Tokens.marginTight : (parent.height - height) / 2
@@ -54,7 +65,7 @@ Rectangle {
         anchors.right: parent.right
         anchors.rightMargin: Tokens.marginInner
         anchors.verticalCenter: cover.verticalCenter
-        visible: root.size === "2x1"
+        visible: root.size === "2x1" && root.hasPlayer
         spacing: 0
 
         Row {
@@ -74,7 +85,7 @@ Rectangle {
                 id: equalizer
                 anchors.verticalCenter: parent.verticalCenter
                 active: Media.playing
-                visible: Media.player !== null
+                visible: root.hasPlayer
             }
         }
 
@@ -93,7 +104,7 @@ Rectangle {
         anchors.top: cover.bottom
         anchors.topMargin: Tokens.spacingSmall
         width: parent.width - 2 * Tokens.marginInner
-        visible: root.large
+        visible: root.large && root.hasPlayer
         spacing: Tokens.spacingHairline
 
         Label {
@@ -125,7 +136,7 @@ Rectangle {
         height: 3
         radius: Tokens.radiusHairline
         color: Theme.faint
-        visible: root.large && Media.player !== null
+        visible: root.large && root.hasPlayer
 
         Rectangle {
             width: parent.width * Media.progress

@@ -95,7 +95,7 @@ Item {
                         color: Theme.faint
 
                         Rectangle {
-                            width: Usage.known ? Math.max(parent.height, parent.width * Math.min(1, cell.used)) : 0
+                            width: Usage.known && cell.used > 0 ? Math.max(parent.height, parent.width * Math.min(1, cell.used)) : 0
                             height: parent.height
                             radius: height / 2
                             color: cell.used > 0.85 ? Theme.warning : Usage.sourceColor(cell.modelData.id)

@@ -20,14 +20,14 @@ Item {
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
             text: Qt.formatTime(clock.date, "HH:mm")
-            font.pixelSize: root.tileSize === "2x2" ? 40 : Tokens.fontSubtitle
+            font.pixelSize: root.tileSize === "2x2" ? 40 : Tokens.fontHeading
             font.weight: Font.DemiBold
         }
 
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
             visible: root.calendar || root.tileSize !== "1x1"
-            text: clock.date.toLocaleDateString(Qt.locale("en_US"), "dddd dd.MM")
+            text: clock.date.toLocaleDateString(Qt.locale(), "dddd dd.MM")
             color: Theme.textDim
             font.pixelSize: Tokens.fontMedium
         }

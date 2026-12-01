@@ -9,22 +9,26 @@ import qs.widgets
 Item {
     id: root
 
-    clip: true
     property bool wide: false
-    property int slotCount: 4
-    property int columnCount: 4
-    property real ringSize: 42
+    property bool padded: false
+    property int slotCount: 1
+    property int columnCount: 1
     readonly property var devices: (Bluetooth.defaultAdapter?.devices.values ?? []).filter(device => device.connected && device.batteryAvailable && !device.name.toLowerCase().includes("airpods"))
-    readonly property var laptopSlot: ({ icon: "laptop", level: Status.batteryLevel, charging: Status.charging })
+    readonly property var laptopSlot: ({ icon: "laptop", level: Status.batteryLevel, charging: Status.charging, name: "Ноутбук" })
     readonly property var podSlots: !Pods.available ? [] : [
-        { icon: "pod-left", level: Pods.left, charging: Pods.leftCharging },
-        { icon: "pod-right", level: Pods.right, charging: Pods.rightCharging },
-        { icon: "pods-case", level: Pods.box, charging: false, empty: Pods.box <= 0 }
+        { icon: "pod-left", level: Pods.left, charging: Pods.leftCharging, name: "Левый" },
+        { icon: "pod-right", level: Pods.right, charging: Pods.rightCharging, name: "Правый" },
+        { icon: "pods-case", level: Pods.box, charging: false, name: "Кейс" }
     ]
-    readonly property var deviceSlots: devices.map(device => ({ icon: "headphones", level: device.battery, charging: false }))
+    readonly property var deviceSlots: devices.map(device => ({ icon: "headphones", level: device.battery, charging: false, name: device.name }))
     readonly property var slots: {
-        return [laptopSlot, ...podSlots, ...deviceSlots].slice(0, slotCount);
+        const filled = [laptopSlot, ...podSlots, ...deviceSlots].slice(0, slotCount);
+        while (padded && filled.length < slotCount)
+            filled.push({ icon: "", level: 0, charging: false, empty: true, name: "" });
+        return filled;
     }
+    readonly property real ringSize: Math.min(46, (width - 8) / Math.max(1, Math.min(slots.length, columnCount)) - 4, (height - 8) / Math.max(1, Math.ceil(slots.length / columnCount)) - 4)
+
     function tone(level, charging) {
         return charging ? Theme.charge : level < (Settings.get("battery.warningLevel") ?? 0.2) ? "#ff453a" : Theme.accent;
     }
@@ -34,9 +38,9 @@ Item {
 
         required property var modelData
 
-        width: Math.max(1, Math.min(root.ringSize, (root.width - 8) / Math.min(root.slots.length, root.columnCount), (root.height - 8) / Math.ceil(root.slots.length / root.columnCount) - 2))
-        height: width
-        z: hover.hovered ? 1 : 0
+        width: root.ringSize
+        height: root.ringSize
+        z: hover.hovered ? 3 : 0
 
         HoverHandler {
             id: hover
@@ -44,17 +48,17 @@ Item {
 
         Ring {
             anchors.fill: parent
-            thickness: 4
+            thickness: 3.5
             value: slot.modelData.empty ? 0 : slot.modelData.level
             text: ""
-            fontSize: Math.min(20, width / 3)
+            trackColor: slot.modelData.empty ? Theme.faint : Theme.faint
             fillColor: root.tone(slot.modelData.level, slot.modelData.charging)
 
             Image {
                 anchors.centerIn: parent
                 visible: slot.modelData.icon !== ""
-                width: 19
-                height: 19
+                width: parent.width * 0.44
+                height: width
                 source: visible ? Qt.resolvedUrl("../../icons/" + slot.modelData.icon + ".svg") : ""
                 sourceSize.width: 64
                 sourceSize.height: 64
@@ -67,52 +71,56 @@ Item {
 
             Glyph {
                 visible: slot.modelData.charging
-                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.right: parent.right
                 anchors.top: parent.top
+                anchors.rightMargin: -2
+                anchors.topMargin: -2
                 text: "󱐋"
                 color: Theme.charge
-                font.pixelSize: Tokens.fontCaption
+                font.pixelSize: Math.max(9, parent.width * 0.3)
             }
         }
 
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.verticalCenter: parent.verticalCenter
-            width: percent.implicitWidth + 16
-            height: percent.implicitHeight + 8
+            y: -height - 3
+            width: Math.min(root.width - 2, caption.implicitWidth + 12)
+            height: caption.implicitHeight + 4
             radius: height / 2
-            color: Qt.rgba(0.08, 0.08, 0.09, 0.96)
+            color: Qt.rgba(0.07, 0.07, 0.08, 0.96)
             border.color: Theme.faint
-            opacity: hover.hovered && !slot.modelData.empty ? 1 : 0
+            opacity: hover.hovered ? 1 : 0
             visible: opacity > 0
 
             Behavior on opacity {
                 NumberAnimation {
-                    duration: Tokens.durationFast
+                    duration: Tokens.durationHover
                 }
             }
 
             Label {
-                id: percent
+                id: caption
                 anchors.centerIn: parent
-                text: Math.round(slot.modelData.level * 100) + "%"
+                width: parent.width - 8
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight
+                text: slot.modelData.empty ? "" : (slot.modelData.name + " " + Math.round(slot.modelData.level * 100) + "%")
                 color: slot.modelData.charging ? Theme.charge : Theme.text
-                font.pixelSize: Tokens.fontSmall
+                font.pixelSize: Tokens.fontCaption
                 font.weight: Font.DemiBold
             }
         }
     }
 
     Row {
-        id: column
-
         anchors.centerIn: parent
         spacing: Tokens.spacingItem
 
         Grid {
             anchors.verticalCenter: parent.verticalCenter
             columns: root.columnCount
-            spacing: 4
+            rowSpacing: Tokens.spacingSmall
+            columnSpacing: Tokens.spacingSmall
 
             Repeater {
                 model: root.slots
@@ -121,11 +129,23 @@ Item {
             }
         }
 
-        Label {
-            anchors.verticalCenter: parent.verticalCenter
+        Column {
             visible: root.wide
-            text: Math.round(Status.batteryLevel * 100) + "%"
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 0
+
+            Label {
+                text: Math.round(Status.batteryLevel * 100) + "%"
+                font.pixelSize: Tokens.fontSubtitle
+                font.weight: Font.DemiBold
+                color: root.tone(Status.batteryLevel, Status.charging)
+            }
+
+            Label {
+                text: Status.charging ? (Status.battery?.timeToFull > 0 ? Math.floor(Status.battery.timeToFull / 3600) + "h " + Math.round(Status.battery.timeToFull % 3600 / 60) + "m" : "Charging") : (Status.battery?.timeToEmpty > 0 ? Math.floor(Status.battery.timeToEmpty / 3600) + "h " + Math.round(Status.battery.timeToEmpty % 3600 / 60) + "m" : "On battery")
+                color: Theme.textDim
+                font.pixelSize: Tokens.fontCaption
+            }
         }
     }
-
 }
