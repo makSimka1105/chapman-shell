@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+import os
+import socket
+import struct
+import time
+from pathlib import Path
+
+
+sock = socket.socket(socket.AF_UNIX)
+sock.connect(str(Path(os.environ['XDG_RUNTIME_DIR']) / os.environ['WAYLAND_DISPLAY']))
+stream = sock.makefile('rb')
+
+
+def request(object_id, opcode, payload):
+    sock.sendall(struct.pack('=II', object_id, (len(payload) + 8) << 16 | opcode) + payload)
+
+
+request(1, 1, struct.pack('=I', 2))
+while header := stream.read(8):
+    sender, message = struct.unpack('=II', header)
+    payload = stream.read((message >> 16) - 8)
+    if sender != 2 or message & 65535:
+        continue
+    name, size = struct.unpack_from('=II', payload)
+    if payload[8:8 + size] == b'zwlr_virtual_pointer_manager_v1\0':
+        interface = payload[4:8 + ((size + 3) & ~3)]
+        request(2, 0, struct.pack('=I', name) + interface + struct.pack('=II', 1, 3))
+        request(3, 0, struct.pack('=II', 0, 4))
+        break
+
+with socket.socket(socket.AF_UNIX) as control:
+    control.bind(str(Path(os.environ['XDG_RUNTIME_DIR']) / 'pointer'))
+    control.listen()
+    while True:
+        peer, _ = control.accept()
+        with peer, peer.makefile('rb') as command:
+            x, y, action = command.readline().split()
+            stamp = int(time.monotonic() * 1000) & 0xffffffff
+            request(4, 1, struct.pack('=IIIII', stamp, int(x), int(y), 1920, 1080))
+            request(4, 4, b'')
+            for pressed in {b'move': (), b'press': (1,), b'release': (0,), b'click': (1, 0)}[action]:
+                request(4, 2, struct.pack('=III', stamp, 272, pressed))
+                request(4, 4, b'')
+            peer.sendall(b'ok')
