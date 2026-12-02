@@ -21,9 +21,6 @@ def layout_extent():
             max(rect['y'] + rect['height'] for rect in rects))
 
 
-extent = layout_extent()
-
-
 sock = socket.socket(socket.AF_UNIX)
 sock.connect(str(Path(os.environ['XDG_RUNTIME_DIR']) / os.environ['WAYLAND_DISPLAY']))
 stream = sock.makefile('rb')
@@ -54,7 +51,7 @@ with socket.socket(socket.AF_UNIX) as control:
         with peer, peer.makefile('rb') as command:
             x, y, action = command.readline().split()
             stamp = int(time.monotonic() * 1000) & 0xffffffff
-            request(4, 1, struct.pack('=IIIII', stamp, int(x), int(y), *extent))
+            request(4, 1, struct.pack('=IIIII', stamp, int(x), int(y), *layout_extent()))
             request(4, 4, b'')
             for pressed in {b'move': (), b'press': (1,), b'release': (0,), b'click': (1, 0)}[action]:
                 request(4, 2, struct.pack('=III', stamp, 272, pressed))
