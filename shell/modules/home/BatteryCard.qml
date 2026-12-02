@@ -56,7 +56,7 @@ Item {
 
             Image {
                 anchors.centerIn: parent
-                visible: slot.modelData.icon !== "" && !slot.modelData.charging
+                visible: slot.modelData.icon !== ""
                 width: parent.width * 0.44
                 height: width
                 source: visible ? Qt.resolvedUrl("../../icons/" + slot.modelData.icon + ".svg") : ""
@@ -69,12 +69,20 @@ Item {
                 }
             }
 
-            Glyph {
+            Rectangle {
                 visible: slot.modelData.charging
                 anchors.centerIn: parent
-                text: "󱐋"
-                color: Theme.charge
-                font.pixelSize: Math.max(9, parent.width * 0.3)
+                width: parent.width * 0.52
+                height: width
+                radius: width / 2
+                color: Qt.rgba(0.05, 0.05, 0.06, 0.9)
+
+                Glyph {
+                    anchors.centerIn: parent
+                    text: "󱐋"
+                    color: Theme.charge
+                    font.pixelSize: Math.max(9, parent.width * 0.62)
+                }
             }
         }
 

@@ -13,11 +13,13 @@ FloatingWindow {
 
     property string zone: "home"
     property string category: ""
+    property int index: 0
     property string message
 
     readonly property bool home: zone === "home"
     readonly property var grid: IslandConfig.data.home
     readonly property string filter: search.text.toLowerCase()
+    readonly property bool suggested: category === ""
     readonly property var categories: WidgetCatalog.categories.filter(name => WidgetCatalog.kinds.some(entry => entry.category === name && WidgetCatalog.supports(entry.id, root.home)))
     readonly property var tiles: {
         const result = [];
@@ -39,6 +41,11 @@ FloatingWindow {
         }
         return result;
     }
+
+    readonly property var current: root.tiles[root.index] ?? root.tiles[0] ?? null
+    readonly property string currentLabel: current ? current.kind.title + (current.rest ? (current.variant === "" ? "" : " · " + current.variant) : " · " + current.size) : ""
+    onCategoryChanged: index = 0
+    onTilesChanged: index = Math.min(index, Math.max(0, tiles.length - 1))
 
     function show(target) {
         zone = target || zone;
@@ -96,9 +103,6 @@ FloatingWindow {
         onActivated: DragManager.cancel()
     }
 
-    HomeWidgets { id: homeWidgets }
-    RestWidgets { id: restWidgets; output: Compositor.focusedOutput }
-
     component Tab: Label {
         id: tab
         property bool chosen
@@ -125,6 +129,7 @@ FloatingWindow {
         Row {
             spacing: 14
 
+            Tab { text: "Suggested"; chosen: root.suggested; onClicked: { root.category = ""; root.index = 0; } }
             Tab { text: "Grid"; chosen: root.home; onClicked: root.show("home") }
             Tab { text: "Rest"; chosen: !root.home; onClicked: root.show("right") }
             Item { width: 8; height: 1 }
@@ -145,57 +150,45 @@ FloatingWindow {
             }
         }
 
-        Flickable {
+        Item {
             width: parent.width
             height: parent.height - y
-            contentWidth: width
-            contentHeight: flow.height
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            Controls.ScrollBar.vertical: Controls.ScrollBar {}
 
-            Flow {
-                id: flow
-                width: parent.width
-                spacing: 14
+            Flickable {
+                anchors.fill: parent
+                visible: root.suggested
+                contentWidth: width
+                contentHeight: flow.height
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                Controls.ScrollBar.vertical: Controls.ScrollBar {}
 
-                Repeater {
-                    model: root.tiles
+                Flow {
+                    id: flow
+                    width: parent.width
+                    spacing: 14
 
-                    Item {
-                        id: cell
+                    Repeater {
+                        model: root.tiles
 
-                        required property var modelData
-                        width: modelData.rest ? Math.max(56, natural.width) : modelData.span * (root.grid.cell.width + root.grid.gap) - root.grid.gap
-                        height: modelData.rest ? 36 : modelData.rowSpan * (root.grid.cell.height + root.grid.gap) - root.grid.gap
-
-                        Loader {
-                            anchors.fill: parent
-                            enabled: false
-                            active: !cell.modelData.rest
-                            sourceComponent: homeWidgets.delegate
-                            onLoaded: item.tileData = Qt.binding(() => ({ id: cell.modelData.kind.id, span: cell.modelData.span, rowSpan: cell.modelData.rowSpan }))
-                        }
-
-                        Loader {
-                            id: natural
-                            anchors.centerIn: parent
-                            enabled: false
-                            active: cell.modelData.rest
-                            sourceComponent: active ? restWidgets.component(cell.modelData.kind.id) : null
-                            onLoaded: {
-                                if ("variant" in item)
-                                    item.variant = Qt.binding(() => cell.modelData.variant);
-                                if ("moduleId" in item)
-                                    item.moduleId = cell.modelData.kind.id;
-                            }
-                        }
-
-                        WidgetDragHandler {
-                            payload: ({ kind: cell.modelData.kind.id, span: cell.modelData.span, rowSpan: cell.modelData.rowSpan, rest: cell.modelData.rest, variant: cell.modelData.variant, from: "catalog" })
+                        CatalogPreview {
+                            required property var modelData
+                            required property int index
+                            item: modelData
+                            onClicked: root.index = index
                         }
                     }
                 }
+            }
+
+            CatalogCarousel {
+                anchors.fill: parent
+                visible: !root.suggested
+                items: root.tiles
+                current: root.current
+                label: root.currentLabel
+                index: root.index
+                onMoved: step => root.index = Math.max(0, Math.min(root.tiles.length - 1, root.index + step))
             }
         }
 

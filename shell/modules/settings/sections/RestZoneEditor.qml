@@ -25,7 +25,13 @@ Row {
                 rest[source.zoneName] = Object.assign({}, from, { items: from.items.filter((item, i) => i !== source.itemIndex) });
                 Qt.callLater(() => IslandConfig.set("rest", rest));
             }
-            Rectangle { anchors.fill: parent; radius: Tokens.radiusRow; color: zone.containsDrag ? Theme.faint : Theme.card }
+            Rectangle {
+                anchors.fill: parent
+                radius: Tokens.radiusRow
+                color: zone.containsDrag ? Qt.alpha(Theme.accent, 0.16) : Theme.card
+                border.width: zone.containsDrag ? 1 : 0
+                border.color: Theme.accent
+            }
             Column {
                 id: column
                 x: 8; y: 8; width: parent.width - 16
@@ -36,18 +42,34 @@ Row {
                         id: entry
                         required property int index
                         required property var modelData
-                        width: column.width; height: 30
+                        width: column.width; height: 28
                         Label {
                             id: chip
                             readonly property string zoneName: zone.modelData
                             readonly property int itemIndex: entry.index
+                            x: 6
+                            anchors.verticalCenter: parent.verticalCenter
                             text: entry.modelData.id
+                            opacity: mouse.drag.active ? 0.35 : 1
                             Drag.active: mouse.drag.active
                             Drag.hotSpot.x: width / 2
                             Drag.hotSpot.y: height / 2
+                            Rectangle {
+                                parent: chip
+                                anchors.fill: parent
+                                anchors.margins: -4
+                                z: -1
+                                radius: Tokens.radiusChip
+                                color: hover.hovered ? Qt.alpha(Theme.text, 0.1) : Theme.card
+                                border.width: 1
+                                border.color: Qt.alpha(Theme.text, 0.08)
+                            }
+                            HoverHandler { id: hover }
                             MouseArea {
                                 id: mouse
                                 anchors.fill: parent
+                                anchors.margins: -4
+                                cursorShape: Qt.PointingHandCursor
                                 drag.target: chip
                                 onReleased: { chip.Drag.drop(); chip.x = 0; chip.y = 0; }
                             }

@@ -20,16 +20,10 @@ Singleton {
     function register(output, grid, zones) {
         screens = Object.assign({}, screens, { [output]: { grid:grid, zones:zones, output:output } });
     }
-    function globalPoint(item, x, y, catalog) {
+    function globalPoint(item, x, y, centered) {
         const local = item.mapToItem(null,x,y), window = item.Window.window, screen = Quickshell.screens.find(s => s.name === item.Screen.name) ?? Quickshell.screens[0];
-        let left = (screen.width-window.width)/2, top = 0;
-        if (catalog) {
-            const layout = Niri.focusedWindow?.layout;
-            if (layout?.tile_pos_in_workspace_view) {
-                left = layout.tile_pos_in_workspace_view[0]+layout.window_offset_in_tile[0];
-                top = layout.tile_pos_in_workspace_view[1]+layout.window_offset_in_tile[1];
-            } else top = (screen.height-window.height)/2;
-        }
+        const left = (screen.width-window.width)/2;
+        const top = centered ? (screen.height-window.height)/2 : 0;
         return Qt.point(screen.x+left+local.x,screen.y+top+local.y);
     }
     function localPoint(item) {
@@ -37,6 +31,7 @@ Singleton {
         return Qt.point(pointerX-origin.x,pointerY-origin.y);
     }
     signal settled(int index)
+    signal aborted
 
     function start(data, source, x, y) {
         cancel();
@@ -119,5 +114,5 @@ Singleton {
         }
         cancel();
     }
-    function cancel() { payload=null; preview=null; cell=null; zone=""; insertion=-1; sourceItem=null; }
+    function cancel() { if (active) aborted(); payload=null; preview=null; cell=null; zone=""; insertion=-1; sourceItem=null; }
 }
