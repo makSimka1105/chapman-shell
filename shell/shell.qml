@@ -131,6 +131,15 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "editor"
+
+        function open(): void {
+            catalogWindow.show("home");
+            settingsWindow.open("island");
+        }
+    }
+
+    IpcHandler {
         target: "settings"
 
         function toggle(): void {

@@ -16,8 +16,11 @@ Item {
 
     signal pageRequested(string page)
 
-    implicitWidth: grid.implicitWidth + side * 2 + (editing ? 56 : 0)
-    implicitHeight: grid.implicitHeight + Tokens.homeInsetVertical * 2 + (editing ? 44 : 0)
+    implicitWidth: grid.implicitWidth + side * 2 + (editing ? 48 : 0)
+    implicitHeight: grid.implicitHeight + Tokens.homeInsetVertical * 2 + (editing ? 88 : 0)
+
+    readonly property int minColumns: Math.max(1, ...IslandConfig.homeItems.map(item => (item.col ?? 0) + (item.span ?? 1)))
+    readonly property int minRows: Math.max(1, ...IslandConfig.homeItems.map(item => (item.row ?? 0) + (item.rowSpan ?? 1)))
 
     onVisibleChanged: if (!visible) picker = ""
     onEditingChanged: {
@@ -54,11 +57,30 @@ Item {
         }
     }
 
-    IconButton {
+    Rectangle {
+        id: catalogButton
+
         visible: root.editing
-        anchors.right: parent.right
-        label: "+"
-        onClicked: Spawn.run(["qs", "-p", Quickshell.shellDir, "ipc", "call", "catalog", "open", "home"])
+        width: 28
+        height: 28
+        radius: 14
+        color: "black"
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: grid.bottom
+        anchors.topMargin: 34
+
+        Label {
+            anchors.centerIn: parent
+            text: "+"
+            color: "white"
+            font.pixelSize: 18
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: Spawn.run(["qs", "-p", Quickshell.shellDir, "ipc", "call", "catalog", "open", "home"])
+        }
     }
 
     HomeWidgets {
@@ -93,24 +115,27 @@ Item {
         property int value
         property int minimum: 1
         property int maximum: 16
+        property bool vertical: false
         property var apply
 
-        implicitWidth: pills.implicitWidth + Tokens.spacingSmall
-        implicitHeight: 24
-        radius: height / 2
+        implicitWidth: vertical ? 24 : pills.implicitWidth + Tokens.spacingSmall
+        implicitHeight: vertical ? pills.implicitHeight + Tokens.spacingSmall : 24
+        radius: 12
         color: Qt.alpha(Theme.text, 0.08)
         border.width: 1
         border.color: Qt.alpha(Theme.text, 0.12)
 
-        Row {
+        Grid {
             id: pills
 
             anchors.centerIn: parent
+            columns: step.vertical ? 1 : 3
+            rows: step.vertical ? 3 : 1
             spacing: 2
 
             Item {
                 width: 18
-                height: 24
+                height: 22
 
                 Label {
                     anchors.centerIn: parent
@@ -130,7 +155,10 @@ Item {
             }
 
             Label {
-                anchors.verticalCenter: parent.verticalCenter
+                width: 18
+                height: 22
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
                 text: String(step.value)
                 color: Theme.accent
                 font.pixelSize: Tokens.fontCaption
@@ -139,7 +167,7 @@ Item {
 
             Item {
                 width: 18
-                height: 24
+                height: 22
 
                 Label {
                     anchors.centerIn: parent
@@ -163,8 +191,10 @@ Item {
     Stepper {
         visible: root.editing
         anchors.left: grid.right
-        anchors.leftMargin: Tokens.spacingMedium
+        anchors.leftMargin: Tokens.spacingItem
         anchors.verticalCenter: parent.verticalCenter
+        vertical: true
+        minimum: root.minColumns
         value: grid.columns
         apply: count => IslandConfig.set("home.columns", count)
     }
@@ -174,6 +204,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: grid.bottom
         anchors.topMargin: Tokens.spacingItem
+        minimum: root.minRows
         value: grid.rows
         apply: count => IslandConfig.set("home.rows", count)
     }
