@@ -3,122 +3,133 @@ import qs.core
 import qs.services
 import qs.widgets
 
-Column {
+Item {
     id: root
 
-    required property var items
-    required property var current
-    required property string label
+    required property var tiles
     property int index: 0
 
     signal moved(int index)
 
-    spacing: 10
+    readonly property var current: tiles[index] ?? null
+    readonly property string label: current ? current.kind.title + (current.rest ? (current.variant === "" ? "" : " · " + current.variant) : " · " + current.size) : ""
 
-    Label {
-        width: parent.width
-        horizontalAlignment: Text.AlignHCenter
-        text: root.label
-        elide: Text.ElideRight
-        font.pixelSize: Tokens.fontMedium
-        font.weight: Font.DemiBold
-    }
+    ListView {
+        id: list
 
-    Item {
-        width: parent.width
-        height: Math.max(80, root.height - 56)
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.bottom: footer.top
+        anchors.bottomMargin: 8
+        orientation: ListView.Horizontal
+        snapMode: ListView.SnapOneItem
+        flickDeceleration: 1200
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
+        model: root.tiles
+        currentIndex: root.index
+        onCurrentIndexChanged: if (root.index !== currentIndex) root.index = currentIndex
 
-        CatalogPreview {
-            id: preview
-            anchors.centerIn: parent
-            item: root.current
-            interactive: false
-        }
+        delegate: Item {
+            required property var modelData
+            required property int index
 
-        Timer {
-            id: holdTimer
-            interval: 250
-            onTriggered: gesture.hold()
-        }
+            width: list.width
+            height: list.height
 
-        MouseArea {
-            id: gesture
+            CatalogPreview {
+                id: preview
 
-            anchors.fill: parent
-            property real origin
-            property bool moved: false
-            property bool held: false
-
-            function point(x, y) {
-                return DragManager.globalPoint(preview, x, y, true);
+                anchors.centerIn: parent
+                item: modelData
+                interactive: false
             }
 
-            function hold() {
-                if (!pressed || moved || !root.current)
-                    return;
-                held = true;
-                const payload = ({ kind: root.current.kind.id, span: root.current.span, rowSpan: root.current.rowSpan, rest: root.current.rest, variant: root.current.variant, from: "catalog" });
-                const p = point(origin, height / 2);
-                DragManager.start(payload, preview, p.x, p.y);
+            Timer {
+                id: holdTimer
+                interval: 250
+                onTriggered: hold.fire()
             }
 
-            onPressed: mouse => {
-                origin = mouse.x;
-                moved = false;
-                held = false;
-                holdTimer.restart();
-            }
-            onPositionChanged: mouse => {
-                if (!pressed)
-                    return;
-                if (held) {
-                    const p = point(mouse.x, mouse.y);
+            MouseArea {
+                id: hold
+
+                anchors.fill: parent
+                preventStealing: armed
+                property bool armed: false
+                property point origin
+
+                function fire() {
+                    if (!pressed || armed || !modelData)
+                        return;
+                    armed = true;
+                    const payload = ({ kind: modelData.kind.id, span: modelData.span, rowSpan: modelData.rowSpan, rest: modelData.rest, variant: modelData.variant, from: "catalog" });
+                    const p = DragManager.globalPoint(preview, origin.x, origin.y, true);
+                    DragManager.start(payload, preview, p.x, p.y);
+                }
+
+                onPressed: mouse => {
+                    origin = Qt.point(mouse.x, mouse.y);
+                    holdTimer.restart();
+                }
+                onPositionChanged: mouse => {
+                    if (!pressed || !armed)
+                        return;
+                    const p = DragManager.globalPoint(preview, mouse.x, mouse.y, true);
                     DragManager.move(p.x, p.y);
-                    return;
                 }
-                if (Math.abs(mouse.x - origin) > 12) {
-                    moved = true;
+                onReleased: {
                     holdTimer.stop();
-                }
-            }
-            onReleased: mouse => {
-                holdTimer.stop();
-                if (held) {
-                    held = false;
+                    if (!armed)
+                        return;
+                    armed = false;
                     DragManager.drop();
-                    return;
                 }
-                const dx = mouse.x - origin;
-                if (!moved)
-                    return;
-                if (dx < -40)
-                    root.moved(1);
-                else if (dx > 40)
-                    root.moved(-1);
-            }
-            onCanceled: {
-                holdTimer.stop();
-                if (held) {
-                    held = false;
+                onCanceled: {
+                    holdTimer.stop();
+                    if (!armed)
+                        return;
+                    armed = false;
                     DragManager.cancel();
                 }
             }
         }
     }
 
-    Row {
-        anchors.horizontalCenter: parent.horizontalCenter
-        spacing: 6
+    Column {
+        id: footer
 
-        Repeater {
-            model: root.items.length
-            Rectangle {
-                required property int index
-                width: index === root.index ? 16 : 6
-                height: 6
-                radius: 3
-                color: index === root.index ? Theme.accent : Theme.faint
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        spacing: 8
+
+        Label {
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            text: root.label
+            color: Theme.textDim
+            font.pixelSize: Tokens.fontBody
+        }
+
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: 6
+
+            Repeater {
+                model: root.tiles.length
+
+                Rectangle {
+                    required property int index
+                    width: index === root.index ? 16 : 6
+                    height: 6
+                    radius: 3
+                    color: index === root.index ? Theme.accent : Theme.faint
+                }
             }
         }
     }
+
+    onIndexChanged: if (list.currentIndex !== index) list.currentIndex = index
 }

@@ -12,23 +12,18 @@ FloatingWindow {
     id: root
 
     property string zone: "home"
-    property string category: ""
+    property string group: ""
     property int index: 0
     property string message
 
     readonly property bool home: zone === "home"
     readonly property var grid: IslandConfig.data.home
-    readonly property string filter: search.text.toLowerCase()
-    readonly property bool suggested: category === ""
-    readonly property var categories: WidgetCatalog.categories.filter(name => WidgetCatalog.kinds.some(entry => entry.category === name && WidgetCatalog.supports(entry.id, root.home)))
+    readonly property var groups: WidgetCatalog.categories.filter(name => WidgetCatalog.kinds.some(entry => entry.category === name && WidgetCatalog.supports(entry.id, root.home)))
+    readonly property var showcase: WidgetCatalog.showcase(root.home)
     readonly property var tiles: {
         const result = [];
         for (const kind of WidgetCatalog.kinds) {
-            if (!WidgetCatalog.supports(kind.id, root.home))
-                continue;
-            if (root.category !== "" && kind.category !== root.category)
-                continue;
-            if (root.filter !== "" && !(kind.title + " " + kind.description + " " + kind.id).toLowerCase().includes(root.filter))
+            if (!WidgetCatalog.supports(kind.id, root.home) || kind.category !== root.group)
                 continue;
             if (root.home)
                 for (const size of kind.sizes) {
@@ -42,18 +37,16 @@ FloatingWindow {
         return result;
     }
 
-    readonly property var current: root.tiles[root.index] ?? root.tiles[0] ?? null
-    readonly property string currentLabel: current ? current.kind.title + (current.rest ? (current.variant === "" ? "" : " · " + current.variant) : " · " + current.size) : ""
-    onCategoryChanged: index = 0
-    onTilesChanged: index = Math.min(index, Math.max(0, tiles.length - 1))
+    readonly property real contentWidth: width - 2 * 14 - 156 - 16
+    readonly property int showcaseColumns: Math.max(2, Math.min(6, Math.floor(contentWidth / (grid.cell.width + grid.gap))))
+
+    onGroupChanged: index = 0
 
     function show(target) {
         zone = target || zone;
         message = "";
-        search.text = "";
         visible = false;
         visible = true;
-        search.forceActiveFocus();
     }
 
     function toggle(target) {
@@ -61,6 +54,11 @@ FloatingWindow {
             visible = false;
         else
             show(target);
+    }
+
+    function openGroup(name) {
+        group = name;
+        index = 0;
     }
 
     function insert(target, id, variant) {
@@ -103,101 +101,114 @@ FloatingWindow {
         onActivated: DragManager.cancel()
     }
 
-    component Tab: Label {
-        id: tab
-        property bool chosen
-        signal clicked
-        color: tab.chosen ? Theme.accent : Theme.textDim
-        font.weight: tab.chosen ? Font.DemiBold : Font.Normal
-        font.pixelSize: Tokens.fontBody
-        MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: tab.clicked() }
-    }
-
     Column {
-        anchors.fill: parent
+        id: sidebar
+
+        anchors.left: parent.left
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
         anchors.margins: 14
-        spacing: 10
-
-        Keys.onEscapePressed: root.visible = false
-
-        Controls.TextField {
-            id: search
-            width: parent.width
-            placeholderText: "Search widgets"
-        }
-
-        Row {
-            spacing: 14
-
-            Tab { text: "Suggested"; chosen: root.suggested; onClicked: { root.category = ""; root.index = 0; } }
-            Tab { text: "Grid"; chosen: root.home; onClicked: root.show("home") }
-            Tab { text: "Rest"; chosen: !root.home; onClicked: root.show("right") }
-            Item { width: 8; height: 1 }
-            Repeater {
-                model: root.home ? root.categories : ["left", "center", "right"]
-                Tab {
-                    required property string modelData
-                    required property int index
-                    text: root.home ? modelData : ["left", "center", "right"][index]
-                    chosen: root.home ? root.category === modelData : root.zone === modelData
-                    onClicked: {
-                        if (!root.home)
-                            root.zone = modelData;
-                        else
-                            root.category = root.category === modelData ? "" : modelData;
-                    }
-                }
-            }
-        }
-
-        Item {
-            width: parent.width
-            height: parent.height - y
-
-            Flickable {
-                anchors.fill: parent
-                visible: root.suggested
-                contentWidth: width
-                contentHeight: flow.height
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                Controls.ScrollBar.vertical: Controls.ScrollBar {}
-
-                Flow {
-                    id: flow
-                    width: parent.width
-                    spacing: 14
-
-                    Repeater {
-                        model: root.tiles
-
-                        CatalogPreview {
-                            required property var modelData
-                            required property int index
-                            item: modelData
-                            onClicked: root.index = index
-                        }
-                    }
-                }
-            }
-
-            CatalogCarousel {
-                anchors.fill: parent
-                visible: !root.suggested
-                items: root.tiles
-                current: root.current
-                label: root.currentLabel
-                index: root.index
-                onMoved: step => root.index = Math.max(0, Math.min(root.tiles.length - 1, root.index + step))
-            }
-        }
+        width: 156
+        spacing: 2
 
         Label {
-            width: parent.width
-            text: root.message
-            visible: text !== ""
+            x: 10
+            text: root.home ? "Grid" : "Rest"
             color: Theme.textDim
             font.pixelSize: Tokens.fontCaption
+            font.weight: Font.DemiBold
         }
+
+        CatalogGroupRow {
+            name: "Featured"
+            glyph: "󰅐"
+            chosen: root.group === ""
+            onClicked: root.openGroup("")
+        }
+
+        Repeater {
+            model: root.groups
+
+            CatalogGroupRow {
+                required property string modelData
+                required property int index
+                name: modelData
+                glyph: WidgetCatalog.icons[WidgetCatalog.categories.indexOf(modelData)]
+                chosen: root.group === modelData
+                onClicked: root.openGroup(modelData)
+            }
+        }
+
+        Item { width: 1; height: 8 }
+
+        CatalogGroupRow {
+            name: root.home ? "Show rest bar" : "Show grid"
+            glyph: root.home ? "󰒅" : "󰍜"
+            onClicked: root.show(root.home ? "right" : "home")
+        }
+
+        Repeater {
+            model: root.home ? [] : ["left", "center", "right"]
+
+            CatalogGroupRow {
+                required property string modelData
+                name: ["Left", "Center", "Right"][["left", "center", "right"].indexOf(modelData)]
+                glyph: "󰓾"
+                chosen: root.zone === modelData
+                onClicked: root.zone = modelData
+            }
+        }
+    }
+
+    Item {
+        id: stage
+
+        anchors.left: sidebar.right
+        anchors.leftMargin: 16
+        anchors.right: parent.right
+        anchors.rightMargin: 14
+        anchors.top: parent.top
+        anchors.topMargin: 14
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 14
+
+        Flickable {
+            anchors.fill: parent
+            visible: root.group === ""
+            contentWidth: width
+            contentHeight: showcase.height
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            Controls.ScrollBar.vertical: Controls.ScrollBar {}
+
+            CatalogShowcase {
+                id: showcase
+                x: (parent.width - width) / 2
+                tiles: root.showcase
+                cellWidth: root.grid.cell.width
+                cellHeight: root.grid.cell.height
+                gap: root.grid.gap
+                columns: root.showcaseColumns
+                onOpened: category => root.openGroup(category)
+            }
+        }
+
+        CatalogCarousel {
+            anchors.fill: parent
+            visible: root.group !== ""
+            tiles: root.tiles
+            index: root.index
+            onMoved: value => root.index = value
+        }
+    }
+
+    Label {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 6
+        text: root.message
+        visible: text !== ""
+        color: Theme.textDim
+        font.pixelSize: Tokens.fontCaption
     }
 }

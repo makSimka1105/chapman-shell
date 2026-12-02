@@ -38,6 +38,26 @@ Singleton {
         return components[id] ?? ModuleService.widget(id);
     }
 
+    readonly property var showcaseSizes: ({ clock: "2x1", calendarClock: "2x2", battery: "4x1", wifi: "2x1", status: "2x1", media: "2x2", usage: "3x3", notifications: "1x1", settings: "1x1", workspaces: "1x1", equalizer: "1x1", layout: "1x1" })
+
+    function showcase(home) {
+        const result = [];
+        for (const name of categories) {
+            const kind = kinds.find(entry => entry.category === name && supports(entry.id, home));
+            if (!kind)
+                continue;
+            if (home) {
+                const wanted = showcaseSizes[kind.id] ?? kind.sizes[0];
+                const size = kind.sizes.includes(wanted) ? wanted : kind.sizes[0];
+                const dims = size.split("x").map(Number);
+                result.push({ kind: kind, size: size, span: dims[0], rowSpan: dims[1], variant: "", rest: false });
+            } else {
+                result.push({ kind: kind, size: kind.restVariant[0], span: 1, rowSpan: 1, variant: kind.restVariant[0], rest: true });
+            }
+        }
+        return result;
+    }
+
     function find(id) { return kinds.find(entry => entry.id === id); }
     function supports(id, home) {
         const entry = find(id);
