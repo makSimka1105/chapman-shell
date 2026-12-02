@@ -3,12 +3,22 @@ import Quickshell
 import qs.core
 import qs.services
 import qs.widgets
+import qs.modules.home.system
 
 Item {
     id: root
 
     readonly property var map: ({
-            settings: settings, smallUsage: smallUsage, smallMedia: smallMedia,
+            settings: settings,
+            "chapman/dnd": dndTile,
+            "chapman/awake": awakeTile,
+            "chapman/lid": lidTile,
+            "chapman/tiling": tilingTile,
+            "chapman/layout": layoutTile,
+            "chapman/power": powerTile,
+            "chapman/ipad": ipadTile,
+            "usage": limitsTile,
+            "notifications": notificationsTile, smallUsage: smallUsage, smallMedia: smallMedia,
             batteryRow: batteryRow, batterySquare: batterySquare, batteryWide: batteryWide, batteryIcon: batteryIcon,
             usage: usage,
             battery: battery,
@@ -22,6 +32,10 @@ Item {
     signal pickerToggled(string name)
 
     function component(id, span, rowSpan) {
+        if (id === "settings" && span >= 2 && rowSpan >= 2)
+            return settingsLinksTile;
+        if (id === "usage" && span >= 3)
+            return limitsTile;
         return WidgetCatalog.homeComponent(id, span, rowSpan, map);
     }
 
@@ -153,6 +167,17 @@ Item {
             onClicked: root.pageRequested("usage")
         }
     }
+
+    Component { id: dndTile; DndTile {} }
+    Component { id: notificationsTile; NotificationsTile {} }
+    Component { id: awakeTile; AwakeTile {} }
+    Component { id: lidTile; LidTile {} }
+    Component { id: tilingTile; TilingTile {} }
+    Component { id: layoutTile; LayoutTile {} }
+    Component { id: powerTile; PowerTile {} }
+    Component { id: ipadTile; IpadTile {} }
+    Component { id: limitsTile; LimitsTile {} }
+    Component { id: settingsLinksTile; SettingsLinksTile {} }
 
     Component {
         id: settings
