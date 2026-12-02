@@ -51,6 +51,17 @@ Item {
         payload: ({ kind: root.item.kind.id, span: root.item.span, rowSpan: root.item.rowSpan, rest: root.item.rest, variant: root.item.variant, from: "catalog" })
     }
 
+    scale: hoverArea.pressed ? TileMotion.pressScale : hover.hovered ? TileMotion.hoverScale : 1
+    transformOrigin: Item.Center
+
+    Behavior on scale {
+        NumberAnimation {
+            duration: hoverArea.pressed ? TileMotion.press : TileMotion.release
+            easing.type: hoverArea.pressed ? Easing.InQuad : Easing.OutBack
+            easing.overshoot: TileMotion.overshoot
+        }
+    }
+
     Rectangle {
         anchors.fill: parent
         anchors.margins: -6
@@ -64,6 +75,8 @@ Item {
     }
 
     MouseArea {
+        id: hoverArea
+
         anchors.fill: parent
         enabled: root.interactive
         cursorShape: Qt.PointingHandCursor

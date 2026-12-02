@@ -15,9 +15,25 @@ Rectangle {
     readonly property bool large: size === "2x2"
 
     radius: Tokens.radiusRow
-    color: Theme.card
+    color: hover.hovered ? Qt.alpha(Theme.text, TileMotion.hoverOverlay) : Theme.card
+    scale: press.pressed ? TileMotion.pressScale : hover.hovered ? TileMotion.hoverScale : 1
+    transformOrigin: Item.Center
+
+    Behavior on scale {
+        NumberAnimation {
+            duration: press.pressed ? TileMotion.press : TileMotion.release
+            easing.type: press.pressed ? Easing.InQuad : Easing.OutBack
+            easing.overshoot: TileMotion.overshoot
+        }
+    }
+
+    HoverHandler {
+        id: hover
+    }
 
     MouseArea {
+        id: press
+
         anchors.fill: parent
         enabled: root.hasPlayer
         cursorShape: Qt.PointingHandCursor

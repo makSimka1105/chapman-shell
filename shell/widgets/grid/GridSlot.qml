@@ -20,7 +20,17 @@ Item {
     property var dragOrigin: null
     property var resizeOrigin: null
 
-    Component.onCompleted: if (grid.animateLayout) landing.start()
+    Component.onCompleted: appear.start()
+
+    opacity: 0
+    scale: TileMotion.appearFrom
+
+    ParallelAnimation {
+        id: appear
+
+        NumberAnimation { target: root; property: "opacity"; to: 1; duration: TileMotion.appear; easing.type: Easing.OutBack; easing.overshoot: TileMotion.overshoot }
+        NumberAnimation { target: root; property: "scale"; to: 1; duration: TileMotion.appear; easing.type: Easing.OutBack; easing.overshoot: TileMotion.overshoot }
+    }
     NumberAnimation { id: landing; target: root; property: "scale"; from: 0.85; to: 1; duration: Tokens.durationMove; easing.type: Easing.OutBack }
 
     signal removeRequested
@@ -88,17 +98,21 @@ Item {
 
     Behavior on x {
         enabled: !root.dragging && root.resizeOrigin === null && root.grid.animateLayout
-        NumberAnimation {
-            duration: Tokens.durationMove
-            easing.type: Easing.OutCubic
+        SpringAnimation {
+            spring: TileMotion.spring
+            damping: TileMotion.damping
+            mass: 0.8
+            epsilon: 0.001
         }
     }
 
     Behavior on y {
         enabled: !root.dragging && root.resizeOrigin === null && root.grid.animateLayout
-        NumberAnimation {
-            duration: Tokens.durationMove
-            easing.type: Easing.OutCubic
+        SpringAnimation {
+            spring: TileMotion.spring
+            damping: TileMotion.damping
+            mass: 0.8
+            epsilon: 0.001
         }
     }
 

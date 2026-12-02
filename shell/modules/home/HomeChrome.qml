@@ -27,12 +27,30 @@ Item {
         property bool vertical: false
         property var apply
 
+        scale: area.pressed ? TileMotion.pressScale : 1
+        transformOrigin: Item.Center
+
+        Behavior on scale {
+            NumberAnimation {
+                duration: area.pressed ? TileMotion.press : TileMotion.release
+                easing.type: area.pressed ? Easing.InQuad : Easing.OutBack
+                easing.overshoot: TileMotion.overshoot
+            }
+        }
+
         implicitWidth: vertical ? 24 : cells.implicitWidth + Tokens.spacingSmall
         implicitHeight: vertical ? cells.implicitHeight + Tokens.spacingSmall : 24
         radius: 12
         color: "black"
         border.width: 1
         border.color: Qt.alpha(Theme.text, 0.18)
+
+        MouseArea {
+            id: area
+
+            anchors.fill: parent
+            z: -1
+        }
 
         Grid {
             id: cells

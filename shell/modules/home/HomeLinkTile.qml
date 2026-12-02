@@ -33,6 +33,17 @@ Item {
 
     signal clicked
 
+    scale: press.pressed ? TileMotion.pressScale : hover.hovered ? TileMotion.hoverScale : 1
+    transformOrigin: Item.Center
+
+    Behavior on scale {
+        NumberAnimation {
+            duration: press.pressed ? TileMotion.press : TileMotion.release
+            easing.type: press.pressed ? Easing.InQuad : Easing.OutBack
+            easing.overshoot: TileMotion.overshoot
+        }
+    }
+
     Rectangle {
         anchors.fill: parent
         radius: Tokens.radiusRow
@@ -146,6 +157,8 @@ Item {
     }
 
     MouseArea {
+        id: press
+
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
