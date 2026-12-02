@@ -17,6 +17,9 @@ Item {
 
     signal opened(string category)
 
+    readonly property alias offset: page.contentY
+    readonly property bool atTop: page.contentY < 40
+
     function scrollTo(key) {
         const children = content.children;
         for (let index = 0; index < children.length; index++) {

@@ -17,8 +17,8 @@ FloatingWindow {
     readonly property bool home: zone === "home"
     readonly property var grid: IslandConfig.data.home
     readonly property var showcase: WidgetCatalog.showcase(true)
-    readonly property var gridSections: sectionsFor(true)
-    readonly property var restSections: sectionsFor(false)
+    readonly property var gridSections: sectionsFor(false)
+    readonly property var restSections: sectionsFor(true)
 
     function tilesFor(category, restMode) {
         const result = [];
@@ -119,7 +119,7 @@ FloatingWindow {
         CatalogGroupRow {
             name: "Featured"
             glyph: "󰅐"
-            chosen: true
+            chosen: pageView.atTop
             onClicked: pageView.scrollTo("featured")
         }
 

@@ -24,7 +24,7 @@ Rectangle {
     height: 46
     radius: Tokens.radiusRow
     color: Theme.card
-    scale: pointer.pressed ? 0.9 : 1
+    scale: pointer.pressed ? 0.97 : 1
 
     Component.onCompleted: shownGlyph = glyph
 
@@ -100,7 +100,6 @@ Rectangle {
         Label {
             width: Math.min(implicitWidth, root.width - (root.tileSize === "2x1" ? 34 : 8))
             elide: Text.ElideRight
-            visible: root.tileSize !== "1x1"
             text: root.tileSize === "1x1" ? root.caption : root.displayName
             color: root.captionColor
             font.pixelSize: Tokens.fontCaption
