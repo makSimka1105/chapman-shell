@@ -17,7 +17,7 @@ Column {
         entrance.restart();
     }
 
-    spacing: Tokens.marginPanel
+    spacing: 2 * Tokens.settingsCompact
 
     SettingsHeader {
         width: parent.width

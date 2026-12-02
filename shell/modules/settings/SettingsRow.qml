@@ -34,7 +34,7 @@ Item {
         return row.step ? Number((Math.round(raw / row.step) * row.step).toFixed(3)) : raw;
     }
 
-    implicitHeight: stacked ? stack.implicitHeight + 2 * Tokens.marginRow : Tokens.settingsRowHeight
+    implicitHeight: stacked ? stack.implicitHeight + 2 * Tokens.settingsCompact : Tokens.settingsRowHeight
 
     Column {
         id: labels
@@ -105,10 +105,10 @@ Item {
     Column {
         id: stack
         x: Tokens.marginRow
-        y: Tokens.marginRow
+        y: Tokens.settingsCompact
         width: root.width - 2 * Tokens.marginRow
         visible: root.stacked
-        spacing: Tokens.spacingRelaxed
+        spacing: Tokens.settingsCompact
 
         Label {
             text: root.row.title ?? ""
@@ -151,6 +151,8 @@ Item {
         id: toggle
 
         Toggle {
+            width: 7 * Tokens.settingsCompact
+            height: 4 * Tokens.settingsCompact
             checked: root.read()
             onToggled: root.write(!checked)
         }
@@ -168,6 +170,7 @@ Item {
                 IconButton {
                     required property var modelData
 
+                    implicitHeight: 6 * Tokens.settingsCompact
                     glyph: modelData.glyph
                     label: modelData.label
                     onClicked: modelData.run()

@@ -8,13 +8,13 @@ Column {
 
     required property var group
 
-    spacing: Tokens.spacingItem
+    spacing: Tokens.settingsCompact
 
     Label {
         x: Tokens.marginRow
         text: root.group.title ?? ""
         visible: text !== ""
-        font.pixelSize: Tokens.fontSmall
+        font.pixelSize: Tokens.fontCaption
         font.weight: Font.DemiBold
         color: Theme.textDim
     }

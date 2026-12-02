@@ -87,12 +87,13 @@ Singleton {
 
     readonly property real sliderHeight: 24
     readonly property real sliderKnob: 16
-    readonly property real choiceHeight: 40
+    readonly property real choiceHeight: 6 * settingsCompact
     readonly property real settingsWidth: 1100
     readonly property real settingsHeight: 720
     readonly property real settingsSidebarWidth: 240
-    readonly property real settingsRowHeight: 56
-    readonly property real settingsControlWidth: 240
+    readonly property real settingsCompact: 5
+    readonly property real settingsRowHeight: 9 * settingsCompact
+    readonly property real settingsControlWidth: 32 * settingsCompact
     readonly property real settingsPageWidth: 720
     readonly property real sidebarItemHeight: 38
     readonly property real headerIconSize: 64
@@ -100,7 +101,7 @@ Singleton {
 
     readonly property real iconButtonSize: 30
     readonly property real segmentWidth: 128
-    readonly property real segmentHeight: 34
+    readonly property real segmentHeight: 5 * settingsCompact
     readonly property real dropdownWidth: 150
     readonly property real dropdownRowHeight: 34
     readonly property real widgetRowHeight: 48

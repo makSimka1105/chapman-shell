@@ -8,16 +8,16 @@ QtObject {
     readonly property int limit: 50
     readonly property list<Section> sections: [
         WifiSection {},
-        Section { key: "bluetooth"; title: "Bluetooth"; glyph: "󰂯"; ready: false },
+        BluetoothSection {},
         NetworkSection {},
         SoundSection {},
         DisplaysSection {},
         BatterySection {},
         AppearanceSection {},
-        Section { key: "wallpaper"; title: "Wallpaper"; glyph: "󰸉"; ready: false },
+        WallpaperSection {},
         NotificationsSection {},
         KeyboardSection {},
-        Section { key: "lock"; title: "Lock screen"; glyph: "󰌾"; ready: false },
+        LockSection {},
         TilingSection {},
         IslandSection {}
     ]
