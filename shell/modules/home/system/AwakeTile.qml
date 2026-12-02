@@ -9,6 +9,7 @@ SystemTile {
     icon: "󰅶"
     iconColor: KeepAwake.active ? Theme.accent : Theme.textDim
     pulseKey: KeepAwake.active
+    value: KeepAwake.active ? (root.chosen > 0 ? root.chosen + "m" : "on") : "off"
 
     readonly property var durations: [30, 60, 120, 0]
     readonly property int chosen: Settings.get("awake.minutes") ?? 60
@@ -18,7 +19,7 @@ SystemTile {
         spacing: Tokens.spacingCompact
 
         Row {
-            width: parent.width
+            width: parent.width - (root.value !== "" ? 40 : 0)
             spacing: Tokens.spacingSmall
 
             Glyph {
@@ -31,6 +32,8 @@ SystemTile {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !root.compact
+                width: parent.width - 22
+                elide: Text.ElideRight
                 text: KeepAwake.active ? "Keeping awake" : "Sleeps"
                 color: KeepAwake.active ? Theme.text : Theme.textDim
                 font.pixelSize: Tokens.fontBody
@@ -38,14 +41,6 @@ SystemTile {
             }
         }
 
-        Label {
-            width: parent.width
-            visible: root.tileSize === "2x1"
-            text: KeepAwake.active ? "Timer " + (root.chosen > 0 ? root.chosen + "m" : "until off") : "Tap to keep awake"
-            color: Theme.textDim
-            elide: Text.ElideRight
-            font.pixelSize: Tokens.fontCaption
-        }
 
         Row {
             visible: root.large
@@ -58,7 +53,7 @@ SystemTile {
                 Rectangle {
                     required property var modelData
 
-                    width: (parent.width - 3 * parent.spacing) / 4
+                    width: Math.max(18, (parent.width - 3 * parent.spacing) / 4)
                     height: 22
                     radius: 11
                     color: root.chosen === modelData ? Theme.accent : Theme.fill

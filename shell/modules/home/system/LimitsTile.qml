@@ -9,6 +9,7 @@ SystemTile {
     icon: "󰄧"
     iconColor: Theme.accent
     pulseKey: root.sources.length
+    value: root.sources.length > 0 ? Math.round(root.sources[0].used * 100) + "%" : ""
 
     readonly property var sources: ["claude", "codex", "opencode-go"].map(id => ({ id: id, used: Usage.windowUsed(id, "five_hour") })).filter(entry => Usage.hasTokens(entry.id) || entry.used > 0)
 
@@ -49,7 +50,7 @@ SystemTile {
         spacing: Tokens.spacingCompact
 
         Row {
-            width: parent.width
+            width: parent.width - (root.value !== "" ? 40 : 0)
             spacing: Tokens.spacingSmall
 
             Glyph {
@@ -62,18 +63,13 @@ SystemTile {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !root.compact
+                width: parent.width - 22
+                elide: Text.ElideRight
                 text: root.sources.length > 0 ? root.sources[0].id : "Limits"
                 font.pixelSize: Tokens.fontBody
                 font.weight: Font.DemiBold
             }
 
-            Label {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: root.tileSize === "2x1" && root.sources.length > 0
-                text: Math.round(root.sources[0].used * 100) + "%"
-                color: Theme.textDim
-                font.pixelSize: Tokens.fontCaption
-            }
         }
 
         Repeater {

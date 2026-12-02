@@ -10,6 +10,7 @@ SystemTile {
     icon: Notifications.dnd ? "󰂛" : "󰂚"
     iconColor: Notifications.dnd ? Theme.accent : Theme.textDim
     pulseKey: Notifications.dnd
+    value: Notifications.dnd ? "on" : "off"
 
     readonly property var latest: Notifications.history.length > 0 ? Notifications.history[Notifications.history.length - 1] : null
 
@@ -18,7 +19,7 @@ SystemTile {
         spacing: Tokens.spacingCompact
 
         Row {
-            width: parent.width
+            width: parent.width - (root.value !== "" ? 40 : 0)
             spacing: Tokens.spacingSmall
 
             Glyph {
@@ -31,6 +32,8 @@ SystemTile {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !root.compact
+                width: parent.width - 22
+                elide: Text.ElideRight
                 text: Notifications.dnd ? "Quiet" : "DND off"
                 color: Notifications.dnd ? Theme.text : Theme.textDim
                 font.pixelSize: Tokens.fontBody
@@ -66,7 +69,7 @@ SystemTile {
             spacing: Tokens.spacingSmall
 
             Rectangle {
-                width: 74
+                width: Math.max(56, (parent.width - parent.spacing) / 2)
                 height: 24
                 radius: 12
                 color: Theme.accent
@@ -76,7 +79,7 @@ SystemTile {
             }
 
             Rectangle {
-                width: 74
+                width: Math.max(56, (parent.width - parent.spacing) / 2)
                 height: 24
                 radius: 12
                 color: Theme.fill

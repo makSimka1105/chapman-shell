@@ -10,6 +10,7 @@ SystemTile {
     icon: root.current.glyph
     iconColor: PowerProfiles.profile === PowerProfile.Performance ? Theme.warning : Theme.accent
     pulseKey: PowerProfiles.profile
+    value: root.current.label
 
     readonly property var profiles: [
         { profile: PowerProfile.PowerSaver, glyph: "󰌪", label: "Saver" },
@@ -24,7 +25,7 @@ SystemTile {
         spacing: Tokens.spacingCompact
 
         Row {
-            width: parent.width
+            width: parent.width - (root.value !== "" ? 40 : 0)
             spacing: Tokens.spacingSmall
 
             Glyph {
@@ -37,6 +38,8 @@ SystemTile {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !root.compact
+                width: parent.width - 22
+                elide: Text.ElideRight
                 text: root.current.label
                 font.pixelSize: Tokens.fontBody
                 font.weight: Font.DemiBold
@@ -54,7 +57,7 @@ SystemTile {
                 Rectangle {
                     required property var modelData
 
-                    width: (parent.width - 2 * parent.spacing) / 3
+                    width: Math.max(22, (parent.width - 2 * parent.spacing) / 3)
                     height: 22
                     radius: 8
                     color: PowerProfiles.profile === modelData.profile ? Theme.accent : Theme.fill

@@ -10,6 +10,7 @@ SystemTile {
     icon: "󰍺"
     iconColor: root.connected ? Theme.accent : Theme.textDim
     pulseKey: root.connected
+    value: root.connected ? "on" : "off"
 
     readonly property string output: "HDMI-A-1"
     readonly property bool connected: Niri.workspaces.some(workspace => workspace.output === output)
@@ -20,7 +21,7 @@ SystemTile {
         spacing: Tokens.spacingCompact
 
         Row {
-            width: parent.width
+            width: parent.width - (root.value !== "" ? 40 : 0)
             spacing: Tokens.spacingSmall
 
             Glyph {
@@ -33,6 +34,8 @@ SystemTile {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !root.compact
+                width: parent.width - 22
+                elide: Text.ElideRight
                 text: root.connected ? "Connected" : "iPad off"
                 color: root.connected ? Theme.text : Theme.textDim
                 font.pixelSize: Tokens.fontBody
@@ -40,21 +43,13 @@ SystemTile {
             }
         }
 
-        Label {
-            width: parent.width
-            visible: root.tileSize === "2x1"
-            text: root.connected ? root.output : "Tap to connect"
-            color: Theme.textDim
-            elide: Text.ElideRight
-            font.pixelSize: Tokens.fontCaption
-        }
 
         Row {
             visible: root.large
             spacing: Tokens.spacingSmall
 
             Rectangle {
-                width: 78
+                width: Math.max(56, parent.width)
                 height: 24
                 radius: 12
                 color: root.connected ? Theme.fill : Theme.accent

@@ -10,6 +10,7 @@ SystemTile {
     icon: "󰒓"
     iconColor: Theme.textDim
     pulseKey: undefined
+    value: ""
 
     readonly property var links: [
         { section: "appearance", glyph: "󰏘", label: "Look" },
@@ -23,7 +24,7 @@ SystemTile {
         spacing: Tokens.spacingCompact
 
         Row {
-            width: parent.width
+            width: parent.width - (root.value !== "" ? 40 : 0)
             spacing: Tokens.spacingSmall
 
             Glyph {
@@ -36,6 +37,8 @@ SystemTile {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !root.compact
+                width: parent.width - 22
+                elide: Text.ElideRight
                 text: "Settings"
                 font.pixelSize: Tokens.fontBody
                 font.weight: Font.DemiBold
@@ -54,7 +57,7 @@ SystemTile {
                 Rectangle {
                     required property var modelData
 
-                    width: (parent.width - parent.spacing) / 2
+                    width: Math.max(40, (parent.width - parent.spacing) / 2)
                     height: 24
                     radius: 9
                     color: Theme.fill

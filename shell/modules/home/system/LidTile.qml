@@ -9,13 +9,14 @@ SystemTile {
     icon: "󰌾"
     iconColor: LidOpen.active ? Theme.accent : Theme.textDim
     pulseKey: LidOpen.active
+    value: LidOpen.active ? "clamshell" : "normal"
 
     Column {
         anchors.fill: parent
         spacing: Tokens.spacingCompact
 
         Row {
-            width: parent.width
+            width: parent.width - (root.value !== "" ? 40 : 0)
             spacing: Tokens.spacingSmall
 
             Glyph {
@@ -28,6 +29,8 @@ SystemTile {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !root.compact
+                width: parent.width - 22
+                elide: Text.ElideRight
                 text: LidOpen.active ? "Clamshell" : "Laptop"
                 color: LidOpen.active ? Theme.text : Theme.textDim
                 font.pixelSize: Tokens.fontBody
@@ -45,7 +48,7 @@ SystemTile {
                 Rectangle {
                     required property var modelData
 
-                    width: 66
+                    width: (parent.width - parent.spacing) / 2
                     height: 22
                     radius: 11
                     color: LidOpen.active === modelData ? Theme.accent : Theme.fill

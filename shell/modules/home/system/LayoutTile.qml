@@ -9,13 +9,14 @@ SystemTile {
     icon: "󰌌"
     iconColor: Theme.accent
     pulseKey: Compositor.layoutCode
+    value: Compositor.layouts[Compositor.layoutIndex] ?? ""
 
     Column {
         anchors.fill: parent
         spacing: Tokens.spacingCompact
 
         Row {
-            width: parent.width
+            width: parent.width - (root.value !== "" ? 40 : 0)
             spacing: Tokens.spacingSmall
 
             Glyph {
@@ -28,19 +29,13 @@ SystemTile {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !root.compact
+                width: parent.width - 22
+                elide: Text.ElideRight
                 text: Compositor.layoutCode || "??"
                 font.pixelSize: Tokens.fontBody
                 font.weight: Font.DemiBold
             }
 
-            Label {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: root.tileSize === "2x1"
-                text: Compositor.layouts[Compositor.layoutIndex] ?? ""
-                color: Theme.textDim
-                elide: Text.ElideRight
-                font.pixelSize: Tokens.fontCaption
-            }
         }
 
         Row {
@@ -55,7 +50,7 @@ SystemTile {
                     required property var modelData
                     required property int index
 
-                    width: 46
+                    width: Math.max(26, (parent.width - 3 * parent.spacing) / 4)
                     height: 24
                     radius: 8
                     color: Compositor.layoutIndex === index ? Theme.accent : Theme.fill

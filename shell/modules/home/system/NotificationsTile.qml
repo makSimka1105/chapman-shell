@@ -10,6 +10,7 @@ SystemTile {
     icon: Notifications.history.length === 0 ? "󰂋" : "󰂊"
     iconColor: Notifications.history.length === 0 ? Theme.textDim : Theme.accent
     pulseKey: Notifications.history.length
+    value: ""
 
     readonly property var recent: Notifications.history.slice(-3).reverse()
 
@@ -18,7 +19,7 @@ SystemTile {
         spacing: Tokens.spacingCompact
 
         Row {
-            width: parent.width
+            width: parent.width - (root.value !== "" ? 40 : 0)
             spacing: Tokens.spacingSmall
 
             Glyph {
@@ -31,6 +32,8 @@ SystemTile {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !root.compact
+                width: parent.width - 22
+                elide: Text.ElideRight
                 text: String(Notifications.history.length)
                 font.pixelSize: Tokens.fontBody
                 font.weight: Font.DemiBold
@@ -65,7 +68,7 @@ SystemTile {
             spacing: Tokens.spacingSmall
 
             Rectangle {
-                width: 62
+                width: Math.max(46, (parent.width - parent.spacing) / 2)
                 height: 22
                 radius: 11
                 color: Theme.fill
@@ -75,7 +78,7 @@ SystemTile {
             }
 
             Rectangle {
-                width: 62
+                width: Math.max(46, (parent.width - parent.spacing) / 2)
                 height: 22
                 radius: 11
                 color: Theme.fill

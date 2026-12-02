@@ -9,6 +9,7 @@ SystemTile {
     icon: Tiling.glyph
     iconColor: Tiling.preset !== "none" ? Theme.accent : Theme.textDim
     pulseKey: Tiling.preset
+    value: root.current ? root.current.label : "off"
 
     readonly property var current: Tiling.presets.find(entry => entry.id === Tiling.preset) ?? null
 
@@ -24,7 +25,8 @@ SystemTile {
                 float: [[0.15, 0.15, 0.7, 0.7]]
             })[preset] ?? []
 
-        width: (parent ? parent.width - 3 * parent.spacing : 46) / 4
+        width: Math.max(16,
+            Math.max(10, (parent.parent ? parent.parent.width - 3 * parent.spacing : 46)) / 4)
         height: 22
 
         Repeater {
@@ -54,7 +56,7 @@ SystemTile {
         spacing: Tokens.spacingCompact
 
         Row {
-            width: parent.width
+            width: parent.width - (root.value !== "" ? 40 : 0)
             spacing: Tokens.spacingSmall
 
             Glyph {
@@ -67,6 +69,8 @@ SystemTile {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !root.compact
+                width: parent.width - 22
+                elide: Text.ElideRight
                 text: root.current ? root.current.label : "Tiling"
                 color: Tiling.preset !== "none" ? Theme.text : Theme.textDim
                 font.pixelSize: Tokens.fontBody

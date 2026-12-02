@@ -8,6 +8,7 @@ Rectangle {
 
     property string tileSize: "1x1"
     property string icon: ""
+    property string value: ""
     property color iconColor: Theme.text
     property var pulseKey: undefined
 
@@ -57,8 +58,18 @@ Rectangle {
     Item {
         id: body
 
+        visible: !root.compact
         anchors.fill: parent
         anchors.margins: root.padding
+    }
+
+    Label {
+        visible: !root.compact && !root.large && root.value !== ""
+        anchors.right: body.right
+        anchors.top: body.top
+        text: root.value
+        color: Theme.textDim
+        font.pixelSize: Tokens.fontCaption
     }
 
     MouseArea {
