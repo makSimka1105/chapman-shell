@@ -36,6 +36,23 @@ Singleton {
         reset("home.tiles");
     }
 
+    readonly property var visibleItems: homeItems.filter(item => item.enabled !== false)
+    readonly property var packing: GridUtils.packCells(visibleItems, visibleItems.map((item, i) => i), data.home.columns ?? 10, null)
+    readonly property int contentRows: Math.max(1, packing.rows)
+    readonly property int contentColumns: Math.max(1, visibleItems.reduce((width, item) => Math.max(width, (item.col ?? 0) + (item.span ?? 1)), 1))
+
+    function repack(keepRows) {
+        const items = visibleItems;
+        const hidden = homeItems.filter(item => item.enabled === false);
+        const columns = data.home.columns ?? 10;
+        const packed = GridUtils.packCells(items, items.map((item, i) => i), columns, null);
+        const placed = items.map((item, index) => Object.assign({}, item, { col: packed.cells[index].col, row: packed.cells[index].row, span: Math.min(columns, item.span ?? 1) }));
+        const rows = Math.max(Math.max(1, packed.rows), keepRows ?? 0);
+        setHomeItems(placed.concat(hidden));
+        if (data.home.rows !== rows)
+            set("home.rows", rows);
+    }
+
     function placeItems() {
         let items = homeItems;
         if (items.some(item => item.id === "links")) {

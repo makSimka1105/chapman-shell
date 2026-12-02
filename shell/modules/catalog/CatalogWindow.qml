@@ -12,19 +12,20 @@ FloatingWindow {
     id: root
 
     property string zone: "home"
-    property string group: ""
     property string message
 
     readonly property bool home: zone === "home"
     readonly property var grid: IslandConfig.data.home
-    readonly property var groups: WidgetCatalog.categories.filter(name => WidgetCatalog.kinds.some(entry => entry.category === name && WidgetCatalog.supports(entry.id, root.home)))
-    readonly property var showcase: WidgetCatalog.showcase(root.home)
-    readonly property var tiles: {
+    readonly property var showcase: WidgetCatalog.showcase(true)
+    readonly property var gridSections: sectionsFor(true)
+    readonly property var restSections: sectionsFor(false)
+
+    function tilesFor(category, restMode) {
         const result = [];
         for (const kind of WidgetCatalog.kinds) {
-            if (!WidgetCatalog.supports(kind.id, root.home) || kind.category !== root.group)
+            if (!WidgetCatalog.supports(kind.id, restMode ? false : true) || kind.category !== category)
                 continue;
-            if (root.home)
+            if (!restMode)
                 for (const size of kind.sizes) {
                     const dims = size.split("x").map(Number);
                     result.push({ kind: kind, size: size, span: dims[0], rowSpan: dims[1], variant: "", rest: false });
@@ -35,6 +36,14 @@ FloatingWindow {
         }
         return result;
     }
+
+    function sectionsFor(restMode) {
+        return WidgetCatalog.categories
+            .map(name => ({ name: name, tiles: tilesFor(name, restMode) }))
+            .filter(section => section.tiles.length > 0);
+    }
+
+    readonly property var current: null
 
     readonly property real contentWidth: width - 2 * 14 - 156 - 16
     readonly property int showcaseColumns: Math.max(2, Math.min(6, Math.floor(contentWidth / (grid.cell.width + grid.gap))))
@@ -53,8 +62,8 @@ FloatingWindow {
             show(target);
     }
 
-    function openGroup(name) {
-        group = name;
+    function scrollTo(key) {
+        pageView.scrollTo(key);
     }
 
     function insert(target, id, variant) {
@@ -107,51 +116,40 @@ FloatingWindow {
         width: 156
         spacing: 2
 
-        Label {
-            x: 10
-            text: root.home ? "Grid" : "Rest"
-            color: Theme.textDim
-            font.pixelSize: Tokens.fontCaption
-            font.weight: Font.DemiBold
-        }
-
         CatalogGroupRow {
             name: "Featured"
             glyph: "󰅐"
-            chosen: root.group === ""
-            onClicked: root.openGroup("")
+            chosen: true
+            onClicked: pageView.scrollTo("featured")
         }
 
         Repeater {
-            model: root.groups
+            model: root.gridSections
 
             CatalogGroupRow {
-                required property string modelData
-                required property int index
-                name: modelData
-                glyph: WidgetCatalog.icons[WidgetCatalog.categories.indexOf(modelData)]
-                chosen: root.group === modelData
-                onClicked: root.openGroup(modelData)
+                required property var modelData
+                name: modelData.name
+                glyph: WidgetCatalog.icons[WidgetCatalog.categories.indexOf(modelData.name)]
+                onClicked: root.scrollTo("grid:" + modelData.name)
             }
         }
 
-        Item { width: 1; height: 8 }
+        Item { width: 1; height: 10 }
 
         CatalogGroupRow {
-            name: root.home ? "Show rest bar" : "Show grid"
-            glyph: root.home ? "󰒅" : "󰍜"
-            onClicked: root.show(root.home ? "right" : "home")
+            name: "Rest"
+            glyph: "󰒅"
+            onClicked: root.scrollTo("rest")
         }
 
         Repeater {
-            model: root.home ? [] : ["left", "center", "right"]
+            model: root.restSections
 
             CatalogGroupRow {
-                required property string modelData
-                name: ["Left", "Center", "Right"][["left", "center", "right"].indexOf(modelData)]
-                glyph: "󰓾"
-                chosen: root.zone === modelData
-                onClicked: root.zone = modelData
+                required property var modelData
+                name: modelData.name
+                glyph: WidgetCatalog.icons[WidgetCatalog.categories.indexOf(modelData.name)]
+                onClicked: root.scrollTo("rest:" + modelData.name)
             }
         }
     }
@@ -168,35 +166,18 @@ FloatingWindow {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 14
 
-        Flickable {
+        CatalogPage {
+            id: pageView
+
             anchors.fill: parent
-            contentWidth: width
-            contentHeight: Math.max(showcase.height, gallery.height)
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            Controls.ScrollBar.vertical: Controls.ScrollBar {}
-
-            CatalogShowcase {
-                id: showcase
-                visible: root.group === ""
-                x: (parent.width - width) / 2
-                y: 8
-                tiles: root.showcase
-                cellWidth: root.grid.cell.width
-                cellHeight: root.grid.cell.height
-                gap: root.grid.gap
-                columns: root.showcaseColumns
-                onOpened: category => root.openGroup(category)
-            }
-
-            CatalogGallery {
-                id: gallery
-                visible: root.group !== ""
-                x: 12
-                y: 8
-                width: parent.width - 24
-                tiles: root.tiles
-            }
+            showcase: root.showcase
+            gridSections: root.gridSections
+            restSections: root.restSections
+            cellWidth: root.grid.cell.width
+            cellHeight: root.grid.cell.height
+            gap: root.grid.gap
+            showcaseColumns: root.showcaseColumns
+            onOpened: category => root.scrollTo("grid:" + category)
         }
     }
 

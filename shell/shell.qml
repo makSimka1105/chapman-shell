@@ -138,10 +138,16 @@ ShellRoot {
             if (shown) {
                 catalogWindow.visible = false;
                 settingsWindow.visible = false;
+                IslandConfig.homeEditing = false;
                 return;
             }
             catalogWindow.show("home");
             settingsWindow.open("island");
+            IslandConfig.homeEditing = true;
+            notchWindows.instances.forEach(entry => {
+                entry.island.pinned = true;
+                entry.island.state = "home";
+            });
         }
     }
 

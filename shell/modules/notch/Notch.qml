@@ -158,6 +158,8 @@ Item {
         id: closeDelay
         interval: root.holdAfterDrop ? IslandConfig.data.behavior.postDropHold : root.state === "control" || root.state === "themes" || root.state === "search" ? 700 : IslandConfig.data.behavior.closeDelay
         onTriggered: {
+            if (IslandConfig.homeEditing)
+                return;
             if (!root.pinnedBeforeDrop)
                 root.pinned = false;
             if (!root.pinned && !content.control.typing)

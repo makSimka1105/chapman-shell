@@ -8,11 +8,10 @@ Item {
     id: root
 
     readonly property bool editing: IslandConfig.homeEditing
-    readonly property var items: IslandConfig.homeItems.filter(entry => entry.enabled !== false)
     readonly property int columns: IslandConfig.get("home.columns") ?? 10
     readonly property int rows: IslandConfig.get("home.rows") ?? 4
-    readonly property int minColumns: Math.max(1, ...items.map(entry => (entry.col ?? 0) + (entry.span ?? 1)))
-    readonly property int minRows: Math.max(1, ...items.map(entry => (entry.row ?? 0) + (entry.rowSpan ?? 1)))
+    readonly property int minColumns: IslandConfig.contentColumns
+    readonly property int minRows: IslandConfig.contentRows
 
     readonly property alias rightChrome: rightSide
     readonly property alias bottomChrome: bottomRow
@@ -139,7 +138,7 @@ Item {
             vertical: true
             value: root.columns
             minimum: root.minColumns
-            apply: count => IslandConfig.set("home.columns", count)
+            apply: count => { IslandConfig.set("home.columns", count); IslandConfig.repack(IslandConfig.data.home.rows); }
         }
     }
 
@@ -164,7 +163,7 @@ Item {
             anchors.centerIn: parent
             value: root.rows
             minimum: root.minRows
-            apply: count => IslandConfig.set("home.rows", count)
+            apply: count => IslandConfig.repack(count)
         }
     }
 }
