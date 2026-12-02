@@ -31,7 +31,7 @@ PanelWindow {
         Item {
             readonly property var payload: DragManager.payload
             readonly property var local: Qt.point(DragManager.pointerX-overlay.screen.x,DragManager.pointerY-overlay.screen.y)
-            x: local.x + 8; y: local.y + 8
+            x: local.x - DragManager.grabX; y: local.y - DragManager.grabY
             width: payload?.rest ? 72 : (payload?.span ?? 1)*(IslandConfig.data.home.cell.width+IslandConfig.data.home.gap)-IslandConfig.data.home.gap
             height: payload?.rest ? 36 : (payload?.rowSpan ?? 1)*(IslandConfig.data.home.cell.height+IslandConfig.data.home.gap)-IslandConfig.data.home.gap
             opacity: 0.82; scale: 1.05

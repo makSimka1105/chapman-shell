@@ -11,6 +11,8 @@ Singleton {
     property Item sourceItem
     property real pointerX: 0
     property real pointerY: 0
+    property real grabX: 0
+    property real grabY: 0
     property var preview: null
     property var cell: null
     property string zone: ""
@@ -33,10 +35,12 @@ Singleton {
     signal settled(int index)
     signal aborted
 
-    function start(data, source, x, y) {
+    function start(data, source, x, y, offsetX, offsetY) {
         cancel();
         sourceItem = source;
         payload = data;
+        grabX = offsetX;
+        grabY = offsetY;
         move(x,y);
     }
     function move(x,y) {
@@ -58,8 +62,8 @@ Singleton {
         if (!grid) return;
         const p = localPoint(grid);
         const w = payload.span, h = payload.rowSpan;
-        const x = Math.floor(p.x / (grid.cellWidth + grid.gap)), y = Math.floor(p.y / (grid.cellHeight + grid.gap));
-        if (x < 0 || y < 0 || p.x >= grid.width || p.y >= grid.height) { cell = null; preview = null; return; }
+        const x = Math.floor((p.x-grabX) / (grid.cellWidth + grid.gap)), y = Math.floor((p.y-grabY) / (grid.cellHeight + grid.gap));
+        if (x < 0 || y < 0 || p.x-grabX >= grid.width || p.y-grabY >= grid.height) { cell = null; preview = null; return; }
         if (cell && cell.col === x && cell.row === y) return;
         cell = {col:x,row:y}; preview = null;
         if (x+w > grid.columns || y+h > grid.rows) return;
@@ -114,5 +118,5 @@ Singleton {
         }
         cancel();
     }
-    function cancel() { if (active) aborted(); payload=null; preview=null; cell=null; zone=""; insertion=-1; sourceItem=null; }
+    function cancel() { if (active) aborted(); payload=null; preview=null; cell=null; zone=""; insertion=-1; sourceItem=null; grabX=0; grabY=0; }
 }

@@ -30,7 +30,7 @@ case $cmd in
         fi
         ln -s "$sway/bin/swaymsg" "$root/msg"
         printf '%s\n' 'output * mode 1920x1080' 'xwayland disable' 'seat seat0 fallback true' 'for_window [title="^chapman-catalog$"] floating enable, border none, resize set 956 800, move position center' "exec '$repo/bin/chapman-sandbox-seat'" "exec qs -p '$root/source/shell'" > "$root/config"
-        systemd-run --user --quiet --collect --unit="$unit" env -u WAYLAND_DISPLAY -u DISPLAY -u SWAYSOCK -u NIRI_SOCKET -u XDG_CONFIG_HOME -u XDG_STATE_HOME -u XDG_CACHE_HOME -u XDG_DATA_HOME \
+        systemd-run --user --quiet --collect --unit="$unit" --property=TimeoutStopSec=5 env -u WAYLAND_DISPLAY -u DISPLAY -u SWAYSOCK -u NIRI_SOCKET -u XDG_CONFIG_HOME -u XDG_STATE_HOME -u XDG_CACHE_HOME -u XDG_DATA_HOME \
             HOME="$root/home" XDG_RUNTIME_DIR="$root" CHAPMAN_STATE="$state" WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 QT_QPA_PLATFORM=wayland \
             dbus-run-session -- "$sway/bin/sway" -c "$root/config"
         for ((i=0;i<100;i++)); do
@@ -41,6 +41,7 @@ case $cmd in
         exit 1;;
     stop)
         if systemctl --user is-active --quiet "$unit"; then systemctl --user stop "$unit"; fi
+        for dir in "$root"/doc "$root"/gvfs; do [[ ! -d $dir ]] || umount -l "$dir" 2>/dev/null || true; done
         rm -rf -- "$root"; exit;;
 esac
 
