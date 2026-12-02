@@ -14,6 +14,7 @@ FloatingWindow {
     property string activeQuery
     property bool restored: false
     property bool touched: false
+    property alias page: pageLoader.item
 
     readonly property var section: catalog.sections.find(candidate => candidate.key === currentKey) ?? catalog.sections[0]
     readonly property var activePage: section.pages.find(candidate => candidate.key === currentPageKey) ?? section.pages[0] ?? null
@@ -285,19 +286,26 @@ FloatingWindow {
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             contentWidth: width
-            contentHeight: (root.searching ? hits.height : page.height) + Tokens.marginScreen
+            contentHeight: (root.searching ? hits.height : (pageLoader.item ? pageLoader.item.height : 0)) + Tokens.marginScreen
             boundsBehavior: Flickable.StopAtBounds
             clip: true
 
-            SettingsPage {
-                id: page
+            Loader {
+                id: pageLoader
+
                 x: (scroller.width - width) / 2
                 width: Math.min(Tokens.settingsPageWidth, scroller.width - 2 * Tokens.marginField)
+                active: root.visible
                 visible: !root.searching
-                section: root.section
-                activePage: root.activePage
-                pageOptions: root.pageOptions
-                onPagePicked: id => root.currentPageKey = id
+                sourceComponent: Component {
+                    SettingsPage {
+                        width: pageLoader.width
+                        section: root.section
+                        activePage: root.activePage
+                        pageOptions: root.pageOptions
+                        onPagePicked: id => root.currentPageKey = id
+                    }
+                }
             }
 
             SettingsResults {
@@ -315,12 +323,14 @@ FloatingWindow {
 
             function onCurrentKeyChanged() {
                 scroller.contentY = 0;
-                page.play();
+                if (page)
+                    page.play();
                 root.remember();
             }
 
             function onCurrentPageKeyChanged() {
-                page.play();
+                if (page)
+                    page.play();
                 root.remember();
             }
 
