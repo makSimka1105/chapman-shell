@@ -56,7 +56,7 @@ SystemTile {
         spacing: Tokens.spacingCompact
 
         Row {
-            width: parent.width - (root.value !== "" ? 40 : 0)
+            width: root.value !== "" ? Math.max(24, parent.width - 32) : parent.width
             spacing: Tokens.spacingSmall
 
             Glyph {
@@ -71,7 +71,7 @@ SystemTile {
                 visible: !root.compact
                 width: parent.width - 22
                 elide: Text.ElideRight
-                text: root.current ? root.current.label : "Tiling"
+                text: root.current ? root.current.label : "Off"
                 color: Tiling.preset !== "none" ? Theme.text : Theme.textDim
                 font.pixelSize: Tokens.fontBody
                 font.weight: Font.DemiBold

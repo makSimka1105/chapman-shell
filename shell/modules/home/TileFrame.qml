@@ -69,6 +69,9 @@ Rectangle {
         anchors.top: body.top
         text: root.value
         color: Theme.textDim
+        elide: Text.ElideRight
+        width: Math.min(implicitWidth, 30)
+        horizontalAlignment: Text.AlignRight
         font.pixelSize: Tokens.fontCaption
     }
 

@@ -19,7 +19,7 @@ SystemTile {
         spacing: Tokens.spacingCompact
 
         Row {
-            width: parent.width - (root.value !== "" ? 40 : 0)
+            width: root.value !== "" ? Math.max(24, parent.width - 32) : parent.width
             spacing: Tokens.spacingSmall
 
             Glyph {
@@ -41,7 +41,7 @@ SystemTile {
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: !root.compact && Notifications.dnd
+                visible: root.large && Notifications.dnd
                 text: "DND"
                 color: Theme.accent
                 font.pixelSize: Tokens.fontCaption

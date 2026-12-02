@@ -19,7 +19,7 @@ SystemTile {
         spacing: Tokens.spacingCompact
 
         Row {
-            width: parent.width - (root.value !== "" ? 40 : 0)
+            width: root.value !== "" ? Math.max(24, parent.width - 32) : parent.width
             spacing: Tokens.spacingSmall
 
             Glyph {
@@ -34,7 +34,7 @@ SystemTile {
                 visible: !root.compact
                 width: parent.width - 22
                 elide: Text.ElideRight
-                text: KeepAwake.active ? "Keeping awake" : "Sleeps"
+                text: KeepAwake.active ? "Awake" : "Sleeps"
                 color: KeepAwake.active ? Theme.text : Theme.textDim
                 font.pixelSize: Tokens.fontBody
                 font.weight: Font.DemiBold
@@ -53,16 +53,19 @@ SystemTile {
                 Rectangle {
                     required property var modelData
 
-                    width: Math.max(18, (parent.width - 3 * parent.spacing) / 4)
+                    width: (parent.width - 3 * parent.spacing) / 4
                     height: 22
                     radius: 11
                     color: root.chosen === modelData ? Theme.accent : Theme.fill
 
                     Label {
                         anchors.centerIn: parent
+                        width: parent.width - 2
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideRight
                         text: modelData === 0 ? "∞" : (modelData >= 60 ? modelData / 60 + "h" : modelData + "m")
                         color: root.chosen === modelData ? Theme.onAccent : Theme.onFill
-                        font.pixelSize: Tokens.fontCaption
+                        font.pixelSize: Tokens.fontMicro
                     }
 
                     MouseArea {
