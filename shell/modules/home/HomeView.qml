@@ -17,7 +17,7 @@ Item {
     signal pageRequested(string page)
 
     implicitWidth: grid.implicitWidth + side * 2 + (editing ? 56 : 0)
-    implicitHeight: grid.implicitHeight + Tokens.homeInsetVertical * 2 + (editing ? 92 : 0)
+    implicitHeight: grid.implicitHeight + Tokens.homeInsetVertical * 2 + (editing ? 44 : 0)
 
     onVisibleChanged: if (!visible) picker = ""
     onEditingChanged: {
@@ -87,34 +87,76 @@ Item {
         Component.onCompleted: { IslandConfig.editGrid = grid; Qt.callLater(() => DragManager.register(root.output,grid,root.parent.restZones)); }
     }
 
-    component Stepper: Column {
+    component Stepper: Rectangle {
         id: step
 
-        property string label
         property int value
         property int minimum: 1
         property int maximum: 16
         property var apply
 
-        spacing: Tokens.spacingSnug
+        implicitWidth: pills.implicitWidth + Tokens.spacingSmall
+        implicitHeight: 24
+        radius: height / 2
+        color: Qt.alpha(Theme.text, 0.08)
+        border.width: 1
+        border.color: Qt.alpha(Theme.text, 0.12)
 
-        Glyph {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: String(step.value)
-            color: Theme.accent
-            font.pixelSize: Tokens.fontCaption
-        }
+        Row {
+            id: pills
 
-        IconButton {
-            enabled: step.value < step.maximum
-            label: "+"
-            onClicked: step.apply(Math.min(step.maximum, step.value + 1))
-        }
+            anchors.centerIn: parent
+            spacing: 2
 
-        IconButton {
-            enabled: step.value > step.minimum
-            label: "−"
-            onClicked: step.apply(Math.max(step.minimum, step.value - 1))
+            Item {
+                width: 18
+                height: 24
+
+                Label {
+                    anchors.centerIn: parent
+                    text: "−"
+                    color: step.value > step.minimum ? Theme.text : Theme.textDim
+                    opacity: step.value > step.minimum ? 1 : 0.35
+                    font.pixelSize: Tokens.fontBody
+                    font.weight: Font.DemiBold
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: step.value > step.minimum
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: step.apply(Math.max(step.minimum, step.value - 1))
+                }
+            }
+
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: String(step.value)
+                color: Theme.accent
+                font.pixelSize: Tokens.fontCaption
+                font.weight: Font.DemiBold
+            }
+
+            Item {
+                width: 18
+                height: 24
+
+                Label {
+                    anchors.centerIn: parent
+                    text: "+"
+                    color: step.value < step.maximum ? Theme.text : Theme.textDim
+                    opacity: step.value < step.maximum ? 1 : 0.35
+                    font.pixelSize: Tokens.fontBody
+                    font.weight: Font.DemiBold
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: step.value < step.maximum
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: step.apply(Math.min(step.maximum, step.value + 1))
+                }
+            }
         }
     }
 
@@ -123,9 +165,7 @@ Item {
         anchors.left: grid.right
         anchors.leftMargin: Tokens.spacingMedium
         anchors.verticalCenter: parent.verticalCenter
-        label: "cols"
         value: grid.columns
-        maximum: 16
         apply: count => IslandConfig.set("home.columns", count)
     }
 
@@ -133,10 +173,8 @@ Item {
         visible: root.editing
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: grid.bottom
-        anchors.topMargin: Tokens.spacingMedium
-        label: "rows"
+        anchors.topMargin: Tokens.spacingItem
         value: grid.rows
-        maximum: 16
         apply: count => IslandConfig.set("home.rows", count)
     }
 
