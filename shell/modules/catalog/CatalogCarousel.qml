@@ -11,7 +11,12 @@ Item {
 
     signal moved(int index)
 
-    readonly property var current: tiles[index] ?? null
+    property alias flickable: list
+    readonly property int previewWidth: Math.round(width * 0.72)
+
+    readonly property int position: list ? Math.max(0, Math.min(tiles.length - 1, Math.round((list.contentX + list.leftMargin) / Math.max(1, previewWidth)))) : 0
+
+    readonly property var current: tiles[position] ?? tiles[index] ?? null
     readonly property string label: current ? current.kind.title + (current.rest ? (current.variant === "" ? "" : " · " + current.variant) : " · " + current.size) : ""
 
     ListView {
@@ -24,26 +29,37 @@ Item {
         anchors.bottomMargin: 8
         orientation: ListView.Horizontal
         snapMode: ListView.SnapOneItem
-        flickDeceleration: 1200
+        flickDeceleration: 700
+        maximumFlickVelocity: 6000
+        cacheBuffer: root.previewWidth * 2
+        leftMargin: Math.round((width - root.previewWidth) / 2)
+        rightMargin: leftMargin
         boundsBehavior: Flickable.StopAtBounds
         clip: true
         model: root.tiles
-        currentIndex: root.index
-        onCurrentIndexChanged: if (root.index !== currentIndex) root.index = currentIndex
+        property bool syncing: false
+
+        onCurrentIndexChanged: if (!syncing && root.index !== currentIndex) root.index = currentIndex
+        onMovementEnded: if (!syncing && root.index !== root.position) root.index = root.position
 
         delegate: Item {
             required property var modelData
             required property int index
 
-            width: list.width
+            width: root.previewWidth
             height: list.height
 
-            CatalogPreview {
-                id: preview
+            Item {
+                anchors.fill: parent
 
-                anchors.centerIn: parent
-                item: modelData
-                interactive: false
+                CatalogPreview {
+                    id: preview
+
+                    anchors.centerIn: parent
+                    item: modelData
+                    interactive: false
+                    scale: 1.25
+                }
             }
 
             Timer {
@@ -122,14 +138,24 @@ Item {
 
                 Rectangle {
                     required property int index
-                    width: index === root.index ? 16 : 6
+                    width: index === root.position ? 16 : 6
                     height: 6
                     radius: 3
-                    color: index === root.index ? Theme.accent : Theme.faint
+                    color: index === root.position ? Theme.accent : Theme.faint
                 }
             }
         }
     }
 
-    onIndexChanged: if (list.currentIndex !== index) list.currentIndex = index
+    function syncTo(value) {
+        if (!list)
+            return;
+        list.syncing = true;
+        list.currentIndex = value;
+        list.positionViewAtIndex(value, ListView.Center);
+        list.syncing = false;
+    }
+
+    onIndexChanged: if (list.currentIndex !== index) syncTo(index)
+    Component.onCompleted: syncTo(index)
 }

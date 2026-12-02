@@ -15,6 +15,7 @@ FloatingWindow {
     property string group: ""
     property int index: 0
     property string message
+    readonly property alias carousel: carousel
 
     readonly property bool home: zone === "home"
     readonly property var grid: IslandConfig.data.home
@@ -194,6 +195,7 @@ FloatingWindow {
         }
 
         CatalogCarousel {
+            id: carousel
             anchors.fill: parent
             visible: root.group !== ""
             tiles: root.tiles

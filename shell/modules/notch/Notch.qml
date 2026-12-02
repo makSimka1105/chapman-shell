@@ -155,8 +155,29 @@ Item {
 
     Timer {
         id: closeDelay
-        interval: root.state === "control" || root.state === "themes" || root.state === "search" ? 700 : IslandConfig.data.behavior.closeDelay
-        onTriggered: if (!root.pinned && !content.control.typing) root.state = "rest"
+        interval: root.holdAfterDrop ? IslandConfig.data.behavior.postDropHold : root.state === "control" || root.state === "themes" || root.state === "search" ? 700 : IslandConfig.data.behavior.closeDelay
+        onTriggered: {
+            if (!root.pinnedBeforeDrop)
+                root.pinned = false;
+            if (!root.pinned && !content.control.typing)
+                root.state = "rest";
+            root.holdAfterDrop = false;
+        }
+    }
+
+    property bool holdAfterDrop: false
+    property bool pinnedBeforeDrop: false
+
+    Connections {
+        target: DragManager
+
+        function onSettled(index) {
+            root.pinnedBeforeDrop = root.pinned;
+            root.holdAfterDrop = true;
+            root.pinned = true;
+            root.state = "home";
+            closeDelay.restart();
+        }
     }
 
     HoverHandler {

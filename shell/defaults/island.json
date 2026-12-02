@@ -180,6 +180,7 @@
     "hoverOpen": true,
     "hoverDelay": 120,
     "closeDelay": 280,
+    "postDropHold": 1700,
     "mediaInRest": true
   },
   "size": {
