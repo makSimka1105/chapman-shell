@@ -1,7 +1,8 @@
+pragma Singleton
 import QtQuick
-import qs.core
+import Quickshell
 
-QtObject {
+Singleton {
     id: root
 
     readonly property int swapOut: 120

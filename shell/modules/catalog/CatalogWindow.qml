@@ -44,6 +44,7 @@ FloatingWindow {
     }
 
     readonly property var current: null
+    property alias pageView: pageLoader.item
 
     readonly property real contentWidth: width - 2 * 14 - 156 - 16
     readonly property int showcaseColumns: Math.max(2, Math.min(6, Math.floor(contentWidth / ((grid.cell?.width ?? 58) + (grid.gap ?? 8)))))
@@ -63,7 +64,8 @@ FloatingWindow {
     }
 
     function scrollTo(key) {
-        pageView.scrollTo(key);
+        if (pageView)
+            pageView.scrollTo(key);
     }
 
     function insert(target, id, variant) {
@@ -100,12 +102,6 @@ FloatingWindow {
     color: Theme.body
     visible: false
 
-    Shortcut {
-        sequence: "Escape"
-        enabled: DragManager.active
-        onActivated: DragManager.cancel()
-    }
-
     Column {
         id: sidebar
 
@@ -119,8 +115,8 @@ FloatingWindow {
         CatalogGroupRow {
             name: "Featured"
             glyph: "󰅐"
-            chosen: pageView.atTop
-            onClicked: pageView.scrollTo("featured")
+            chosen: pageView ? pageView.atTop : false
+            onClicked: root.scrollTo("featured")
         }
 
         Repeater {
@@ -157,6 +153,15 @@ FloatingWindow {
     Item {
         id: stage
 
+        focus: true
+        Keys.onEscapePressed: event => {
+            if (DragManager.active)
+                DragManager.cancel();
+            else
+                root.visible = false;
+            event.accepted = true;
+        }
+
         anchors.left: sidebar.right
         anchors.leftMargin: 16
         anchors.right: parent.right
@@ -166,18 +171,24 @@ FloatingWindow {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 14
 
-        CatalogPage {
-            id: pageView
+        Loader {
+            id: pageLoader
 
             anchors.fill: parent
-            showcase: root.showcase
-            gridSections: root.gridSections
-            restSections: root.restSections
-            cellWidth: root.grid.cell?.width ?? 58
-            cellHeight: root.grid.cell?.height ?? 46
-            gap: root.grid.gap ?? 8
-            showcaseColumns: root.showcaseColumns
-            onOpened: category => root.scrollTo("grid:" + category)
+            active: root.visible
+            sourceComponent: Component {
+                CatalogPage {
+                    anchors.fill: parent
+                    showcase: root.showcase
+                    gridSections: root.gridSections
+                    restSections: root.restSections
+                    cellWidth: root.grid.cell?.width ?? 58
+                    cellHeight: root.grid.cell?.height ?? 46
+                    gap: root.grid.gap ?? 8
+                    showcaseColumns: root.showcaseColumns
+                    onOpened: category => root.scrollTo("grid:" + category)
+                }
+            }
         }
     }
 
