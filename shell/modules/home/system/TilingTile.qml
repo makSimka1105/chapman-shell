@@ -6,6 +6,10 @@ import qs.widgets
 SystemTile {
     id: root
 
+    icon: Tiling.glyph
+    iconColor: Tiling.preset !== "none" ? Theme.accent : Theme.textDim
+    pulseKey: Tiling.preset
+
     readonly property var current: Tiling.presets.find(entry => entry.id === Tiling.preset) ?? null
 
     component Schema: Item {
@@ -62,6 +66,7 @@ SystemTile {
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
+                visible: !root.compact
                 text: root.current ? root.current.label : "Tiling"
                 color: Tiling.preset !== "none" ? Theme.text : Theme.textDim
                 font.pixelSize: Tokens.fontBody

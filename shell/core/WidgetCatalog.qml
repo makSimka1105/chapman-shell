@@ -14,7 +14,7 @@ Singleton {
         kind("calendarClock", "Clock with date", "Time and weekday", "Clock", ["2x2"], []),
         kind("calendar", "Calendar", "Today date", "Clock", ["2x2"], []),
         kind("battery", "Device charge", "Laptop, earbuds and case battery", "Battery", ["1x1", "2x1", "4x1", "2x2"], ["icon", "both", "percent", "ring"], ["charging", "low"]),
-        kind("status", "Wi-Fi and charge", "Network and battery level in one slot", "Network", ["1x1", "2x1"], ["icon", "name"], ["charging", "low"]),
+        kind("status", "Wi-Fi and charge", "Network and battery level in one slot", "Network", [], ["icon", "name"], ["charging", "low"]),
         kind("wifi", "Wi-Fi", "Connection and network name", "Network", buttons, ["icon"], ["connected", "disconnected"]),
         kind("bluetooth", "Bluetooth", "Connected devices", "Network", buttons, ["icon"], ["connected", "disconnected"]),
         kind("media", "Media player", "Cover art and current track", "Media", buttons.concat(["4x2"]), ["icon"], ["playing", "paused"]),

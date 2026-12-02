@@ -8,6 +8,14 @@ window-rule {
 }
 
 window-rule {
+    match title="^chapman-contact-sheet$"
+    open-floating true
+    open-focused true
+    default-column-width { fixed 1180; }
+    default-window-height { fixed 720; }
+}
+
+window-rule {
     match title="^chapman-catalog$"
     open-floating true
     open-focused false

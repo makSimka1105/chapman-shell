@@ -6,6 +6,10 @@ import qs.widgets
 SystemTile {
     id: root
 
+    icon: "󰌌"
+    iconColor: Theme.accent
+    pulseKey: Compositor.layoutCode
+
     Column {
         anchors.fill: parent
         spacing: Tokens.spacingCompact
@@ -23,6 +27,7 @@ SystemTile {
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
+                visible: !root.compact
                 text: Compositor.layoutCode || "??"
                 font.pixelSize: Tokens.fontBody
                 font.weight: Font.DemiBold

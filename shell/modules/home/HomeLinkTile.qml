@@ -61,6 +61,7 @@ Item {
 
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
+            visible: false
             text: root.label
             color: root.active ? Theme.text : Theme.textDim
             font.pixelSize: Tokens.fontMicro

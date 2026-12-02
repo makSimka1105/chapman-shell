@@ -7,6 +7,10 @@ import qs.widgets
 SystemTile {
     id: root
 
+    icon: Notifications.history.length === 0 ? "󰂋" : "󰂊"
+    iconColor: Notifications.history.length === 0 ? Theme.textDim : Theme.accent
+    pulseKey: Notifications.history.length
+
     readonly property var recent: Notifications.history.slice(-3).reverse()
 
     Column {
@@ -26,6 +30,7 @@ SystemTile {
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
+                visible: !root.compact
                 text: String(Notifications.history.length)
                 font.pixelSize: Tokens.fontBody
                 font.weight: Font.DemiBold
@@ -33,7 +38,7 @@ SystemTile {
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: Notifications.dnd
+                visible: !root.compact && Notifications.dnd
                 text: "DND"
                 color: Theme.accent
                 font.pixelSize: Tokens.fontCaption

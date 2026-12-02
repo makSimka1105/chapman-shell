@@ -7,6 +7,10 @@ import qs.widgets
 SystemTile {
     id: root
 
+    icon: root.current.glyph
+    iconColor: PowerProfiles.profile === PowerProfile.Performance ? Theme.warning : Theme.accent
+    pulseKey: PowerProfiles.profile
+
     readonly property var profiles: [
         { profile: PowerProfile.PowerSaver, glyph: "󰌪", label: "Saver" },
         { profile: PowerProfile.Balanced, glyph: "󰾅", label: "Balance" },
@@ -32,6 +36,7 @@ SystemTile {
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
+                visible: !root.compact
                 text: root.current.label
                 font.pixelSize: Tokens.fontBody
                 font.weight: Font.DemiBold

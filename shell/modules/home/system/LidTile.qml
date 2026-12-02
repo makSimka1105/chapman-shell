@@ -6,6 +6,10 @@ import qs.widgets
 SystemTile {
     id: root
 
+    icon: "󰌾"
+    iconColor: LidOpen.active ? Theme.accent : Theme.textDim
+    pulseKey: LidOpen.active
+
     Column {
         anchors.fill: parent
         spacing: Tokens.spacingCompact
@@ -23,6 +27,7 @@ SystemTile {
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
+                visible: !root.compact
                 text: LidOpen.active ? "Clamshell" : "Laptop"
                 color: LidOpen.active ? Theme.text : Theme.textDim
                 font.pixelSize: Tokens.fontBody

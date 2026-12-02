@@ -8,23 +8,24 @@ import qs.modules.home.system
 Item {
     id: root
 
-    readonly property var map: ({
-            settings: settings,
-            "chapman/dnd": dndTile,
-            "chapman/awake": awakeTile,
-            "chapman/lid": lidTile,
-            "chapman/tiling": tilingTile,
-            "chapman/layout": layoutTile,
-            "chapman/power": powerTile,
-            "chapman/ipad": ipadTile,
-            "usage": limitsTile,
-            "notifications": notificationsTile, smallUsage: smallUsage, smallMedia: smallMedia,
-            batteryRow: batteryRow, batterySquare: batterySquare, batteryWide: batteryWide, batteryIcon: batteryIcon,
-            usage: usage,
-            battery: battery,
-            media: media,
-            calendar: calendar, clock: clock, calendarClock: calendarClock,
-            wifi: link, bluetooth: link, notifications: link
+    readonly property var sized: ({
+            clock: { "1x1": clockIcon, "1x2": clockIcon, "2x1": clock, "2x2": calendarClock },
+            calendarClock: { "2x2": calendarClock },
+            calendar: { "2x2": calendar },
+            battery: { "1x1": batteryIcon, "2x1": batteryWide, "4x1": batteryRow, "2x2": batterySquare },
+            media: { "1x1": mediaIcon, "2x1": mediaWide, "2x2": mediaSquare, "4x2": media },
+            usage: { "1x1": limitsTile, "2x1": limitsTile, "2x2": limitsTile, "3x3": usage },
+            wifi: { "1x1": linkCompact, "2x1": linkWide, "2x2": linkLarge },
+            bluetooth: { "1x1": linkCompact, "2x1": linkWide, "2x2": linkLarge },
+            notifications: { "1x1": notificationsTile, "2x1": notificationsTile, "2x2": notificationsTile },
+            settings: { "1x1": settings, "2x1": settingsWide, "2x2": settingsLinksTile },
+            "chapman/dnd": { "1x1": dndTile, "2x1": dndTile, "2x2": dndTile },
+            "chapman/awake": { "1x1": awakeTile, "2x1": awakeTile, "2x2": awakeTile },
+            "chapman/lid": { "1x1": lidTile, "2x1": lidTile, "2x2": lidTile },
+            "chapman/tiling": { "1x1": tilingTile, "2x1": tilingTile, "2x2": tilingTile },
+            "chapman/layout": { "1x1": layoutTile, "2x1": layoutTile, "2x2": layoutTile },
+            "chapman/power": { "1x1": powerTile, "2x1": powerTile, "2x2": powerTile },
+            "chapman/ipad": { "1x1": ipadTile, "2x1": ipadTile, "2x2": ipadTile }
         })
     readonly property Component delegate: tileDelegate
 
@@ -32,17 +33,16 @@ Item {
     signal pickerToggled(string name)
 
     function component(id, span, rowSpan) {
-        if (id === "settings" && span >= 2 && rowSpan >= 2)
-            return settingsLinksTile;
-        if (id === "usage" && span >= 3)
-            return limitsTile;
-        return WidgetCatalog.homeComponent(id, span, rowSpan, map);
+        const sizes = sized[id];
+        if (sizes === undefined)
+            return ModuleService.widget(id);
+        return sizes[span + "x" + rowSpan] ?? null;
     }
 
     function available(id) {
         if (id === "media")
             return Media.active;
-        return component(id) !== undefined && component(id) !== null;
+        return sized[id] !== undefined || ModuleService.widget(id) !== undefined;
     }
 
     Component {
@@ -168,6 +168,14 @@ Item {
         }
     }
 
+    Component { id: clockIcon; HomeClock { tileSize: "1x1" } }
+    Component { id: mediaIcon; MediaTile { tileSize: "1x1" } }
+    Component { id: mediaWide; MediaTile { tileSize: "2x1" } }
+    Component { id: mediaSquare; MediaTile { tileSize: "2x2" } }
+    Component { id: linkCompact; HomeLinkTile { tileSize: "1x1" } }
+    Component { id: linkWide; HomeLinkTile { tileSize: "2x1" } }
+    Component { id: linkLarge; HomeLinkTile { tileSize: "2x2" } }
+    Component { id: settingsWide; HomeTile { glyph: ""; caption: "Settings"; glyphColor: Theme.textDim; captionColor: Theme.textDim; tileSize: "2x1"; onClicked: Spawn.run(["qs", "-p", Quickshell.shellDir, "ipc", "call", "settings", "toggle"]) } }
     Component { id: dndTile; DndTile {} }
     Component { id: notificationsTile; NotificationsTile {} }
     Component { id: awakeTile; AwakeTile {} }

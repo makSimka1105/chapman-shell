@@ -6,6 +6,10 @@ import qs.widgets
 SystemTile {
     id: root
 
+    icon: "󰅶"
+    iconColor: KeepAwake.active ? Theme.accent : Theme.textDim
+    pulseKey: KeepAwake.active
+
     readonly property var durations: [30, 60, 120, 0]
     readonly property int chosen: Settings.get("awake.minutes") ?? 60
 
@@ -26,6 +30,7 @@ SystemTile {
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
+                visible: !root.compact
                 text: KeepAwake.active ? "Keeping awake" : "Sleeps"
                 color: KeepAwake.active ? Theme.text : Theme.textDim
                 font.pixelSize: Tokens.fontBody

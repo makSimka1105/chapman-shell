@@ -7,6 +7,10 @@ import qs.widgets
 SystemTile {
     id: root
 
+    icon: "󰍺"
+    iconColor: root.connected ? Theme.accent : Theme.textDim
+    pulseKey: root.connected
+
     readonly property string output: "HDMI-A-1"
     readonly property bool connected: Niri.workspaces.some(workspace => workspace.output === output)
     readonly property string tool: Quickshell.env("HOME") + "/.local/bin/ipad"
@@ -28,6 +32,7 @@ SystemTile {
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
+                visible: !root.compact
                 text: root.connected ? "Connected" : "iPad off"
                 color: root.connected ? Theme.text : Theme.textDim
                 font.pixelSize: Tokens.fontBody

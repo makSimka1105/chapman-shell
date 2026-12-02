@@ -6,6 +6,10 @@ import qs.widgets
 SystemTile {
     id: root
 
+    icon: "󰄧"
+    iconColor: Theme.accent
+    pulseKey: root.sources.length
+
     readonly property var sources: ["claude", "codex", "opencode-go"].map(id => ({ id: id, used: Usage.windowUsed(id, "five_hour") })).filter(entry => Usage.hasTokens(entry.id) || entry.used > 0)
 
     component Bar: Column {
@@ -57,6 +61,7 @@ SystemTile {
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
+                visible: !root.compact
                 text: root.sources.length > 0 ? root.sources[0].id : "Limits"
                 font.pixelSize: Tokens.fontBody
                 font.weight: Font.DemiBold

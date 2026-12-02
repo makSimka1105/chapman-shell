@@ -32,6 +32,8 @@ Item {
             forceActiveFocus();
         } else {
             parent.notch.pinned = pinnedBeforeEdit;
+            if (!parent.notch.pinned)
+                parent.notch.state = "rest";
             focus = false;
         }
     }

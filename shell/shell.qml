@@ -95,6 +95,10 @@ ShellRoot {
 
     DragOverlay {}
 
+    ContactSheet {
+        id: contactSheet
+    }
+
     CatalogWindow {
         id: catalogWindow
     }
@@ -111,6 +115,10 @@ ShellRoot {
 
         function add(zone: string, id: string, variant: string): void {
             catalogWindow.insert(zone, id, variant);
+        }
+
+        function sheet(): void {
+            contactSheet.show();
         }
 
         function title(name: string): void {
@@ -139,6 +147,11 @@ ShellRoot {
                 catalogWindow.visible = false;
                 settingsWindow.visible = false;
                 IslandConfig.homeEditing = false;
+                IslandConfig.restEditing = false;
+                notchWindows.instances.forEach(entry => {
+                    entry.island.pinned = false;
+                    entry.island.state = "rest";
+                });
                 return;
             }
             catalogWindow.show("home");

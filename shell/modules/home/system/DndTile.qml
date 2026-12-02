@@ -7,6 +7,10 @@ import qs.widgets
 SystemTile {
     id: root
 
+    icon: Notifications.dnd ? "󰂛" : "󰂚"
+    iconColor: Notifications.dnd ? Theme.accent : Theme.textDim
+    pulseKey: Notifications.dnd
+
     readonly property var latest: Notifications.history.length > 0 ? Notifications.history[Notifications.history.length - 1] : null
 
     Column {
@@ -26,6 +30,7 @@ SystemTile {
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
+                visible: !root.compact
                 text: Notifications.dnd ? "Quiet" : "DND off"
                 color: Notifications.dnd ? Theme.text : Theme.textDim
                 font.pixelSize: Tokens.fontBody
@@ -86,7 +91,7 @@ SystemTile {
         anchors.fill: parent
         z: -1
         cursorShape: Qt.PointingHandCursor
-        enabled: root.compact || !root.large
+        enabled: !root.large
         onClicked: Notifications.toggleDnd()
     }
 }

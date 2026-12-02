@@ -7,6 +7,10 @@ import qs.widgets
 SystemTile {
     id: root
 
+    icon: "󰒓"
+    iconColor: Theme.textDim
+    pulseKey: undefined
+
     readonly property var links: [
         { section: "appearance", glyph: "󰏘", label: "Look" },
         { section: "island", glyph: "󰍜", label: "Island" },
@@ -31,6 +35,7 @@ SystemTile {
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
+                visible: !root.compact
                 text: "Settings"
                 font.pixelSize: Tokens.fontBody
                 font.weight: Font.DemiBold
