@@ -38,14 +38,15 @@ Singleton {
 
     readonly property var visibleItems: homeItems.filter(item => item.enabled !== false)
     readonly property var packing: GridUtils.packCells(visibleItems, visibleItems.map((item, i) => i), data.home.columns ?? 10, null)
-    readonly property int contentRows: Math.max(1, packing.rows)
+    readonly property var compactPacking: GridUtils.compactCells(visibleItems, data.home.columns ?? 10, packing)
+    readonly property int contentRows: Math.max(1, compactPacking.rows)
     readonly property int contentColumns: Math.max(1, visibleItems.reduce((width, item) => Math.max(width, (item.col ?? 0) + (item.span ?? 1)), 1))
 
     function repack(keepRows) {
         const items = visibleItems;
         const hidden = homeItems.filter(item => item.enabled === false);
         const columns = data.home.columns ?? 10;
-        const packed = GridUtils.packCells(items, items.map((item, i) => i), columns, null);
+        const packed = keepRows < packing.rows ? compactPacking : packing;
         const placed = items.map((item, index) => Object.assign({}, item, { col: packed.cells[index].col, row: packed.cells[index].row, span: Math.min(columns, item.span ?? 1) }));
         const rows = Math.max(Math.max(1, packed.rows), keepRows ?? 0);
         setHomeItems(placed.concat(hidden));
@@ -78,13 +79,15 @@ Singleton {
         let changed = false;
         const reserved = items.map(item => {
             const w = Math.min(columns, item.span ?? 1), h = item.rowSpan ?? 1;
-            if (!GridUtils.positioned(item) || item.col < 0 || item.row < 0 || item.col + w > columns || item.row + h > rows || GridUtils.overlaps(taken, item.col, item.row, w, h))
+            if (item.enabled === false || !GridUtils.positioned(item) || item.col < 0 || item.row < 0 || item.col + w > columns || item.row + h > rows || GridUtils.overlaps(taken, item.col, item.row, w, h))
                 return null;
             const cell = { x: item.col, y: item.row, w: w, h: h };
             taken.push(cell);
             return cell;
         });
         const placed = items.map((item, index) => {
+            if (item.enabled === false)
+                return item;
             const w = Math.min(columns, item.span ?? 1), h = item.rowSpan ?? 1;
             const cell = reserved[index] ?? GridUtils.firstFit(taken, columns, w, h);
             if (!reserved[index])

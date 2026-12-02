@@ -27,6 +27,60 @@ function packCells(cards, order, columns, isAvailable) {
     return { cells: cells, rows: rows };
 }
 
+function compactCells(cards, columns, current) {
+    const order = cards.map((_, i) => i).sort((a, b) => (cards[b].rowSpan ?? 1) - (cards[a].rowSpan ?? 1) || (cards[b].span ?? 1) - (cards[a].span ?? 1));
+    const sizes = cards.map(card => ({ span: Math.min(columns, card.span ?? 1), rowSpan: card.rowSpan ?? 1 }));
+    const greedy = packCells(sizes, order, columns, null);
+    const best = greedy.rows < current.rows ? greedy : current;
+    const area = sizes.reduce((sum, size) => sum + size.span * size.rowSpan, 0);
+    const minimum = Math.max(1, Math.ceil(area / columns), ...sizes.map(size => size.rowSpan));
+    for (let rows = minimum; rows < best.rows; rows++) {
+        const cells = fitRows(sizes, order, columns, rows, columns * rows - area);
+        if (cells)
+            return { cells, rows };
+    }
+    return best;
+}
+
+function fitRows(sizes, order, columns, rows, gaps) {
+    const occupied = Array(rows).fill(0);
+    const cells = Array(sizes.length).fill(null);
+    function place(start, remaining, holes) {
+        if (!remaining)
+            return true;
+        let pos = start;
+        while (pos < columns * rows && (occupied[Math.floor(pos / columns)] & (1 << (pos % columns))))
+            pos++;
+        if (pos === columns * rows)
+            return false;
+        const col = pos % columns, row = Math.floor(pos / columns);
+        let previous = -1;
+        for (const i of order) {
+            if (cells[i])
+                continue;
+            const { span, rowSpan } = sizes[i];
+            const shape = span + rowSpan * (columns + 1);
+            if (previous === shape || col + span > columns || row + rowSpan > rows)
+                continue;
+            previous = shape;
+            const mask = ((1 << span) - 1) << col;
+            let bottom = row;
+            while (bottom < row + rowSpan && !(occupied[bottom] & mask))
+                bottom++;
+            if (bottom < row + rowSpan)
+                continue;
+            cells[i] = { col, row, cols: span, rows: rowSpan };
+            for (let y = row; y < bottom; y++) occupied[y] |= mask;
+            if (place(pos + 1, remaining - 1, holes))
+                return true;
+            for (let y = row; y < bottom; y++) occupied[y] &= ~mask;
+            cells[i] = null;
+        }
+        return holes > 0 && place(pos + 1, remaining, holes - 1);
+    }
+    return place(0, order.length, gaps) ? cells : null;
+}
+
 function positioned(card) {
     return Number.isFinite(card.col) && Number.isFinite(card.row);
 }
