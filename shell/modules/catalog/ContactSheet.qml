@@ -8,7 +8,9 @@ import qs.widgets
 FloatingWindow {
     id: root
 
-    readonly property var kinds: WidgetCatalog.kinds.filter(entry => entry.sizes.length > 0)
+    property string filter: ""
+
+    readonly property var kinds: WidgetCatalog.kinds.filter(entry => entry.sizes.length > 0 && (root.filter === "" || entry.category === root.filter))
     readonly property real cellWidth: IslandConfig.data.home.cell.width
     readonly property real cellHeight: IslandConfig.data.home.cell.height
     readonly property real gap: IslandConfig.data.home.gap
@@ -19,14 +21,18 @@ FloatingWindow {
     color: Theme.body
     visible: false
 
-    function show() {
+    function show(target, offset) {
+        filter = target ?? "";
         visible = false;
         visible = true;
+        Qt.callLater(() => view.contentY = Math.max(0, offset ?? 0));
     }
 
     Flickable {
+        id: view
+
         anchors.fill: parent
-        anchors.margins: 12
+        anchors.margins: Tokens.marginWide
         contentWidth: width
         contentHeight: sheet.height
         clip: true
@@ -37,7 +43,7 @@ FloatingWindow {
             id: sheet
 
             width: parent.width
-            spacing: 16
+            spacing: Tokens.marginLarge
 
             Repeater {
                 model: root.kinds

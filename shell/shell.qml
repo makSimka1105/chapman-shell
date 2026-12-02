@@ -117,8 +117,8 @@ ShellRoot {
             catalogWindow.insert(zone, id, variant);
         }
 
-        function sheet(): void {
-            contactSheet.show();
+        function sheet(filter: string, offset: int): void {
+            contactSheet.show(filter, offset);
         }
 
         function title(name: string): void {
