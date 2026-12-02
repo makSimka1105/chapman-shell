@@ -16,8 +16,8 @@ Item {
 
     signal pageRequested(string page)
 
-    implicitWidth: grid.implicitWidth + side * 2
-    implicitHeight: grid.implicitHeight + Tokens.homeInsetVertical * 2
+    implicitWidth: grid.implicitWidth + side * 2 + (editing ? 56 : 0)
+    implicitHeight: grid.implicitHeight + Tokens.homeInsetVertical * 2 + (editing ? 92 : 0)
 
     onVisibleChanged: if (!visible) picker = ""
     onEditingChanged: {
@@ -85,6 +85,59 @@ Item {
         onRemoveRequested: index => IslandConfig.setHomeItems(IslandConfig.homeItems.filter((item, i) => i !== index))
 
         Component.onCompleted: { IslandConfig.editGrid = grid; Qt.callLater(() => DragManager.register(root.output,grid,root.parent.restZones)); }
+    }
+
+    component Stepper: Column {
+        id: step
+
+        property string label
+        property int value
+        property int minimum: 1
+        property int maximum: 16
+        property var apply
+
+        spacing: Tokens.spacingSnug
+
+        Glyph {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: String(step.value)
+            color: Theme.accent
+            font.pixelSize: Tokens.fontCaption
+        }
+
+        IconButton {
+            enabled: step.value < step.maximum
+            label: "+"
+            onClicked: step.apply(Math.min(step.maximum, step.value + 1))
+        }
+
+        IconButton {
+            enabled: step.value > step.minimum
+            label: "−"
+            onClicked: step.apply(Math.max(step.minimum, step.value - 1))
+        }
+    }
+
+    Stepper {
+        visible: root.editing
+        anchors.left: grid.right
+        anchors.leftMargin: Tokens.spacingMedium
+        anchors.verticalCenter: parent.verticalCenter
+        label: "cols"
+        value: grid.columns
+        maximum: 16
+        apply: count => IslandConfig.set("home.columns", count)
+    }
+
+    Stepper {
+        visible: root.editing
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: grid.bottom
+        anchors.topMargin: Tokens.spacingMedium
+        label: "rows"
+        value: grid.rows
+        maximum: 16
+        apply: count => IslandConfig.set("home.rows", count)
     }
 
     HoverPicker {

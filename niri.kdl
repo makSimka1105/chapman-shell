@@ -10,6 +10,6 @@ window-rule {
     match title="^chapman-catalog$"
     open-floating true
     open-focused true
-    default-column-width { fixed 780; }
+    default-column-width { fixed 900; }
     default-window-height { fixed 560; }
 }

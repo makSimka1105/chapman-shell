@@ -2,7 +2,6 @@ import QtQuick
 import Quickshell
 import qs.services
 import qs.core
-import "../../../widgets/grid/GridLayout.js" as GridUtils
 
 Section {
     id: root
@@ -23,9 +22,7 @@ Section {
                     read: () => IslandConfig.homeEditing,
                     write: value => IslandConfig.homeEditing = value
                 },
-                { type: "actions", title: "Widget catalog", actions: [{ label: "Open", run: () => Spawn.run(["qs", "-p", Quickshell.shellDir, "ipc", "call", "catalog", "open", "home"]) }] },
-                root.dimension("Columns", "columns", GridUtils.maxColumns),
-                root.dimension("Rows", "rows", GridUtils.maxRows)
+                { type: "actions", title: "Widget catalog", actions: [{ label: "Open", run: () => Spawn.run(["qs", "-p", Quickshell.shellDir, "ipc", "call", "catalog", "open", "home"]) }] }
             ]
         },
         {
@@ -114,10 +111,6 @@ Section {
                 actions: [{ glyph: "󰆴", label: "Remove", run: () => root.removeTile(index) }]
             }))
 
-    function dimension(title, key, max) {
-        return { type: "slider", title: title, min: 1, max: max, step: 1, format: String,
-            read: () => IslandConfig.get("home." + key), write: value => IslandConfig.set("home." + key, value) };
-    }
 
     function justifyRow(zone, label) {
         return {

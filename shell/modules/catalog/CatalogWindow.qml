@@ -86,7 +86,7 @@ FloatingWindow {
     }
 
     title: Quickshell.env("CHAPMAN_CATALOG_TITLE") || "chapman-catalog"
-    implicitWidth: 780
+    implicitWidth: 900
     implicitHeight: 560
     color: Theme.body
     visible: false
@@ -171,20 +171,31 @@ FloatingWindow {
         Flickable {
             anchors.fill: parent
             contentWidth: width
-            contentHeight: gallery.height
+            contentHeight: Math.max(showcase.height, gallery.height)
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             Controls.ScrollBar.vertical: Controls.ScrollBar {}
 
             CatalogShowcase {
-                id: gallery
+                id: showcase
+                visible: root.group === ""
                 x: (parent.width - width) / 2
-                tiles: root.group === "" ? root.showcase : root.tiles
+                y: 8
+                tiles: root.showcase
                 cellWidth: root.grid.cell.width
                 cellHeight: root.grid.cell.height
                 gap: root.grid.gap
                 columns: root.showcaseColumns
                 onOpened: category => root.openGroup(category)
+            }
+
+            CatalogGallery {
+                id: gallery
+                visible: root.group !== ""
+                x: 12
+                y: 8
+                width: parent.width - 24
+                tiles: root.tiles
             }
         }
     }

@@ -23,7 +23,7 @@ Item {
     implicitHeight: packed.rows * cellHeight + Math.max(packed.rows - 1, 0) * gap
 
     Repeater {
-        model: root.tiles
+        model: root.list
 
         CatalogPreview {
             required property var modelData
