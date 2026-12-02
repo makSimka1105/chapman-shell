@@ -2,6 +2,7 @@ import QtQuick
 import qs.core
 import qs.services
 import qs.widgets
+import qs.modules.home
 
 Item {
     id: root
@@ -166,6 +167,8 @@ Item {
     }
 
     property bool holdAfterDrop: false
+    readonly property alias chromeRight: chrome.rightChrome
+    readonly property alias chromeBottom: chrome.bottomChrome
     property bool pinnedBeforeDrop: false
 
     Connections {
@@ -219,6 +222,11 @@ Item {
         detach: Math.min(1, Math.max(0, root.detach))
         squash: root.squash
         targetSwell: root.swell
+    }
+
+    HomeChrome {
+        id: chrome
+        anchors.fill: parent
     }
 
     NotchContent {

@@ -134,6 +134,12 @@ ShellRoot {
         target: "editor"
 
         function open(): void {
+            const shown = catalogWindow.visible && settingsWindow.visible;
+            if (shown) {
+                catalogWindow.visible = false;
+                settingsWindow.visible = false;
+                return;
+            }
             catalogWindow.show("home");
             settingsWindow.open("island");
         }
@@ -197,6 +203,8 @@ ShellRoot {
             mask: Region {
                 item: notch
                 Region { item: dropButton }
+                Region { item: notch.chromeRight }
+                Region { item: notch.chromeBottom }
             }
 
             readonly property bool testMode: Quickshell.env("CHAPMAN_TEST") === "1"
