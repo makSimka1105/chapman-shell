@@ -46,7 +46,7 @@ FloatingWindow {
     readonly property var current: null
 
     readonly property real contentWidth: width - 2 * 14 - 156 - 16
-    readonly property int showcaseColumns: Math.max(2, Math.min(6, Math.floor(contentWidth / (grid.cell.width + grid.gap))))
+    readonly property int showcaseColumns: Math.max(2, Math.min(6, Math.floor(contentWidth / ((grid.cell?.width ?? 58) + (grid.gap ?? 8)))))
 
     function show(target) {
         zone = target || zone;
@@ -173,9 +173,9 @@ FloatingWindow {
             showcase: root.showcase
             gridSections: root.gridSections
             restSections: root.restSections
-            cellWidth: root.grid.cell.width
-            cellHeight: root.grid.cell.height
-            gap: root.grid.gap
+            cellWidth: root.grid.cell?.width ?? 58
+            cellHeight: root.grid.cell?.height ?? 46
+            gap: root.grid.gap ?? 8
             showcaseColumns: root.showcaseColumns
             onOpened: category => root.scrollTo("grid:" + category)
         }

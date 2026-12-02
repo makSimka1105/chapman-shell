@@ -45,6 +45,8 @@ Item {
                 anchors.fill: parent
                 sourceComponent: root.component(content.tileData.id, content.tileData.span ?? 1, content.tileData.rowSpan ?? 1)
                 onLoaded: {
+                    item.width = Qt.binding(() => loader.width);
+                    item.height = Qt.binding(() => loader.height);
                     if ("kind" in item)
                         item.kind = Qt.binding(() => content.tileData.id);
                     if ("tileSize" in item)

@@ -27,8 +27,8 @@ Item {
             editMode: true
             sourceItems: IslandConfig.homeItems
             columns: IslandConfig.data.home.columns ?? 10
-            cellWidth: IslandConfig.data.home.cell.width ?? 58
-            cellHeight: IslandConfig.data.home.cell.height ?? 46
+            cellWidth: IslandConfig.data.home.cell?.width ?? 58
+            cellHeight: IslandConfig.data.home.cell?.height ?? 46
             gap: IslandConfig.data.home.gap ?? 8
             isAvailable: item => item.enabled !== false && (item.id !== "media" || Media.active) && WidgetCatalog.supports(item.id, true)
             delegate: previewTile

@@ -74,8 +74,8 @@ Item {
         editMode: IslandConfig.homeEditing
         sourceItems: IslandConfig.homeItems
         columns: IslandConfig.data.home.columns ?? 10
-        cellWidth: IslandConfig.data.home.cell.width ?? 58
-        cellHeight: IslandConfig.data.home.cell.height ?? 46
+        cellWidth: IslandConfig.data.home.cell?.width ?? 58
+        cellHeight: IslandConfig.data.home.cell?.height ?? 46
         gap: IslandConfig.data.home.gap ?? 8
         isAvailable: item => item.enabled !== false && homeWidgets.available(item.id)
         delegate: homeWidgets.delegate

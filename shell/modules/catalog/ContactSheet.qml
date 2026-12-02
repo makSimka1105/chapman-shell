@@ -11,8 +11,8 @@ FloatingWindow {
     property string filter: ""
 
     readonly property var kinds: WidgetCatalog.kinds.filter(entry => entry.sizes.length > 0 && (root.filter === "" || entry.category === root.filter))
-    readonly property real cellWidth: IslandConfig.data.home.cell.width
-    readonly property real cellHeight: IslandConfig.data.home.cell.height
+    readonly property real cellWidth: IslandConfig.data.home.cell?.width ?? 58
+    readonly property real cellHeight: IslandConfig.data.home.cell?.height ?? 46
     readonly property real gap: IslandConfig.data.home.gap
 
     title: "chapman-contact-sheet"

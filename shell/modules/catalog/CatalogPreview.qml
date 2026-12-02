@@ -12,8 +12,8 @@ Item {
     property bool interactive: true
 
     readonly property bool rest: item ? item.rest : false
-    readonly property real cellWidth: IslandConfig.data.home.cell.width
-    readonly property real cellHeight: IslandConfig.data.home.cell.height
+    readonly property real cellWidth: IslandConfig.data.home.cell?.width ?? 58
+    readonly property real cellHeight: IslandConfig.data.home.cell?.height ?? 46
     readonly property real gap: IslandConfig.data.home.gap
 
     signal clicked
