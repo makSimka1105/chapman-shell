@@ -77,11 +77,11 @@ Item {
                 radius: width / 2
                 color: Qt.rgba(0.05, 0.05, 0.06, 0.9)
 
-                Glyph {
+                TileMotionContent {
                     anchors.centerIn: parent
-                    text: "󱐋"
-                    color: Theme.charge
-                    font.pixelSize: Math.max(9, parent.width * 0.62)
+                    glyph: "󱐋"
+                    glyphColor: Theme.charge
+                    glyphSize: Math.max(9, parent.width * 0.62)
                 }
             }
         }

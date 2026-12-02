@@ -63,11 +63,12 @@ Item {
         visible: root.compact
         spacing: Tokens.spacingHairline
 
-        Glyph {
+        TileMotionContent {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: root.glyph
-            color: root.tint
-            font.pixelSize: Tokens.fontIcon
+            glyph: root.glyph
+            glyphColor: root.tint
+            glyphSize: Tokens.fontIcon
+            captionSize: Tokens.fontMicro
         }
 
         Label {

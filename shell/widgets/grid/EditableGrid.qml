@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.core
 import qs.services
+import qs.widgets
 import "GridLayout.js" as GridUtils
 
 Item {
@@ -48,6 +49,22 @@ Item {
     readonly property var slotLayout: GridUtils.fixedSlots(layoutItems, columns, cellWidth, cellHeight, gap, isAvailable, rows)
 
     signal removeRequested(int index)
+
+    property var ghost: null
+
+    function fadeOut(index) {
+        const slot = slotLayout.slots[index];
+        if (!slot)
+            return;
+        ghost = { x: slot.x, y: slot.y, w: slot.w, h: slot.h };
+        ghostTimer.restart();
+    }
+
+    Timer {
+        id: ghostTimer
+        interval: TileMotion.disappear
+        onTriggered: root.ghost = null
+    }
 
     implicitWidth: columns * cellWidth + Math.max(columns - 1, 0) * gap
     implicitHeight: slotLayout.totalHeight
@@ -246,6 +263,34 @@ Item {
         width: (DragManager.payload?.span ?? 1)*(root.cellWidth+root.gap)-root.gap
         height: (DragManager.payload?.rowSpan ?? 1)*(root.cellHeight+root.gap)-root.gap
         radius: Tokens.radiusRow; color: Qt.alpha(Theme.accent,0.22); border.color: Theme.accent
+    }
+
+    Rectangle {
+        id: ghostTile
+
+        readonly property var ghostRect: root.ghost
+
+        visible: ghostRect !== null
+        x: ghostRect ? ghostRect.x : 0
+        y: ghostRect ? ghostRect.y : 0
+        width: ghostRect ? ghostRect.w : 0
+        height: ghostRect ? ghostRect.h : 0
+        radius: Tokens.radiusRow
+        color: Theme.card
+        scale: visible ? 1 : 0.85
+        opacity: visible ? 1 : 0
+
+        onVisibleChanged: if (visible) {
+            scale = 1;
+            opacity = 1;
+            fade.restart();
+        }
+
+        ParallelAnimation {
+            id: fade
+            NumberAnimation { target: ghostTile; property: "opacity"; to: 0; duration: TileMotion.disappear; easing.type: Easing.OutQuad }
+            NumberAnimation { target: ghostTile; property: "scale"; to: 0.85; duration: TileMotion.disappear; easing.type: Easing.OutQuad }
+        }
     }
 
     Repeater {

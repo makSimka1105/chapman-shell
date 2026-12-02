@@ -80,7 +80,7 @@ Item {
         isAvailable: item => item.enabled !== false && homeWidgets.available(item.id)
         delegate: homeWidgets.delegate
         commitHandler: items => IslandConfig.setHomeItems(items)
-        onRemoveRequested: index => IslandConfig.setHomeItems(IslandConfig.homeItems.filter((item, i) => i !== index))
+        onRemoveRequested: index => { grid.fadeOut(index); IslandConfig.setHomeItems(IslandConfig.homeItems.filter((item, i) => i !== index)); }
 
         Component.onCompleted: { IslandConfig.editGrid = grid; Qt.callLater(() => DragManager.register(root.output,grid,root.parent.restZones)); }
     }

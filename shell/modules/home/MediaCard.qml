@@ -114,13 +114,11 @@ Rectangle {
             radius: Tokens.radiusMedia
             color: Theme.fill
 
-            Label {
+            TileMotionContent {
                 anchors.centerIn: parent
-                anchors.horizontalCenterOffset: Media.playing ? 0 : 1
-                text: Media.playing ? "󰏤" : "󰐊"
-                color: Theme.onFill
-                font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: Tokens.fontSubtitle
+                glyph: Media.playing ? "󰏤" : "󰐊"
+                glyphColor: Theme.onFill
+                glyphSize: Tokens.fontSubtitle
             }
 
             MouseArea {

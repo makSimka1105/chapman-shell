@@ -33,7 +33,7 @@ Item {
             isAvailable: item => item.enabled !== false && (item.id !== "media" || Media.active) && WidgetCatalog.supports(item.id, true)
             delegate: previewTile
             commitHandler: items => IslandConfig.setHomeItems(items)
-            onRemoveRequested: index => IslandConfig.setHomeItems(IslandConfig.homeItems.filter((item, i) => i !== index))
+            onRemoveRequested: index => { preview.fadeOut(index); IslandConfig.setHomeItems(IslandConfig.homeItems.filter((item, i) => i !== index)); }
         }
     }
 

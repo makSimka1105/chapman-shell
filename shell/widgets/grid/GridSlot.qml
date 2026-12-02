@@ -20,7 +20,15 @@ Item {
     property var dragOrigin: null
     property var resizeOrigin: null
 
-    Component.onCompleted: appear.start()
+    Component.onCompleted: {
+        appearDelay.interval = Math.max(0, index * TileMotion.stagger);
+        appearDelay.start();
+    }
+
+    Timer {
+        id: appearDelay
+        onTriggered: appear.start()
+    }
 
     opacity: 0
     scale: TileMotion.appearFrom
