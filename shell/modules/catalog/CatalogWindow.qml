@@ -13,9 +13,7 @@ FloatingWindow {
 
     property string zone: "home"
     property string group: ""
-    property int index: 0
     property string message
-    readonly property alias carousel: carousel
 
     readonly property bool home: zone === "home"
     readonly property var grid: IslandConfig.data.home
@@ -41,8 +39,6 @@ FloatingWindow {
     readonly property real contentWidth: width - 2 * 14 - 156 - 16
     readonly property int showcaseColumns: Math.max(2, Math.min(6, Math.floor(contentWidth / (grid.cell.width + grid.gap))))
 
-    onGroupChanged: index = 0
-
     function show(target) {
         zone = target || zone;
         message = "";
@@ -59,7 +55,6 @@ FloatingWindow {
 
     function openGroup(name) {
         group = name;
-        index = 0;
     }
 
     function insert(target, id, variant) {
@@ -175,32 +170,22 @@ FloatingWindow {
 
         Flickable {
             anchors.fill: parent
-            visible: root.group === ""
             contentWidth: width
-            contentHeight: showcase.height
+            contentHeight: gallery.height
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             Controls.ScrollBar.vertical: Controls.ScrollBar {}
 
             CatalogShowcase {
-                id: showcase
+                id: gallery
                 x: (parent.width - width) / 2
-                tiles: root.showcase
+                tiles: root.group === "" ? root.showcase : root.tiles
                 cellWidth: root.grid.cell.width
                 cellHeight: root.grid.cell.height
                 gap: root.grid.gap
                 columns: root.showcaseColumns
                 onOpened: category => root.openGroup(category)
             }
-        }
-
-        CatalogCarousel {
-            id: carousel
-            anchors.fill: parent
-            visible: root.group !== ""
-            tiles: root.tiles
-            index: root.index
-            onMoved: value => root.index = value
         }
     }
 
