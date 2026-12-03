@@ -1,0 +1,11 @@
+{
+  "home": {
+    "columns": 6,
+    "rows": 5,
+    "items": [
+      { "id": "clock", "span": 3, "rowSpan": 2, "col": 0, "row": 0, "enabled": true },
+      { "id": "wifi", "span": 2, "rowSpan": 1, "col": 3, "row": 0, "enabled": true },
+      { "id": "media", "span": 2, "rowSpan": 2, "col": 0, "row": 3 }
+    ]
+  }
+}

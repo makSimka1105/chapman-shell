@@ -26,14 +26,9 @@ Item {
             }
             editMode: true
             sourceItems: IslandConfig.homeItems
-            columns: IslandConfig.data.home.columns ?? 10
-            cellWidth: IslandConfig.data.home.cell?.width ?? 58
-            cellHeight: IslandConfig.data.home.cell?.height ?? 46
-            gap: IslandConfig.data.home.gap ?? 8
-            isAvailable: item => item.enabled !== false && (item.id !== "media" || Media.active) && WidgetCatalog.supports(item.id, true)
             delegate: previewTile
-            commitHandler: items => IslandConfig.setHomeItems(items)
-            onRemoveRequested: index => { preview.fadeOut(index); IslandConfig.setHomeItems(IslandConfig.homeItems.filter((item, i) => i !== index)); }
+            commitHandler: items => IslandConfig.saveLayout(IslandConfig.layout.withItems(items))
+            onRemoveRequested: index => { preview.fadeOut(index); IslandConfig.saveLayout(IslandConfig.layout.withItems(IslandConfig.homeItems.filter((item, i) => i !== index))); }
         }
     }
 

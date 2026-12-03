@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-root=${XDG_RUNTIME_DIR:?}/chapman-sandbox
+root=${XDG_RUNTIME_DIR:?}/chapman-sandbox${CHAPMAN_SANDBOX_ID:+-$CHAPMAN_SANDBOX_ID}
 repo=$(cd "$(dirname "$0")/.." && pwd)
-unit=chapman-sandbox.service
+unit=chapman-sandbox${CHAPMAN_SANDBOX_ID:+-$CHAPMAN_SANDBOX_ID}.service
 state=$root/home/.local/state/chapman-shell
 usage() {
     echo 'chapman-sandbox start [--defaults] [--tree] | stop | shot PATH | click X Y [move|press|release] | key [MOD+]KEY | focus TITLE | state | ipc TARGET METHOD [ARG...]' >&2

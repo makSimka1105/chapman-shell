@@ -160,6 +160,6 @@ Section {
     }
 
     function removeTile(index) {
-        IslandConfig.setHomeItems(IslandConfig.homeItems.filter((tile, i) => i !== index));
+        IslandConfig.saveLayout(IslandConfig.layout.withItems(IslandConfig.homeItems.filter((tile, i) => i !== index)));
     }
 }

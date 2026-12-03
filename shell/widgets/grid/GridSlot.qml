@@ -160,9 +160,9 @@ Item {
         z: 1
         visible: root.grid.editMode
         enabled: visible && (root.dragOrigin !== null || !root.grid.interacting)
-        acceptedButtons: Qt.LeftButton
+        acceptedButtons: Qt.NoButton
+        hoverEnabled: true
         cursorShape: root.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-        onClicked: {}
         onWheel: wheel => wheel.accepted = true
     }
 

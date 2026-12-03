@@ -7,7 +7,7 @@ import "Fuzzy.js" as Fuzzy
 Singleton {
     id: root
 
-    readonly property string stateDir: Quickshell.env("HOME") + "/.local/state/chapman-shell"
+    readonly property string stateDir: Quickshell.env("CHAPMAN_STATE") || Quickshell.env("HOME") + "/.local/state/chapman-shell"
     readonly property var entries: DesktopEntries.applications.values.filter(e => !e.noDisplay)
     readonly property string terminal: "ghostty"
     readonly property int limit: 30

@@ -7,7 +7,7 @@ import qs.core
 Singleton {
     id: root
 
-    readonly property string stateDir: Quickshell.env("HOME") + "/.local/state/chapman-shell"
+    readonly property string stateDir: Quickshell.env("CHAPMAN_STATE") || Quickshell.env("HOME") + "/.local/state/chapman-shell"
     property bool active: flag.text().trim() === "1"
 
     function toggle() {

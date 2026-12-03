@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import qs.services
 import "../widgets/grid/GridLayout.js" as GridUtils
 
 Singleton {
@@ -36,25 +37,36 @@ Singleton {
         reset("home.tiles");
     }
 
-    readonly property var visibleItems: homeItems.filter(item => item.enabled !== false)
-    readonly property var packing: GridUtils.packCells(visibleItems, visibleItems.map((item, i) => i), data.home.columns ?? 10, null)
-    readonly property var compactPacking: GridUtils.compactCells(visibleItems, data.home.columns ?? 10, packing)
-    readonly property int contentRows: Math.max(1, compactPacking.rows)
-    readonly property int contentColumns: Math.max(1, visibleItems.reduce((width, item) => Math.max(width, (item.col ?? 0) + (item.span ?? 1)), 1))
+    property string layoutBlockReason: ""
 
-    function repack(keepRows) {
-        const items = visibleItems;
-        const hidden = homeItems.filter(item => item.enabled === false);
-        const columns = data.home.columns ?? 10;
-        const packed = keepRows < packing.rows ? compactPacking : packing;
-        const placed = items.map((item, index) => Object.assign({}, item, { col: packed.cells[index].col, row: packed.cells[index].row, span: Math.min(columns, item.span ?? 1) }));
-        const rows = Math.max(Math.max(1, packed.rows), keepRows ?? 0);
-        setHomeItems(placed.concat(hidden));
-        if (data.home.rows !== rows)
-            set("home.rows", rows);
+    readonly property var layout: LayoutModel {
+        items: root.homeItems
+        columns: root.data.home.columns ?? 10
+        rows: root.data.home.rows ?? 4
+        cellWidth: root.data.home.cell?.width ?? 58
+        cellHeight: root.data.home.cell?.height ?? 46
+        gap: root.data.home.gap ?? 8
+        isAvailable: root.available
     }
 
-    function placeItems() {
+    function available(item) {
+        if (item.id === "media")
+            return Media.active;
+        if (item.id.indexOf("chapman/") === 0)
+            return ModuleService.widget(item.id) !== null && ModuleService.widget(item.id) !== undefined;
+        return WidgetCatalog.supports(item.id, true);
+    }
+
+    function saveLayout(model) {
+        if (JSON.stringify(model.items) !== JSON.stringify(homeItems))
+            setHomeItems(model.items);
+        if (data.home.rows !== model.rows)
+            set("home.rows", model.rows);
+        if (data.home.columns !== model.columns)
+            set("home.columns", model.columns);
+    }
+
+    function normalize() {
         let items = homeItems;
         if (items.some(item => item.id === "links")) {
             const columns = data.home.columns ?? 10;
@@ -69,31 +81,24 @@ Singleton {
                     ["wifi", "bluetooth", "notifications"].forEach((id, offset) => expanded.push(Object.assign({}, placed, { id: id, row: cell.row + offset, rowSpan: 1 })));
             });
             items = expanded;
-            if (packed.rows > data.home.rows)
-                set("home.rows", packed.rows);
             setHomeItems(items);
         }
-        const columns = data.home.columns;
+        const columns = data.home.columns ?? 10;
         const taken = [];
-        let rows = data.home.rows;
+        let rows = data.home.rows ?? 4;
         let changed = false;
-        const reserved = items.map(item => {
-            const w = Math.min(columns, item.span ?? 1), h = item.rowSpan ?? 1;
-            if (item.enabled === false || !GridUtils.positioned(item) || item.col < 0 || item.row < 0 || item.col + w > columns || item.row + h > rows || GridUtils.overlaps(taken, item.col, item.row, w, h))
-                return null;
-            const cell = { x: item.col, y: item.row, w: w, h: h };
-            taken.push(cell);
-            return cell;
-        });
-        const placed = items.map((item, index) => {
-            if (item.enabled === false)
+        const placed = items.map(item => {
+            if (!item || item.enabled === false)
                 return item;
             const w = Math.min(columns, item.span ?? 1), h = item.rowSpan ?? 1;
-            const cell = reserved[index] ?? GridUtils.firstFit(taken, columns, w, h);
-            if (!reserved[index])
-                taken.push(cell);
+            if (GridUtils.positioned(item)) {
+                taken.push({ x: item.col, y: item.row, w: w, h: h });
+                return item;
+            }
+            const cell = GridUtils.freeCell(taken, columns, 0, w, h, rows) ?? GridUtils.firstFit(taken, columns, w, h);
+            taken.push(cell);
             rows = Math.max(rows, cell.y + h);
-            changed = changed || item.col !== cell.x || item.row !== cell.y || w !== (item.span ?? 1);
+            changed = true;
             return Object.assign({}, item, { col: cell.x, row: cell.y, span: w });
         });
         if (changed)
@@ -102,9 +107,8 @@ Singleton {
             set("home.rows", rows);
     }
 
-    Component.onCompleted: Qt.callLater(placeItems)
-    onUserExistsChanged: Qt.callLater(placeItems)
-    onChanged: Qt.callLater(placeItems)
+    Component.onCompleted: Qt.callLater(normalize)
+    onUserExistsChanged: Qt.callLater(normalize)
 
     signal changed
 

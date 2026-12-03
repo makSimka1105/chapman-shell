@@ -64,7 +64,7 @@ Singleton {
     }
 
     FileView {
-        path: Quickshell.env("HOME") + "/.local/state/chapman-shell/dnd"
+        path: (Quickshell.env("CHAPMAN_STATE") || Quickshell.env("HOME") + "/.local/state/chapman-shell") + "/dnd"
         blockLoading: true
         printErrors: false
         onLoaded: {

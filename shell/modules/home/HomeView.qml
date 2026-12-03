@@ -19,9 +19,6 @@ Item {
     implicitWidth: grid.implicitWidth + side * 2
     implicitHeight: grid.implicitHeight + Tokens.homeInsetVertical * 2
 
-    readonly property int minColumns: Math.max(1, ...IslandConfig.homeItems.map(item => (item.col ?? 0) + (item.span ?? 1)))
-    readonly property int minRows: Math.max(1, ...IslandConfig.homeItems.map(item => (item.row ?? 0) + (item.rowSpan ?? 1)))
-
     onVisibleChanged: if (!visible) picker = ""
     onEditingChanged: {
         if (editing) {
@@ -73,14 +70,9 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         editMode: IslandConfig.homeEditing
         sourceItems: IslandConfig.homeItems
-        columns: IslandConfig.data.home.columns ?? 10
-        cellWidth: IslandConfig.data.home.cell?.width ?? 58
-        cellHeight: IslandConfig.data.home.cell?.height ?? 46
-        gap: IslandConfig.data.home.gap ?? 8
-        isAvailable: item => item.enabled !== false && homeWidgets.available(item.id)
         delegate: homeWidgets.delegate
-        commitHandler: items => IslandConfig.setHomeItems(items)
-        onRemoveRequested: index => { grid.fadeOut(index); IslandConfig.setHomeItems(IslandConfig.homeItems.filter((item, i) => i !== index)); }
+        commitHandler: items => IslandConfig.saveLayout(IslandConfig.layout.withItems(items))
+        onRemoveRequested: index => { grid.fadeOut(index); IslandConfig.saveLayout(IslandConfig.layout.withItems(IslandConfig.homeItems.filter((item, i) => i !== index))); }
 
         Component.onCompleted: { IslandConfig.editGrid = grid; Qt.callLater(() => DragManager.register(root.output,grid,root.parent.restZones)); }
     }

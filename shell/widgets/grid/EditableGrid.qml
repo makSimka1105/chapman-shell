@@ -4,7 +4,6 @@ import QtQuick
 import qs.core
 import qs.services
 import qs.widgets
-import "GridLayout.js" as GridUtils
 
 Item {
     id: root
@@ -12,13 +11,13 @@ Item {
     property string outputName
     property bool editMode: false
     property var sourceItems: []
-    property int columns: 3
-    property int rows: IslandConfig.data.home.rows ?? 4
-    property real cellWidth: 58
-    property real cellHeight: 46
-    property real gap: 8
+    property var model: IslandConfig.layout
+    readonly property int columns: model.columns
+    readonly property int rows: model.rows
+    readonly property real cellWidth: model.cellWidth
+    readonly property real cellHeight: model.cellHeight
+    readonly property real gap: model.gap
     property Component delegate: null
-    property var isAvailable: null
     property var commitHandler: null
     property int draggingSourceIndex: -1
     property var dragCell: null
@@ -46,7 +45,7 @@ Item {
         }
         return sourceItems.map((item, i) => i === index ? merged : item);
     }
-    readonly property var slotLayout: GridUtils.fixedSlots(layoutItems, columns, cellWidth, cellHeight, gap, isAvailable, rows)
+    readonly property var slotLayout: model.layoutFor(layoutItems)
 
     signal removeRequested(int index)
 
@@ -72,7 +71,7 @@ Item {
     height: implicitHeight
 
     function pin() {
-        pinnedCells = GridUtils.fixedSlots(sourceItems, columns, cellWidth, cellHeight, gap, null, rows).slots;
+        pinnedCells = model.layoutFor(sourceItems).slots;
     }
 
     function cancelInteraction() {
@@ -93,7 +92,7 @@ Item {
         const slot = draggingSourceIndex >= 0 ? slotLayout.slots[draggingSourceIndex] : null;
         if (!slot)
             return;
-        const cell = GridUtils.cellAt(slotLayout, x, y, slot.cols, slot.rows);
+        const cell = model.cellAt(x, y, slot.cols, slot.rows);
         if (dragCell && dragCell.col === cell.col && dragCell.row === cell.row)
             return;
         dragCell = cell;
@@ -107,24 +106,26 @@ Item {
         const items = sourceItems.slice();
         let moved = false;
         if (target !== null && (target.col !== origin.col || target.row !== origin.row)) {
-            const overlaps = pinnedCells.map((cell, i) => ({ cell: cell, index: i })).filter(entry => entry.index !== draggingSourceIndex && entry.cell !== null && target.col < entry.cell.col + entry.cell.cols && entry.cell.col < target.col + origin.cols && target.row < entry.cell.row + entry.cell.rows && entry.cell.row < target.row + origin.rows);
-            const taken = pinnedCells.filter((cell, i) => i !== draggingSourceIndex && cell !== null && overlaps.every(entry => entry.index !== i)).map(cell => ({ x: cell.col, y: cell.row, w: cell.cols, h: cell.rows }));
-            taken.push({ x: target.col, y: target.row, w: origin.cols, h: origin.rows });
+            const targetRect = { col: target.col, row: target.row, cols: origin.cols, rows: origin.rows };
+            const others = model.occupancyFor(sourceItems).filter(tile => tile.index !== draggingSourceIndex);
+            const overlaps = others.filter(tile => model.intersects(targetRect, tile));
+            const taken = others.filter(tile => overlaps.every(entry => entry.index !== tile.index));
+            taken.push(targetRect);
             const displaced = [];
             let fits = true;
             for (const entry of overlaps) {
-                const slot = entry.cell;
-                if (overlaps.length === 1 && slot.cols <= origin.cols && slot.rows <= origin.rows && !GridUtils.overlaps(taken, origin.col, origin.row, slot.cols, slot.rows)) {
+                if (overlaps.length === 1 && entry.cols <= origin.cols && entry.rows <= origin.rows && !taken.some(cell => model.intersects({ col: origin.col, row: origin.row, cols: entry.cols, rows: entry.rows }, cell))) {
                     displaced.push({ index: entry.index, col: origin.col, row: origin.row });
                     continue;
                 }
-                const free = GridUtils.firstFit(taken, columns, slot.cols, slot.rows);
+                const free = model.freeCellTaken(taken, entry.cols, entry.rows);
                 if (free === null) {
+                    IslandConfig.layoutBlockReason = "No space for " + tileName(entry.id);
                     fits = false;
                     break;
                 }
-                taken.push(free);
-                displaced.push({ index: entry.index, col: free.x, row: free.y });
+                taken.push({ col: free.col, row: free.row, cols: entry.cols, rows: entry.rows });
+                displaced.push({ index: entry.index, col: free.col, row: free.row });
             }
             if (fits) {
                 items[draggingSourceIndex] = Object.assign({}, sourceItems[draggingSourceIndex], { col: target.col, row: target.row });
@@ -134,12 +135,12 @@ Item {
             }
         }
         cancelInteraction();
-        if (moved && commitHandler) {
-            const needed = items.reduce((height, item) => Math.max(height, item.row + (item.rowSpan ?? 1)), rows);
-            if (needed > rows)
-                IslandConfig.set("home.rows", needed);
+        if (moved && commitHandler)
             commitHandler(items);
-        }
+    }
+
+    function tileName(id) {
+        return WidgetCatalog.find(id)?.title ?? id;
     }
 
     function previewSize(index, changes) {
@@ -155,10 +156,17 @@ Item {
     function commitSize() {
         if (!sizePreview)
             return;
-        const item = sourceItems[sizePreview.index];
+        const index = sizePreview.index;
+        const item = sourceItems[index];
         const changed = item && Object.keys(sizePreview.changes).some(key => item[key] !== sizePreview.changes[key]);
         const items = layoutItems.slice();
+        const merged = items[index];
+        const verdict = changed ? model.placeCheck(merged.col ?? 0, merged.row ?? 0, merged.span ?? 1, merged.rowSpan ?? 1, index) : { ok: true };
         cancelInteraction();
+        if (!verdict.ok) {
+            IslandConfig.layoutBlockReason = verdict.outside ? "Outside the grid" : "In use by " + verdict.blockers.map(tile => tileName(tile.id)).join(", ");
+            return;
+        }
         if (changed && commitHandler)
             commitHandler(items);
     }
@@ -257,11 +265,13 @@ Item {
     }
 
     Rectangle {
-        visible: root === DragManager.receiver?.grid && DragManager.cell !== null
-        x: (DragManager.cell?.col ?? 0)*(root.cellWidth+root.gap)
-        y: (DragManager.cell?.row ?? 0)*(root.cellHeight+root.gap)
-        width: (DragManager.payload?.span ?? 1)*(root.cellWidth+root.gap)-root.gap
-        height: (DragManager.payload?.rowSpan ?? 1)*(root.cellHeight+root.gap)-root.gap
+        readonly property var dropRect: root === DragManager.receiver?.grid && DragManager.cell !== null ? root.model.rect(DragManager.cell.col, DragManager.cell.row, DragManager.payload?.span ?? 1, DragManager.payload?.rowSpan ?? 1) : null
+
+        visible: dropRect !== null
+        x: dropRect ? dropRect.x : 0
+        y: dropRect ? dropRect.y : 0
+        width: dropRect ? dropRect.w : 0
+        height: dropRect ? dropRect.h : 0
         radius: Tokens.radiusRow; color: Qt.alpha(Theme.accent,0.22); border.color: Theme.accent
     }
 

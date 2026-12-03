@@ -10,8 +10,6 @@ Item {
     readonly property bool editing: IslandConfig.homeEditing
     readonly property int columns: IslandConfig.get("home.columns") ?? 10
     readonly property int rows: IslandConfig.get("home.rows") ?? 4
-    readonly property int minColumns: IslandConfig.contentColumns
-    readonly property int minRows: IslandConfig.contentRows
 
     readonly property alias rightChrome: rightSide
     readonly property alias bottomChrome: bottomRow
@@ -155,8 +153,8 @@ Item {
             y: plus.height + 8
             vertical: true
             value: root.columns
-            minimum: root.minColumns
-            apply: count => { IslandConfig.set("home.columns", count); IslandConfig.repack(IslandConfig.data.home.rows); }
+            minimum: 1
+            apply: count => root.applyColumns(count)
         }
     }
 
@@ -180,8 +178,59 @@ Item {
 
             anchors.centerIn: parent
             value: root.rows
-            minimum: root.minRows
-            apply: count => IslandConfig.repack(count)
+            minimum: 1
+            apply: count => root.applyRows(count)
         }
+    }
+
+    Label {
+        id: blockLabel
+
+        y: root.height + 8 + bottomRow.height + 6
+        anchors.horizontalCenter: parent.horizontalCenter
+        visible: IslandConfig.layoutBlockReason !== ""
+        text: IslandConfig.layoutBlockReason
+        color: Theme.warning
+        font.pixelSize: Tokens.fontCaption
+        font.weight: Font.DemiBold
+    }
+
+    Timer {
+        id: blockClear
+
+        interval: 2600
+        onTriggered: IslandConfig.layoutBlockReason = ""
+    }
+
+    Connections {
+        target: IslandConfig
+        function onLayoutBlockReasonChanged() {
+            if (IslandConfig.layoutBlockReason !== "")
+                blockClear.restart();
+        }
+    }
+
+    function tileName(id) {
+        return WidgetCatalog.find(id)?.title ?? id;
+    }
+
+    function blockReason(axis, next, verdict) {
+        return (axis === "row" ? "Row " : "Column ") + (next + 1) + " in use by " + verdict.blockers.map(tile => root.tileName(tile.id)).join(", ");
+    }
+
+    function applyRows(count) {
+        const verdict = IslandConfig.layout.resizeRows(count);
+        if (verdict.ok)
+            IslandConfig.saveLayout(IslandConfig.layout.withRows(count));
+        else
+            IslandConfig.layoutBlockReason = root.blockReason("row", count, verdict);
+    }
+
+    function applyColumns(count) {
+        const verdict = IslandConfig.layout.resizeColumns(count);
+        if (verdict.ok)
+            IslandConfig.saveLayout(IslandConfig.layout.withColumns(count));
+        else
+            IslandConfig.layoutBlockReason = root.blockReason("column", count, verdict);
     }
 }
