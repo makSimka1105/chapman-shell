@@ -96,8 +96,55 @@ Section {
         {
             title: "Tiles",
             rows: root.tileRows
+        },
+        {
+            title: "Presets",
+            rows: root.presetRows
         }
     ]
+
+    property string presetStatus: ""
+
+    readonly property var presetRows: [
+        {
+            type: "input",
+            title: "Save the current layout",
+            subtitle: "Grid and the three rest zones; themes and service state stay out",
+            placeholder: "Preset name",
+            searchText: "island preset save layout snapshot",
+            write: value => root.savePreset(value)
+        },
+        ...(root.presetStatus === "" ? [] : [{
+            type: "info",
+            title: "Last preset action",
+            searchText: "island preset status",
+            read: () => root.presetStatus
+        }]),
+        ...root.presetListRows,
+        ...(IslandConfig.canUndo ? [{
+            type: "actions",
+            title: "Undo the last apply",
+            subtitle: "Put back the layout the last apply replaced; the slot lives until the shell restarts",
+            searchText: "island preset undo",
+            actions: [{ glyph: "↺", label: "Undo", run: () => root.undoPreset() }]
+        }] : [])
+    ]
+
+    readonly property var presetListRows: IslandConfig.presets.map(entry => ({
+                type: "actions",
+                title: entry.name,
+                subtitle: IslandConfig.presetConfirm === entry.name ? "Applying discards the current layout" : (entry.created ?? ""),
+                searchText: ("island preset " + entry.name).toLowerCase(),
+                actions: IslandConfig.presetConfirm === entry.name
+                    ? [
+                        { glyph: "✓", label: "Replace layout", run: () => root.applyPreset(entry.name) },
+                        { label: "Cancel", run: () => IslandConfig.presetConfirm = "" }
+                    ]
+                    : [
+                        { glyph: "▶", label: "Apply", run: () => root.applyPreset(entry.name) },
+                        { glyph: "󰆴", label: "Delete", run: () => root.deletePreset(entry.name) }
+                    ]
+            }))
 
     readonly property var widgetNames: ({ media: "Media", clock: "Clock", battery: "Battery", wifi: "Wi-Fi", bluetooth: "Bluetooth", notifications: "Notifications", usage: "Usage", settings: "Settings" })
     readonly property var zoneNames: ({ left: "Left", center: "Center", right: "Right" })
@@ -161,5 +208,29 @@ Section {
 
     function removeTile(index) {
         IslandConfig.saveLayout(IslandConfig.layout.withItems(IslandConfig.homeItems.filter((tile, i) => i !== index)));
+    }
+
+    function savePreset(name) {
+        const result = IslandConfig.savePreset(name);
+        IslandConfig.presetConfirm = "";
+        root.presetStatus = result.ok ? "Saved " + result.name : result.error;
+    }
+
+    function applyPreset(name) {
+        const result = IslandConfig.applyPreset(name, IslandConfig.presetConfirm === name);
+        IslandConfig.presetConfirm = result.ok ? "" : name;
+        root.presetStatus = result.ok ? "Applied " + name : result.error + ": " + (result.plan?.changes ?? []).join(", ");
+    }
+
+    function deletePreset(name) {
+        const result = IslandConfig.removePreset(name);
+        IslandConfig.presetConfirm = "";
+        root.presetStatus = result.ok ? "Deleted " + name : result.error;
+    }
+
+    function undoPreset() {
+        const result = IslandConfig.undoPreset();
+        IslandConfig.presetConfirm = "";
+        root.presetStatus = result.ok ? "Restored the layout from before the last apply" : result.error;
     }
 }

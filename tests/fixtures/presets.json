@@ -1,0 +1,95 @@
+{
+  "home": {
+    "cell": {
+      "height": 46,
+      "width": 58
+    },
+    "columns": 6,
+    "gap": 8,
+    "items": [
+      {
+        "col": 0,
+        "enabled": true,
+        "id": "clock",
+        "row": 0,
+        "rowSpan": 2,
+        "span": 3
+      },
+      {
+        "col": 3,
+        "enabled": true,
+        "id": "wifi",
+        "row": 0,
+        "rowSpan": 1,
+        "span": 2
+      },
+      {
+        "col": 0,
+        "id": "media",
+        "row": 3,
+        "rowSpan": 2,
+        "span": 2
+      }
+    ],
+    "rows": 5
+  },
+  "rest": {
+    "center": {
+      "items": [
+        {
+          "enabled": true,
+          "id": "clock",
+          "variant": "time"
+        }
+      ],
+      "justify": "center"
+    },
+    "layout": {
+      "gap": 9,
+      "width": "fit",
+      "zoneGap": 16
+    },
+    "left": {
+      "items": [
+        {
+          "enabled": true,
+          "id": "workspaces",
+          "variant": "dots"
+        },
+        {
+          "enabled": true,
+          "grow": 1,
+          "id": "equalizer",
+          "minWidth": 40,
+          "priority": 1
+        }
+      ],
+      "justify": "start"
+    },
+    "right": {
+      "items": [
+        {
+          "enabled": true,
+          "id": "layout",
+          "variant": "code"
+        },
+        {
+          "enabled": true,
+          "id": "bluetooth",
+          "variant": "icon"
+        },
+        {
+          "enabled": true,
+          "id": "wifi",
+          "variant": "icon"
+        },
+        {
+          "enabled": true,
+          "id": "battery",
+          "variant": "icon"
+        }
+      ],
+      "justify": "end"
+    }
+  }
+}

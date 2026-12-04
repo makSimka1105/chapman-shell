@@ -87,6 +87,24 @@ FloatingWindow {
         open(hit.page === "" ? hit.section : hit.section + "/" + hit.page);
     }
 
+    function actionsIn(item, found) {
+        if (item === null || item === undefined)
+            return found;
+        if (typeof item.label === "string" && item.label !== "" && item.visible && item.width > 0)
+            found.push(item);
+        for (const child of item.children ?? [])
+            actionsIn(child, found);
+        return found;
+    }
+
+    function actionBox(label) {
+        const action = actionsIn(root.page, []).find(candidate => candidate.label === label);
+        if (action === undefined)
+            return null;
+        const center = action.mapToItem(root.contentItem, action.width / 2, action.height / 2);
+        return { x: Math.round(center.x), y: Math.round(center.y) };
+    }
+
     function handleKey(event) {
         if (event.key === Qt.Key_Escape) {
             if (query !== "")
@@ -232,6 +250,41 @@ FloatingWindow {
             const slot = IslandConfig.restZones ? IslandConfig.restZones[zone] : null;
             if (slot)
                 slot.removeAt(index);
+        }
+    }
+
+    IpcHandler {
+        target: "presets"
+
+        function list(): string {
+            return JSON.stringify({ ok: true, presets: IslandConfig.presets.map(entry => ({ name: entry.name, created: entry.created })), undo: IslandConfig.canUndo });
+        }
+
+        function save(name: string): string {
+            return JSON.stringify(IslandConfig.savePreset(name));
+        }
+
+        function apply(name: string, confirm: bool): string {
+            return JSON.stringify(IslandConfig.applyPreset(name, confirm));
+        }
+
+        function remove(name: string): string {
+            return JSON.stringify(IslandConfig.removePreset(name));
+        }
+
+        function undo(): string {
+            return JSON.stringify(IslandConfig.undoPreset());
+        }
+
+        function confirmState(name: string): string {
+            if (IslandConfig.findPreset(name) === null)
+                return "none";
+            return IslandConfig.presetConfirm === name ? "confirm" : "apply";
+        }
+
+        function buttonBox(label: string): string {
+            const box = root.actionBox(label);
+            return JSON.stringify(box === null ? { ok: false, error: "button not found", label: label } : { ok: true, label: label, x: box.x, y: box.y });
         }
     }
 
