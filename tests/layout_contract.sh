@@ -40,9 +40,8 @@ center = 1920 / scale / 2
 notchw = gridw + 72
 print(json.dumps({
     "originx": int((1920 / scale - gridw) / 2), "originy": 33,
-    "minusx": int(center - 19), "plusx": int(center + 18), "rowsy": gridh + 85,
-    "colx": int(center + notchw / 2 + 22),
-    "colminusy": int((gridh - 49) / 2 + 51), "colplusy": int((gridh - 49) / 2 + 99),
+    "minusx": int(center + notchw / 2 + 22), "plusx": int(center + notchw / 2 + 22), "rowsy": int(50 * scale),
+    "colx": int(center - 20 * scale), "colminusy": int(gridh + 85), "colplusy": int(gridh + 85),
     "gridw": gridw, "gridh": gridh}))
 ' "$scale"
 }
