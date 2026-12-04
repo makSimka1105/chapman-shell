@@ -117,8 +117,9 @@ Item {
         id: rightSide
 
         x: root.width + 8
+        y: 0
         width: 28
-        height: columnsPill.height + plus.height + 8
+        height: plus.height + 8 + rowsPill.height
 
         Rectangle {
             id: plus
@@ -147,22 +148,15 @@ Item {
         }
 
         Pill {
-            id: columnsPill
+            id: rowsPill
 
             anchors.horizontalCenter: parent.horizontalCenter
             y: plus.height + 8
             vertical: true
-            value: root.columns
+            value: root.rows
             minimum: 1
-            apply: count => root.applyColumns(count)
+            apply: count => root.applyRows(count)
         }
-    }
-
-    Binding {
-        target: rightSide
-        property: "y"
-        value: (root.height - rightSide.height) / 2
-        restoreMode: Binding.RestoreNone
     }
 
     Item {
@@ -170,16 +164,16 @@ Item {
 
         y: root.height + 8
         x: (root.width - width) / 2
-        width: rowsPill.width
-        height: rowsPill.height
+        width: columnsPill.width
+        height: columnsPill.height
 
         Pill {
-            id: rowsPill
+            id: columnsPill
 
             anchors.centerIn: parent
-            value: root.rows
+            value: root.columns
             minimum: 1
-            apply: count => root.applyRows(count)
+            apply: count => root.applyColumns(count)
         }
     }
 
