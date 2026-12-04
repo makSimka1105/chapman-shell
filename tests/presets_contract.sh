@@ -71,24 +71,74 @@ assert_edited_state() {
     [[ "$(rest_state)" == "$(cat /tmp/presets-r4-rest.json)" ]] || fail "rest zones differ from the edited layout"
 }
 
-click() {
-    sandbox click "$1" "$2" move
-    sleep 0.08
-    sandbox click "$1" "$2" press
-    sleep 0.08
-    sandbox click "$1" "$2" release
+scroll_settings() {
+    local delta=$1 x=760 y0=700 step
+    sandbox click $x $y0 press
+    sleep 0.1
+    for step in 1 2 3 4 5 6; do
+        sandbox click $x $(( y0 - delta * step / 6 )) move
+        sleep 0.05
+    done
+    sandbox click $x $(( y0 - delta )) release
     sleep 0.5
 }
 
-scroll_settings() {
-    sandbox click 1300 950 press
-    for y in 850 750 650 550 450 350; do sandbox click 1300 $y move; sleep 0.05; done
-    sandbox click 1300 350 release
-    sleep 0.4
-    sandbox click 1300 950 press
-    for y in 850 750 650 550 450 350; do sandbox click 1300 $y move; sleep 0.05; done
-    sandbox click 1300 350 release
-    sleep 0.4
+measure_box() {
+    local label=$1 box y delta attempt=0
+    while (( attempt < 10 )); do
+        box=$(sandbox ipc presets buttonBox "$label")
+        [[ "$(jq -r '.ok' <<<"$box")" == "true" ]] || fail "no $label button: $box"
+        y=$(jq -r '.y' <<<"$box")
+        if (( y >= 40 && y <= 1026 )); then
+            echo "$box"
+            return 0
+        fi
+        delta=$(( y - 540 ))
+        if (( delta > 600 )); then delta=600; fi
+        if (( delta < -600 )); then delta=-600; fi
+        scroll_settings "$delta"
+        attempt=$((attempt+1))
+    done
+    fail "could not bring $label into view: $box"
+}
+
+click_box() {
+    local x y ox oy
+    read -r ox oy <<<"$(window_origin)"
+    [[ -n $ox && -n $oy ]] || fail "settings window not found"
+    x=$(( ox + $(jq -r '.x' <<<"$1") ))
+    y=$(( oy + $(jq -r '.y' <<<"$1") ))
+    sandbox click "$x" "$y" move
+    sleep 0.1
+    sandbox click "$x" "$y" press
+    sleep 0.1
+    sandbox click "$x" "$y" release
+    sleep 0.3
+}
+
+window_origin() {
+    sandbox state | sed '/^Last pointer request:/d' | jq -r 'first(.. | objects | select(.name == "chapman-settings")) | "\(.rect.x + .window_rect.x) \(.rect.y + .window_rect.y)"'
+}
+
+await_confirm() {
+    local name=$1 expected=$2 attempt
+    for attempt in $(seq 1 15); do
+        [[ "$(sandbox ipc presets confirmState "$name")" == "$expected" ]] && return 0
+        sleep 0.3
+    done
+    return 1
+}
+
+click_until_confirm() {
+    local label=$1 name=$2 expected=$3 box attempt
+    for attempt in 0 1 2; do
+        box=$(measure_box "$label")
+        click_box "$box"
+        if await_confirm "$name" "$expected"; then
+            return 0
+        fi
+    done
+    fail "clicking $label did not reach $expected (state $(sandbox ipc presets confirmState "$name"))"
 }
 
 echo "== phase 1: save the fixture layout as a preset"
@@ -157,28 +207,28 @@ marker=$(date '+%Y-%m-%d %H:%M:%S')
 sleep 0.3
 sandbox ipc settings open island >/dev/null
 sleep 1.2
-scroll_settings
-scroll_settings
 sandbox shot "$shots/01-settings-presets.png"
 sha_before=$(hsh "$cfg")
-click 1283 1019
+click_until_confirm Apply night confirm
 sandbox shot "$shots/02-inline-confirm.png"
+[[ "$(sandbox ipc presets confirmState night)" == "confirm" ]] || fail "Apply did not arm the inline confirmation"
 [[ "$(hsh "$cfg")" == "$sha_before" ]] || fail "UI apply without confirm changed the layout"
 assert_edited_state
-click 1400 1055
+click_until_confirm Cancel night apply
 sandbox shot "$shots/03-cancelled.png"
+[[ "$(sandbox ipc presets confirmState night)" == "apply" ]] || fail "Cancel did not drop the inline confirmation"
 [[ "$(hsh "$cfg")" == "$sha_before" ]] || fail "cancel changed the layout"
 assert_edited_state
-click 1283 1055
-click 1283 1055
-sleep 0.8
+click_until_confirm Apply night confirm
+click_until_confirm "Replace layout" night apply
+sleep 0.6
 sandbox shot "$shots/04-applied.png"
 [[ "$(grid_state)" == "$before_grid" ]] || fail "UI replace layout did not restore the grid"
 [[ "$(rest_state)" == "$before_rest" ]] || fail "UI replace layout did not restore the rest zones"
 [[ "$(bar_state)" == "$edited_bar" ]] || fail "UI replace layout overwrote rest.layout"
 errs=$(qml_errors_since "$marker")
 [[ -z "$errs" ]] || fail "QML errors while rendering the preset UI: $errs"
-ok "UI confirm, cancel and replace ran through sandbox clicks, frames 01-04 captured"
+ok "UI confirm, cancel and replace ran through measured sandbox clicks, frames 01-04 captured"
 sandbox ipc settings toggle >/dev/null
 sleep 0.6
 

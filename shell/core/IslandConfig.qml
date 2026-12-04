@@ -17,6 +17,7 @@ Singleton {
     property var editGrid: null
     property bool restEditing: false
     property var restZones: null
+    property string presetConfirm: ""
 
     readonly property var homeItems: {
         const home = data.home ?? {};
