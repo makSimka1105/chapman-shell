@@ -125,7 +125,7 @@ Section {
         ...(IslandConfig.canUndo ? [{
             type: "actions",
             title: "Undo the last apply",
-            subtitle: "Put back the layout the last apply replaced",
+            subtitle: "Put back the layout the last apply replaced; the slot lives until the shell restarts",
             searchText: "island preset undo",
             actions: [{ glyph: "↺", label: "Undo", run: () => root.undoPreset() }]
         }] : [])

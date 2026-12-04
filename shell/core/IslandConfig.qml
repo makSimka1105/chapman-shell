@@ -71,6 +71,14 @@ Singleton {
     property var presetUndo: null
     readonly property bool canUndo: presetUndo !== null
 
+    function presetZones() {
+        const rest = data.rest ?? {};
+        const zones = {};
+        for (const zone of ["left", "center", "right"])
+            zones[zone] = JSON.parse(JSON.stringify(rest[zone] ?? {}));
+        return zones;
+    }
+
     function presetSnapshot() {
         return {
             grid: {
@@ -80,7 +88,7 @@ Singleton {
                 gap: data.home.gap ?? 8,
                 items: JSON.parse(JSON.stringify(homeItems))
             },
-            rest: JSON.parse(JSON.stringify(data.rest ?? {}))
+            rest: presetZones()
         };
     }
 
@@ -135,7 +143,10 @@ Singleton {
             set("home.cell", grid.cell);
         if (grid.gap !== undefined)
             set("home.gap", grid.gap);
-        set("rest", preset.rest ?? {});
+        const rest = preset.rest ?? {};
+        for (const zone of ["left", "center", "right"])
+            if (rest[zone] !== undefined)
+                set("rest." + zone, rest[zone]);
     }
 
     function applyPreset(name, confirm) {
