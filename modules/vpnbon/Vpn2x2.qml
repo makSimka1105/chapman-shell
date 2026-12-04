@@ -90,7 +90,7 @@ Rectangle {
                     anchors.right: parent.right
                     anchors.rightMargin: Tokens.spacingTight
                     anchors.verticalCenter: parent.verticalCenter
-                    text: entry.modelData.delay >= 0 ? entry.modelData.delay + " ms" : ""
+                    text: entry.modelData.delay >= 0 ? entry.modelData.delay + " ms" : "-"
                     color: Theme.faint
                     font.pixelSize: Tokens.fontMicro
                 }

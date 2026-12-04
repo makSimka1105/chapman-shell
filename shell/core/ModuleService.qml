@@ -111,10 +111,18 @@ Singleton {
                 widget.destroy();
             return;
         }
-        register(manifest, dir, widget, settings, settingsSurface);
+        const daemon = loadSurface(id, dir, manifest.surfaces.daemon);
+        if (daemon === undefined) {
+            if (widget !== null)
+                widget.destroy();
+            if (settings !== null)
+                settings.destroy();
+            return;
+        }
+        register(manifest, dir, widget, settings, settingsSurface, daemon);
     }
 
-    function register(manifest, dir, widget, settings, settingsSurface) {
+    function register(manifest, dir, widget, settings, settingsSurface, daemon) {
         const previous = entries[manifest.id];
         if (previous !== undefined)
             destroyEntry(previous);
@@ -126,13 +134,32 @@ Singleton {
             dir: dir,
             schema: (settingsSurface && settingsSurface.schema) || [],
             widget: widget,
-            settings: settings
+            settings: settings,
+            daemon: daemon,
+            instance: null
         };
         entries = next;
+        syncDaemons();
         if (errors[manifest.id] !== undefined) {
             const rest = Object.assign({}, errors);
             delete rest[manifest.id];
             errors = rest;
+        }
+    }
+
+    function syncDaemons() {
+        for (const entry of Object.values(entries)) {
+            const wanted = entry.daemon !== null && isEnabled(entry.id);
+            if (wanted === (entry.instance !== null))
+                continue;
+            if (!wanted) {
+                entry.instance.destroy();
+                entry.instance = null;
+                continue;
+            }
+            entry.instance = entry.daemon.createObject(root);
+            if (entry.instance === null)
+                fail(entry.id, "daemon surface could not be created");
         }
     }
 
@@ -154,6 +181,10 @@ Singleton {
             entry.widget.destroy();
         if (entry.settings !== null)
             entry.settings.destroy();
+        if (entry.instance !== null)
+            entry.instance.destroy();
+        if (entry.daemon !== null)
+            entry.daemon.destroy();
     }
 
     function shellFits(range) {
@@ -179,6 +210,14 @@ Singleton {
     Component.onCompleted: {
         bundledWatcher.folder = "file://" + bundledDir;
         userDirCheck.running = true;
+    }
+
+    Connections {
+        target: Settings
+
+        function onChanged() {
+            root.syncDaemons();
+        }
     }
 
     Timer {

@@ -13,6 +13,7 @@ Singleton {
     readonly property int exitInterval: 30000
     readonly property int startupBudget: 20000
 
+    property bool hosted: false
     property bool active: false
     property bool apiReachable: false
     property double activeSince: 0
@@ -71,6 +72,10 @@ Singleton {
             pollProxies();
             return;
         }
+        clear();
+    }
+
+    function clear() {
         apiReachable = false;
         current = "";
         servers = [];
@@ -101,6 +106,8 @@ Singleton {
             apiReachable = false;
             current = "";
             servers = [];
+            exitIp = "";
+            lastExit = 0;
             return;
         }
         apiReachable = true;
@@ -185,9 +192,18 @@ Singleton {
     Timer {
         interval: 1000
         repeat: true
-        running: true
+        running: root.hosted
         triggeredOnStart: true
         onTriggered: root.tick()
+    }
+
+    onHostedChanged: {
+        if (hosted)
+            return;
+        active = false;
+        lastPoll = 0;
+        lastExit = 0;
+        clear();
     }
 
     Process {
@@ -208,7 +224,7 @@ Singleton {
     Process {
         id: switcher
         onExited: code => {
-            if (code !== 0)
+            if (code !== 0 || !root.active)
                 return;
             root.lastPoll = 0;
             root.pollProxies();

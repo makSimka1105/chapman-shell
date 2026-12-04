@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 control_path, log_path = sys.argv[1], sys.argv[2]
 state = {"now": "de-4"}
 
-SERVERS = ["de-4", "de-3", "de-2", "nl-1", "fi-1", "se-1", "us-1", "us-2", "jp-1", "sg-1"]
+SERVERS = ["de-4", "de-3", "de-2", "nl-1", "nl-2", "fi-1", "se-1", "us-1", "us-2", "jp-1", "sg-1"]
 
 
 def control():
@@ -26,10 +26,7 @@ def log(line):
 def group():
     proxies = {"proxy": {"type": "Selector", "now": state["now"], "all": SERVERS}}
     for name in SERVERS:
-        proxies[name] = {
-            "type": "Shadowsocks",
-            "history": [{"time": "2026-12-04T02:00:00Z", "delay": 40 + SERVERS.index(name) * 7}],
-        }
+        proxies[name] = {"type": "Shadowsocks", "history": [] if name == "nl-2" else [{"time": "2026-12-04T02:00:00Z", "delay": 40 + SERVERS.index(name) * 7}]}
     return {"proxies": proxies}
 
 

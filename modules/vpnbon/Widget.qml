@@ -4,8 +4,6 @@ import "."
 Item {
     id: root
 
-    property string moduleId: ""
-    property var moduleData: ({})
     property string tileSize: "1x1"
 
     Loader {

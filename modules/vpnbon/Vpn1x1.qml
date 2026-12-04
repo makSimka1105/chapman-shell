@@ -4,9 +4,6 @@ import qs.modules.home
 import "."
 
 HomeTile {
-    property string moduleId: ""
-    property var moduleData: ({})
-
     glyph: Vpnbon.glyph
     caption: Vpnbon.stateWord
     glyphColor: Vpnbon.state === "running" ? Theme.accent : Vpnbon.state === "off" ? Theme.textDim : Theme.warning
