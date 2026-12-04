@@ -1,0 +1,11 @@
+{
+  "home": {
+    "columns": 5,
+    "rows": 2,
+    "items": [
+      { "id": "chapman/vpnbon", "span": 1, "rowSpan": 1, "col": 0, "row": 0, "enabled": true },
+      { "id": "chapman/vpnbon", "span": 2, "rowSpan": 1, "col": 1, "row": 0, "enabled": true },
+      { "id": "chapman/vpnbon", "span": 2, "rowSpan": 2, "col": 3, "row": 0, "enabled": true }
+    ]
+  }
+}
