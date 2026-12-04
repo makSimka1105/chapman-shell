@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import qs.core
 import qs.services
 
 Singleton {
@@ -77,7 +78,10 @@ Singleton {
         taken.push(target);
         for (const tile of displaced) {
             const free = model.freeCellTaken(taken, tile.cols, tile.rows);
-            if (!free) return;
+            if (!free) {
+                IslandConfig.layoutBlockReason = "No space for " + (WidgetCatalog.find(tile.id)?.title ?? tile.id);
+                return;
+            }
             taken.push({col:free.col,row:free.row,cols:tile.cols,rows:tile.rows});
             items[tile.index] = Object.assign({}, items[tile.index], {col:free.col,row:free.row});
         }
@@ -113,6 +117,7 @@ Singleton {
             IslandConfig.set("rest",rest);
         } else if (preview) {
             const index=payload.from === "grid" ? payload.index : preview.length-1;
+            IslandConfig.layoutBlockReason = "";
             IslandConfig.saveLayout(IslandConfig.layout.withItems(preview)); Qt.callLater(() => settled(index));
         }
         cancel();

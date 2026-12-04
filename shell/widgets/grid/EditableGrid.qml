@@ -135,8 +135,10 @@ Item {
             }
         }
         cancelInteraction();
-        if (moved && commitHandler)
+        if (moved && commitHandler) {
+            IslandConfig.layoutBlockReason = "";
             commitHandler(items);
+        }
     }
 
     function tileName(id) {
@@ -167,8 +169,10 @@ Item {
             IslandConfig.layoutBlockReason = verdict.outside ? "Outside the grid" : "In use by " + verdict.blockers.map(tile => tileName(tile.id)).join(", ");
             return;
         }
-        if (changed && commitHandler)
+        if (changed && commitHandler) {
+            IslandConfig.layoutBlockReason = "";
             commitHandler(items);
+        }
     }
 
     function commitChange(index, changes) {

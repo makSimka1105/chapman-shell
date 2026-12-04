@@ -13,8 +13,6 @@ QtObject {
 
     readonly property var slotLayout: layoutFor(items)
     readonly property var occupancy: occupancyFor(items)
-    readonly property int contentRows: Math.max(1, ...occupancy.map(tile => tile.row + tile.rows))
-    readonly property int contentColumns: Math.max(1, ...occupancy.map(tile => tile.col + tile.cols))
     readonly property real totalHeight: rows > 0 ? rows * cellHeight + (rows - 1) * gap : 0
     readonly property real totalWidth: columns * cellWidth + Math.max(columns - 1, 0) * gap
 

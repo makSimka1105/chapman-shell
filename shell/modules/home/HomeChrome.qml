@@ -220,17 +220,19 @@ Item {
 
     function applyRows(count) {
         const verdict = IslandConfig.layout.resizeRows(count);
-        if (verdict.ok)
+        if (verdict.ok) {
+            IslandConfig.layoutBlockReason = "";
             IslandConfig.saveLayout(IslandConfig.layout.withRows(count));
-        else
+        } else
             IslandConfig.layoutBlockReason = root.blockReason("row", count, verdict);
     }
 
     function applyColumns(count) {
         const verdict = IslandConfig.layout.resizeColumns(count);
-        if (verdict.ok)
+        if (verdict.ok) {
+            IslandConfig.layoutBlockReason = "";
             IslandConfig.saveLayout(IslandConfig.layout.withColumns(count));
-        else
+        } else
             IslandConfig.layoutBlockReason = root.blockReason("column", count, verdict);
     }
 }
