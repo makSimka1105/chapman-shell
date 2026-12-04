@@ -240,7 +240,7 @@ Item {
 
     Rectangle {
         readonly property var origin: root.draggingSourceIndex >= 0 ? root.slotLayout.slots[root.draggingSourceIndex] ?? null : null
-        readonly property var target: origin && root.dragCell ? GridUtils.slotRect(root.slotLayout, root.dragCell.col, root.dragCell.row, origin.cols, origin.rows) : null
+        readonly property var target: origin && root.dragCell ? root.model.rect(root.dragCell.col, root.dragCell.row, origin.cols, origin.rows) : null
 
         visible: target !== null
         x: target ? target.x : 0

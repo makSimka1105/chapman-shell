@@ -17,7 +17,7 @@ Section {
                 {
                     type: "toggle",
                     title: "Edit the notch grid",
-                    subtitle: "Remove badges, dragging and resizing right on the notch; leave with Esc or a click outside",
+                    subtitle: "Remove badges, dragging and resizing right on the notch; leave with Esc or a click outside" + (IslandConfig.layoutBlockReason !== "" ? " - " + IslandConfig.layoutBlockReason : ""),
                     searchText: "island notch editor edit mode grid drag",
                     read: () => IslandConfig.homeEditing,
                     write: value => IslandConfig.homeEditing = value

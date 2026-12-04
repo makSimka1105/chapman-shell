@@ -9,7 +9,20 @@ Item {
 
     readonly property real fitScale: width > 0 ? Math.min(1, width / preview.implicitWidth) : 1
 
-    implicitHeight: preview.implicitHeight * fitScale + 12
+    implicitHeight: preview.implicitHeight * fitScale + 12 + (blockLabel.visible ? blockLabel.implicitHeight + 4 : 0)
+
+    Label {
+        id: blockLabel
+
+        anchors.top: parent.top
+        anchors.topMargin: preview.implicitHeight * previewRoot.fitScale + 12
+        anchors.horizontalCenter: parent.horizontalCenter
+        visible: IslandConfig.layoutBlockReason !== ""
+        text: IslandConfig.layoutBlockReason
+        color: Theme.warning
+        font.pixelSize: Tokens.fontCaption
+        font.weight: Font.DemiBold
+    }
 
     Item {
         y: 6

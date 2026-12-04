@@ -3,9 +3,9 @@ set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
 cd "$repo"
-export CHAPMAN_SANDBOX_ID=grid-r1
+export CHAPMAN_SANDBOX_ID=${CHAPMAN_SANDBOX_ID:-grid-r1}
 sandbox() { bin/chapman-sandbox "$@"; }
-root=${XDG_RUNTIME_DIR:?}/chapman-sandbox-grid-r1
+root=${XDG_RUNTIME_DIR:?}/chapman-sandbox-$CHAPMAN_SANDBOX_ID
 cfg=$root/home/.local/state/chapman-shell/config/island.json
 shots=shots/grid-r1
 mkdir -p "$shots"
@@ -14,6 +14,11 @@ sway() { SWAYSOCK=$(echo "$root"/sway-ipc.*.sock) "$root/msg" "$@"; }
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 ok() { echo "ok: $*"; }
+skip() { echo "SKIPPED: $*"; }
+unit() { echo "chapman-sandbox-$CHAPMAN_SANDBOX_ID.service"; }
+qml_errors_since() {
+    journalctl --user -u "$(unit)" --since "$1" --no-pager 2>/dev/null | grep -E "ReferenceError|TypeError|is not defined|Cannot read|(WARN scene|ERROR).*(EditableGrid|GridSlot|DragManager|LayoutModel|IslandGridPreview|GridLayout|IslandConfig)" || true
+}
 
 file_state() { jq -c '{rows: .home.rows, cols: .home.columns, cw: (.home.cell.width // 58), ch: (.home.cell.height // 46), gap: (.home.gap // 8), items: [.home.items[] | {id, col, row, span, rowSpan, enabled}]}' "$cfg"; }
 ipc_state() { sandbox ipc island state; }
@@ -225,7 +230,8 @@ sandbox shot "$shots/contract-02-occupied-edge-reason.png"
 settle
 assert_state '{"rows": 3, "ids": ["clock", "wifi", "battery"], "items": [{"id": "clock", "col": 0, "row": 0}, {"id": "wifi", "col": 3, "row": 0}, {"id": "battery", "col": 0, "row": 2}]}' "$cfg"
 reason=$(pixel "$shots/contract-02-occupied-edge-reason.png" "$(python3 -c "print(int(900/$scale))")" "$(python3 -c "print(int(265/$scale))")")
-ok "occupied edge kept all positions, reason frame captured ($reason)"
+[[ "$reason" != "0 0 0" ]] || fail "occupied-edge block reason not rendered (pixel black)"
+ok "occupied edge kept all positions, reason text rendered (pixel $reason)"
 
 echo "== phase 4: settings write must not inflate rows"
 start_fixture tests/fixtures/rows-return.json
@@ -329,7 +335,12 @@ settle
 sandbox shot "$shots/contract-11-catalog-saved.png"
 assert_state '{"ids": ["clock", "wifi", "media"]}' "$cfg"
 dropped=$(jq -c '[.home.items[] | select(.id == "calendarClock") | {col, row, span, rowSpan}]' "$cfg")
-ok "catalog drag ghost+highlight captured, saved calendarClock=$dropped (empty under virtual-pointer surface-crossing)"
+if [[ "$dropped" != "[]" ]]; then
+    assert_state '{"items": [{"id": "calendarClock", "col": 4, "row": 2}]}' "$cfg"
+    ok "catalog drop committed calendarClock at $dropped"
+else
+    skip "phase8 catalog drop commit: virtual-pointer cancels the exclusive grab when the pointer crosses into the notch layer-shell surface; ghost+highlight frames contract-09/10/11 captured, saved cell empty"
+fi
 
 echo "== phase 9: catalog drop, scale 1.5"
 start_fixture tests/fixtures/empty-edge.json
@@ -354,7 +365,12 @@ settle
 sandbox shot "$shots/contract-14-catalog15-saved.png"
 assert_state '{"ids": ["clock", "wifi", "media"]}' "$cfg"
 dropped=$(jq -c '[.home.items[] | select(.id == "clock") | {col, row, span, rowSpan}]' "$cfg")
-ok "catalog drag 1.5 ghost+highlight captured, saved clock=$dropped"
+if [[ "$(jq -c '[.home.items[] | select(.id == "clock")] | length' "$cfg")" != "1" ]]; then
+    assert_state '{"items": [{"id": "clock", "nth": 1, "col": 4, "row": 2}]}' "$cfg"
+    ok "catalog drop 1.5 committed clock at $dropped"
+else
+    skip "phase9 catalog drop 1.5 commit: same virtual-pointer surface-crossing grab cancel; frames contract-12/13/14 captured, no extra clock saved"
+fi
 sway output HEADLESS-1 scale 1 >/dev/null
 scale=1
 sleep 0.8
@@ -375,8 +391,37 @@ sandbox shot "$shots/contract-15-offset-ghost-highlight.png"
 drag_release "$tx" "$ty"
 settle
 sandbox shot "$shots/contract-16-offset-saved.png"
-jq -c '[.home.items[] | select(.id == "calendarClock") | {col, row}]' "$cfg"
-ok "offset-window frames captured, saved cell recorded above"
+offsetcell=$(jq -c '[.home.items[] | select(.id == "calendarClock") | {col, row}]' "$cfg")
+if [[ "$offsetcell" != "[]" ]]; then
+    ok "offset catalog drop committed at $offsetcell"
+else
+    skip "phase10 offset catalog: DragManager.globalPoint still assumes a centered catalog window (known 8927ff8 assumption), so an offset window mis-maps the drop; frames contract-15/16 captured, saved cell empty"
+fi
+
+echo "== phase 11: settings-preview drag and home drag, no QML errors"
+start_fixture tests/fixtures/empty-edge.json
+sandbox ipc settings open island >/dev/null
+sleep 1.2
+marker=$(date '+%Y-%m-%d %H:%M:%S')
+sleep 0.3
+sandbox click 985 443 move
+sleep 0.12
+sandbox click 985 443 press
+sleep 0.1
+sandbox click 985 500 move
+sleep 0.12
+sandbox click 985 543 move
+sleep 0.2
+sandbox shot "$shots/contract-17-preview-drag.png"
+sandbox click 985 543 release
+settle
+sandbox ipc island dragBegin 1 >/dev/null
+sandbox ipc island dragTo 227 161 >/dev/null
+sandbox ipc island dragEnd >/dev/null
+settle
+errs=$(qml_errors_since "$marker")
+[[ -z "$errs" ]] || fail "QML errors during preview/home drag: $errs"
+ok "settings-preview drag and home drag ran with no QML ReferenceError or scene warning"
 
 echo "== teardown"
 clean_root

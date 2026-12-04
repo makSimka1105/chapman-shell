@@ -6,7 +6,6 @@ import qs.services
 import qs.widgets
 import qs.modules.home
 import qs.modules.notch
-import "../../widgets/grid/GridLayout.js" as Grid
 
 FloatingWindow {
     id: root
@@ -77,13 +76,12 @@ FloatingWindow {
             if (!entry.sizes.includes(size))
                 return;
             const [w, h] = size.split("x").map(Number);
-            const taken = IslandConfig.homeItems.map(i => ({ x: i.col, y: i.row, w: i.span ?? 1, h: i.rowSpan ?? 1 }));
-            const cell = Grid.freeCell(taken, grid.columns, 0, w, h, grid.rows);
+            const cell = IslandConfig.layout.freeCell(w, h, -1);
             if (!cell) {
                 message = "No space";
                 return;
             }
-            IslandConfig.setHomeItems([...IslandConfig.homeItems, { id, enabled: true, col: cell.x, row: cell.y, span: w, rowSpan: h }]);
+            IslandConfig.saveLayout(IslandConfig.layout.withItems([...IslandConfig.homeItems, { id, enabled: true, col: cell.col, row: cell.row, span: w, rowSpan: h }]));
         } else {
             if (!["left", "center", "right"].includes(target))
                 return;

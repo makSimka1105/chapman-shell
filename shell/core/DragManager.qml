@@ -2,7 +2,6 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import qs.services
-import "../widgets/grid/GridLayout.js" as Grid
 
 Singleton {
     id: root
@@ -70,17 +69,17 @@ Singleton {
         const items = IslandConfig.homeItems.slice();
         const index = payload.from === "grid" ? payload.index : items.length;
         items[index] = Object.assign({}, items[index], {id:payload.kind,col:x,row:y,span:w,rowSpan:h,enabled:true});
-        const taken = [{x:x,y:y,w:w,h:h}], displaced = [];
-        items.forEach((item,i) => {
-            if (i === index) return;
-            const sw=item.span ?? 1, sh=item.rowSpan ?? 1;
-            if (Grid.overlaps(taken,item.col,item.row,sw,sh)) displaced.push(i);
-            else taken.push({x:item.col,y:item.row,w:sw,h:sh});
-        });
-        for (const i of displaced) {
-            const item=items[i], free=Grid.freeCell(taken,grid.columns,0,item.span ?? 1,item.rowSpan ?? 1,grid.rows);
+        const model = grid.model;
+        const target = {col:x,row:y,cols:w,rows:h};
+        const others = model.occupancyFor(items).filter(tile => tile.index !== index);
+        const displaced = others.filter(tile => model.intersects(target, tile));
+        const taken = others.filter(tile => displaced.every(entry => entry.index !== tile.index));
+        taken.push(target);
+        for (const tile of displaced) {
+            const free = model.freeCellTaken(taken, tile.cols, tile.rows);
             if (!free) return;
-            taken.push(free); items[i]=Object.assign({},item,{col:free.x,row:free.y});
+            taken.push({col:free.col,row:free.row,cols:tile.cols,rows:tile.rows});
+            items[tile.index] = Object.assign({}, items[tile.index], {col:free.col,row:free.row});
         }
         preview=items;
     }
@@ -114,7 +113,7 @@ Singleton {
             IslandConfig.set("rest",rest);
         } else if (preview) {
             const index=payload.from === "grid" ? payload.index : preview.length-1;
-            IslandConfig.setHomeItems(preview); Qt.callLater(() => settled(index));
+            IslandConfig.saveLayout(IslandConfig.layout.withItems(preview)); Qt.callLater(() => settled(index));
         }
         cancel();
     }
