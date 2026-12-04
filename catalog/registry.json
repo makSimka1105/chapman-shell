@@ -23,6 +23,14 @@
       "description": "Лимиты времени за компьютером, страница usage",
       "icon": "󰄀",
       "compositors": ["niri"]
+    },
+    {
+      "id": "chapman/vpnbon",
+      "name": "VPNbon",
+      "path": "vpnbon",
+      "description": "VPNbon: состояние туннеля, выбор сервера, скорость",
+      "icon": "󰖂",
+      "compositors": ["niri"]
     }
   ]
 }

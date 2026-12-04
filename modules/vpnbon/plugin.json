@@ -1,0 +1,11 @@
+{
+  "id": "chapman/vpnbon",
+  "name": "VPNbon",
+  "version": "1.0.0",
+  "plugin_api": 1,
+  "surfaces": {
+    "widget": "./Widget.qml",
+    "variants": ["1x1", "2x1", "2x2"],
+    "daemon": "./Daemon.qml"
+  }
+}

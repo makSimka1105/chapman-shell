@@ -1,0 +1,132 @@
+import QtQuick
+import qs.core
+import qs.services
+import qs.widgets
+import "."
+
+Rectangle {
+    id: root
+
+    readonly property color tint: Vpnbon.state === "running" ? Theme.accent : Vpnbon.state === "off" ? Theme.textDim : Theme.warning
+
+    radius: Tokens.radiusRow
+    color: Theme.card
+
+    Column {
+        anchors.fill: parent
+        anchors.margins: Tokens.spacingItem
+        spacing: Tokens.spacingHairline
+
+        Item {
+            id: header
+
+            width: parent.width
+            height: Tokens.fontCaption + Tokens.spacingHairline
+
+            Glyph {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                text: Vpnbon.glyph
+                color: root.tint
+                font.pixelSize: Tokens.fontCaption
+            }
+
+            Label {
+                anchors.left: parent.left
+                anchors.leftMargin: Tokens.fontCaption + Tokens.spacingSnug
+                anchors.right: exitLabel.left
+                anchors.rightMargin: Tokens.spacingSnug
+                anchors.verticalCenter: parent.verticalCenter
+                text: Vpnbon.stateWord
+                color: root.tint
+                elide: Text.ElideRight
+                font.pixelSize: Tokens.fontCaption
+            }
+
+            Label {
+                id: exitLabel
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                text: Vpnbon.exitIp
+                visible: text !== ""
+                color: Theme.textDim
+                font.pixelSize: Tokens.fontMicro
+            }
+        }
+
+        ListView {
+            id: list
+
+            width: parent.width
+            height: parent.height - header.height - footer.height - 2 * Tokens.spacingHairline
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            model: Vpnbon.servers
+
+            delegate: Rectangle {
+                id: entry
+
+                required property var modelData
+
+                width: list.width
+                height: Tokens.fontBody + Tokens.spacingTight
+                radius: Tokens.radiusThin
+                color: area.containsMouse ? Qt.alpha(Theme.text, 0.08) : "transparent"
+
+                Label {
+                    anchors.left: parent.left
+                    anchors.leftMargin: Tokens.spacingTight
+                    anchors.right: delay.left
+                    anchors.rightMargin: Tokens.spacingTight
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: entry.modelData.name
+                    color: entry.modelData.name === Vpnbon.current ? Theme.accent : Theme.textDim
+                    elide: Text.ElideRight
+                    font.pixelSize: Tokens.fontMicro
+                }
+
+                Label {
+                    id: delay
+                    anchors.right: parent.right
+                    anchors.rightMargin: Tokens.spacingTight
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: entry.modelData.delay >= 0 ? entry.modelData.delay + " ms" : "-"
+                    color: Theme.faint
+                    font.pixelSize: Tokens.fontMicro
+                }
+
+                MouseArea {
+                    id: area
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Vpnbon.select(entry.modelData.name)
+                }
+            }
+        }
+
+        Label {
+            id: footer
+
+            width: parent.width
+            text: Vpnbon.trafficText
+            color: Theme.textDim
+            elide: Text.ElideRight
+            font.pixelSize: Tokens.fontMicro
+        }
+    }
+
+    Component.onCompleted: Vpnbon.reportVariant("2x2", Vpnbon.stateWord + " " + Vpnbon.servers.length)
+
+    Connections {
+        target: Vpnbon
+
+        function onStateWordChanged() {
+            Vpnbon.reportVariant("2x2", Vpnbon.stateWord + " " + Vpnbon.servers.length);
+        }
+
+        function onServersChanged() {
+            Vpnbon.reportVariant("2x2", Vpnbon.stateWord + " " + Vpnbon.servers.length);
+        }
+    }
+}
