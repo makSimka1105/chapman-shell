@@ -21,13 +21,6 @@ FocusScope {
 
     signal closed
 
-    function show(name) {
-        if (name in pages)
-            page = name;
-        else
-            closed();
-    }
-
     implicitWidth: pageWidth + 2 * side
     implicitHeight: topPadding + bottomPadding + (sub.item?.implicitHeight ?? 0)
     Keys.onEscapePressed: closed()

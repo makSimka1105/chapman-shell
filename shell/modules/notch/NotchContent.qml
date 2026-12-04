@@ -10,6 +10,7 @@ Item {
     id: content
 
     required property Item notch
+    property alias menu: menu
     property alias control: control
     property alias themes: themes
     property alias searchView: searchView
@@ -120,7 +121,7 @@ Item {
         output: notch.output
         opacity: notch.mode === "home" ? 1 : 0
         visible: opacity > 0
-        onPageRequested: page => notch.openControl(page)
+        onPageRequested: page => notch.panel.open(page)
 
         Behavior on opacity {
             NumberAnimation {
@@ -130,6 +131,13 @@ Item {
         }
     }
 
+    PanelMenu {
+        id: menu
+        panel: notch.panel
+        anchors.horizontalCenter: parent.horizontalCenter
+        visible: notch.mode === "menu"
+    }
+
     ControlView {
         id: control
         anchors.horizontalCenter: parent.horizontalCenter
@@ -137,7 +145,7 @@ Item {
         height: implicitHeight
         opacity: notch.mode === "control" ? 1 : 0
         visible: opacity > 0
-        onClosed: notch.state = "home"
+        onClosed: notch.panel.back()
 
         Behavior on opacity {
             NumberAnimation {
@@ -154,7 +162,7 @@ Item {
         height: implicitHeight
         opacity: notch.mode === "themes" ? 1 : 0
         visible: opacity > 0
-        onClosed: notch.close()
+        onClosed: notch.panel.back()
 
         Behavior on opacity {
             NumberAnimation {

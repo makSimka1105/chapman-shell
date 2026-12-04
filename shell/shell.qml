@@ -218,7 +218,7 @@ ShellRoot {
             color: "transparent"
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.namespace: "notch"
-            WlrLayershell.keyboardFocus: notch.state === "search" ? WlrKeyboardFocus.Exclusive : notch.state === "control" || notch.state === "themes" || IslandConfig.homeEditing || IslandConfig.restEditing ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: notch.keyboardNavigation || notch.state === "search" ? WlrKeyboardFocus.Exclusive : notch.state === "control" || notch.state === "themes" || IslandConfig.homeEditing || IslandConfig.restEditing ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
             mask: Region {
                 item: notch
                 Region { item: dropButton }
@@ -252,24 +252,33 @@ ShellRoot {
             }
 
             IpcHandler {
+                target: "panel"
+                function open(id: string): void { notch.panel.open(id); }
+                function back(): void { notch.panel.back(); }
+                function close(): void { notch.panel.close(); }
+                function menu(): void { notch.panel.open("menu"); }
+                function menuFocused(): bool { return notch.menuFocused; }
+                function route(): string { return notch.panel.route; }
+            }
+
+            IpcHandler {
                 target: "notch"
 
                 function open(): void {
                     notch.pinned = true;
-                    notch.state = "home";
+                    notch.panel.open("home");
                 }
 
                 function close(): void {
-                    notch.pinned = false;
-                    notch.state = "rest";
+                    notch.close();
                 }
 
                 function control(page: string): void {
-                    notch.openControl(page || "usage");
+                    notch.panel.open(page || "usage");
                 }
 
                 function themes(): void {
-                    notch.openThemes();
+                    notch.panel.open("themes");
                 }
 
                 function state(): string {

@@ -10,7 +10,7 @@ Item {
     required property string output
     property string state: "rest"
     property bool pinned
-    readonly property string mode: DragManager.active ? (DragManager.payload.rest ? "rest" : "home") : IslandConfig.restEditing ? "rest" : state === "control" || state === "themes" || state === "search" ? state : Notifications.current ? "notification" : Osd.active && state === "rest" ? "osd" : Reactions.any && state === "rest" ? "reaction" : state
+    readonly property string mode: DragManager.active ? (DragManager.payload.rest ? "rest" : "home") : IslandConfig.restEditing ? "rest" : state === "menu" || state === "control" || state === "themes" || state === "search" ? state : Notifications.current ? "notification" : Osd.active && state === "rest" ? "osd" : Reactions.any && state === "rest" ? "reaction" : state
 
     readonly property int restWidth: typeof IslandConfig.data.rest.layout.width === "number" ? IslandConfig.data.rest.layout.width : IslandConfig.data.size.restWidth > 0 ? IslandConfig.data.size.restWidth : 340
     readonly property int restHeight: IslandConfig.data.size.restHeight > 0 ? IslandConfig.data.size.restHeight : 40
@@ -35,10 +35,11 @@ Item {
             reaction: 22,
             control: 32,
             themes: 36,
+            menu: 32,
             search: 36
         })
     readonly property real widest: Math.max(restWidth, homeSize.width, notificationSize.width, content.control.implicitWidth, content.themes.implicitWidth, content.searchView.implicitWidth)
-    readonly property size goal: mode === "control" ? Qt.size(content.control.implicitWidth, content.control.implicitHeight) : mode === "themes" ? Qt.size(content.themes.implicitWidth, content.themes.implicitHeight) : mode === "search" ? Qt.size(content.searchView.implicitWidth, content.searchView.implicitHeight) : sizes[mode]
+    readonly property size goal: mode === "menu" ? Qt.size(content.menu.implicitWidth, content.menu.implicitHeight) : mode === "control" ? Qt.size(content.control.implicitWidth, content.control.implicitHeight) : mode === "themes" ? Qt.size(content.themes.implicitWidth, content.themes.implicitHeight) : mode === "search" ? Qt.size(content.searchView.implicitWidth, content.searchView.implicitHeight) : sizes[mode]
 
     readonly property int morphDuration: Tokens.durationSlow
     readonly property bool hoverOpen: IslandConfig.data.behavior.hoverOpen
@@ -50,22 +51,48 @@ Item {
     readonly property real flare: mode === "rest" ? 9 : mode === "home" ? 26 : 18
     readonly property real swell: press.pressed ? 1 - 4 / Math.max(goal.width, goal.height) : hover.hovered ? 1 + 6 / Math.max(goal.width, goal.height) : 1
 
-    function openControl(page) {
-        closeDelay.stop();
-        content.control.show(page);
-        state = "control";
-        content.control.forceActiveFocus();
+    property bool keyboardNavigation: false
+    readonly property bool menuFocused: content.menu.activeFocus && Window.active
+    readonly property alias panel: registry
+    PanelRegistry {
+        id: registry
+        onRouteChanged: {
+            closeDelay.stop();
+            if (route !== "menu") content.menu.focus = false;
+            if (route !== "home" && route !== "menu" && !stack.includes("menu"))
+                root.keyboardNavigation = false;
+            if (!route) {
+                root.keyboardNavigation = false;
+                root.pinned = false;
+                root.state = "rest";
+            } else if (route === "home" || route === "menu" || route === "themes") {
+                root.state = route;
+                if (route === "home" && root.keyboardNavigation) {
+                    content.homeView.forceActiveFocus();
+                } else if (route === "menu") {
+                    root.keyboardNavigation = true;
+                    root.pinned = true;
+                    content.menu.forceActiveFocus();
+                } else if (route === "themes") {
+                    root.pinned = true;
+                    content.themes.open();
+                }
+            } else {
+                content.control.page = route === "limits" ? "usage" : route;
+                root.state = "control";
+                content.control.forceActiveFocus();
+            }
+        }
     }
 
-    function openThemes() {
-        if (state === "themes") {
-            close();
-            return;
-        }
-        closeDelay.stop();
-        content.themes.open();
-        pinned = true;
-        state = "themes";
+    onStateChanged: {
+        if (state === "home") registry.open("home");
+        else if (state === "rest" && registry.route) registry.close();
+    }
+
+    Keys.onEscapePressed: event => {
+        if (state === "home") registry.back();
+        else event.accepted = false;
     }
 
     function toggleSearch(query) {
@@ -74,6 +101,7 @@ Item {
             return;
         }
         closeDelay.stop();
+        registry.close();
         pinned = true;
         state = "search";
         content.searchView.open(query);
