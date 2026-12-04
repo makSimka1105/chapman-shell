@@ -235,6 +235,30 @@ FloatingWindow {
         }
     }
 
+    IpcHandler {
+        target: "presets"
+
+        function list(): string {
+            return JSON.stringify({ ok: true, presets: IslandConfig.presets.map(entry => ({ name: entry.name, created: entry.created })), undo: IslandConfig.canUndo });
+        }
+
+        function save(name: string): string {
+            return JSON.stringify(IslandConfig.savePreset(name));
+        }
+
+        function apply(name: string, confirm: bool): string {
+            return JSON.stringify(IslandConfig.applyPreset(name, confirm));
+        }
+
+        function remove(name: string): string {
+            return JSON.stringify(IslandConfig.removePreset(name));
+        }
+
+        function undo(): string {
+            return JSON.stringify(IslandConfig.undoPreset());
+        }
+    }
+
     Item {
         anchors.fill: parent
         focus: true
