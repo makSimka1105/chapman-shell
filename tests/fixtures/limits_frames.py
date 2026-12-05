@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import json
 import struct
 import sys
 import zlib
@@ -8,7 +9,6 @@ def load(path):
     data = open(path, "rb").read()
     pos = 8
     width = height = None
-    depth = 8
     color = 6
     payload = b""
     while pos < len(data):
@@ -46,21 +46,38 @@ def load(path):
                 line[index] = (line[index] + nearest) & 255
         rows.append(line)
         previous = line
-    return rows, channels
+    return rows, channels, width, height
 
 
 def pixel(rows, channels, x, y):
     return rows[y][x * channels], rows[y][x * channels + 1], rows[y][x * channels + 2]
 
 
+def matches(kind, red, green, blue):
+    if kind == "red":
+        return red > 120 and red > green + 60 and red > blue + 60
+    if kind == "bright":
+        return red > 200 and green > 200 and blue > 200
+    if kind == "track":
+        return max(red, green, blue) - min(red, green, blue) <= 6 and 28 <= max(red, green, blue) <= 62
+    return max(red, green, blue) > 60
+
+
+def region(width, height, argv):
+    if len(argv) < 4:
+        return 0, 0, width, height
+    x0, y0, x1, y1 = [int(value) for value in argv[:4]]
+    return max(0, x0), max(0, y0), min(width, x1), min(height, y1)
+
+
 def sample(path, x, y):
-    rows, channels = load(path)
+    rows, channels, _, _ = load(path)
     print("%d %d %d" % pixel(rows, channels, int(x), int(y)))
 
 
 def diff(first, second, x, y, width, height):
-    left, left_channels = load(first)
-    right, right_channels = load(second)
+    left, left_channels, _, _ = load(first)
+    right, right_channels, _, _ = load(second)
     changed = 0
     for row in range(int(y), int(y) + int(height)):
         for column in range(int(x), int(x) + int(width)):
@@ -72,7 +89,7 @@ def diff(first, second, x, y, width, height):
 
 
 def run(path, red, green, blue, distance):
-    rows, channels = load(path)
+    rows, channels, _, _ = load(path)
     red, green, blue, distance = int(red), int(green), int(blue), int(distance)
     longest = 0
     for line in rows:
@@ -84,6 +101,25 @@ def run(path, red, green, blue, distance):
     print(longest)
 
 
+def bars(path, kind, argv):
+    rows, channels, width, height = load(path)
+    x0, y0, x1, y1 = region(width, height, argv)
+    widest = []
+    for y in range(y0, y1):
+        total = sum(1 for x in range(x0, x1) if matches(kind, *pixel(rows, channels, x, y)))
+        if total >= 5:
+            widest.append((y, total))
+    groups = []
+    for y, size in widest:
+        last = groups[-1] if groups else None
+        if last and y == last[-1][0] + 1 and abs(size - last[-1][1]) <= 6:
+            last.append((y, size))
+        else:
+            groups.append([(y, size)])
+    found = [{"y0": group[0][0], "y1": group[-1][0], "width": sorted(item[1] for item in group)[len(group) // 2]} for group in groups if 4 <= len(group) <= 6]
+    print(json.dumps(found))
+
+
 if __name__ == "__main__":
     command = sys.argv[1]
     if command == "sample":
@@ -92,5 +128,7 @@ if __name__ == "__main__":
         diff(*sys.argv[2:])
     elif command == "run":
         run(*sys.argv[2:])
+    elif command == "bars":
+        bars(sys.argv[2], sys.argv[3], sys.argv[4:])
     else:
-        raise SystemExit("usage: limits_frames.py sample|diff|run ...")
+        raise SystemExit("usage: limits_frames.py sample|diff|run|bars ...")

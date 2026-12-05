@@ -61,10 +61,10 @@ Item {
         if (windows.length === 0)
             return { figure: "-", unit: "limits unavailable", segments: [] };
         const first = windows[0];
-        const tight = windows.some(entry => entry.used > 0.85);
+        const warn = Usage.statusWarn(item.status) || windows.some(entry => entry.used > 0.85);
         return {
-            chip: first.resets_at ? "resets in " + Usage.untilText(new Date(first.resets_at)) : Usage.statusText(item.status),
-            warn: tight,
+            chip: Usage.statusWarn(item.status) ? Usage.statusText(item.status) : first.resets_at ? "resets in " + Usage.untilText(new Date(first.resets_at)) : Usage.statusText(item.status),
+            warn: warn,
             figure: Math.round(first.used * 100) + "%",
             unit: windows.slice(1).map(entry => Math.round(entry.used * 100) + "% " + entry.label).join(" · "),
             segments: [{ ratio: first.used, color: item.color }]
@@ -115,6 +115,7 @@ Item {
                 status: Usage.sources.map(item => item.status),
                 panel: root.panel,
                 bars: bars,
+                rows: Usage.overviewRows.map(entry => ({ title: entry.title, bar: entry.showBar })),
                 gateway: Usage.gatewayState,
                 gatewayModels: Usage.gatewayModels
             });

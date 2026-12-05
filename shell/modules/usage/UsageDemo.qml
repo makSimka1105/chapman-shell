@@ -5,8 +5,4 @@ QtObject {
     function fixture(variant) {
         return Data.demoState(variant);
     }
-
-    function variants() {
-        return Data.variants();
-    }
 }

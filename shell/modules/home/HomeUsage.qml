@@ -2,14 +2,11 @@ import QtQuick
 import qs.core
 import qs.services
 import qs.widgets
-import qs.modules.usage
 
 Item {
     id: root
 
-    property string variant: ""
-    readonly property var demo: variant === "" ? null : fixtures.fixture(variant)
-    readonly property bool known: demo !== null || Usage.known
+    readonly property bool known: Usage.known
     readonly property int cellWidth: 64
     readonly property int cellHeight: 36
     readonly property var cells: [
@@ -22,16 +19,11 @@ Item {
 
     signal clicked
 
-    UsageDemo {
-        id: fixtures
-    }
-
     width: parent.width
     height: parent.height
 
     function live(id) {
-        const item = demo ? (demo.sources.find(entry => entry.id === id) ?? ({})) : Usage.source(id);
-        return item.live ?? ({});
+        return Usage.source(id).live ?? ({});
     }
 
     function windowOf(id, windowId) {

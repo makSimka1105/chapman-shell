@@ -10,6 +10,7 @@ Column {
     property string note
     property real used: 0
     property real pace: -1
+    property bool showBar: true
     property color tint: Theme.accent
 
     spacing: Tokens.spacingCompact
@@ -35,6 +36,7 @@ Column {
     }
 
     Rectangle {
+        visible: root.showBar
         width: parent.width
         height: Tokens.trackHeight
         radius: Tokens.radiusBar

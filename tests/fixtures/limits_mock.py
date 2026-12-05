@@ -17,6 +17,19 @@ def mode():
         return {}
 
 
+def hits():
+    try:
+        return json.loads((ROOT / "hits.json").read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def count(name):
+    counters = hits()
+    counters[name] = counters.get(name, 0) + 1
+    (ROOT / "hits.json").write_text(json.dumps(counters))
+
+
 def resets_at(days):
     return (datetime.now(timezone.utc) + timedelta(days=days)).isoformat(timespec="seconds")
 
@@ -78,13 +91,19 @@ def qwen():
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split("?")[0]
-        if path == "/openrouter/key":
+        agent = self.headers.get("User-Agent") or ""
+        if agent == "" or agent.startswith("Python-urllib"):
+            code, body = 403, {"error": {"message": "agent rejected"}}
+        elif path == "/openrouter/key":
+            count("openrouter")
             code, body = 200, openrouter()
         elif path == "/openrouter/models":
             code, body = 200, {"data": [{"id": "qwen/qwen3-coder", "pricing": {"prompt": "0.0000003", "completion": "0.0000012", "input_cache_read": "0.00000006"}}]}
         elif path == "/codex/usage":
+            count("codex")
             code, body = codex()
         elif path == "/qwen/models":
+            count("qwen")
             code, body = qwen()
         else:
             code, body = 404, {"error": {"message": "not found"}}

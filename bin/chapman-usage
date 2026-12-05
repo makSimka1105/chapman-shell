@@ -31,6 +31,8 @@ RECENT_DAYS = 2
 WINDOW_DAYS = 7
 MODEL_DAYS = 30
 PRICE_CACHE_SECONDS = 86400
+QWEN_LIVENESS_SECONDS = 1800
+QWEN_MODELS_SECONDS = 86400
 FIELDS = ("i", "o", "cr", "cw", "reqs", "eq")
 CODEX_WINDOWS = (("primary", "five_hour"), ("secondary", "seven_day"))
 CODEX_GLOB = "*/*/*/rollout-*.jsonl"
@@ -44,8 +46,8 @@ PROFILE_ALIASES = {
     "or": "openrouter",
     "free": "openrouter",
     "token-plan": "qwen-token-plan",
-    "qwen-token-plan": "qwen-token-plan",
 }
+SOURCE_IDS = {source["id"] for source in SOURCES}
 
 
 class Event(NamedTuple):
@@ -168,17 +170,24 @@ def codex_live():
     token = codex_token()
     if not token:
         return {"windows": [], "plan": None}, "not logged in"
+    status = "ok"
     try:
         reply = get_json(CODEX_URL, token)
-    except (OSError, ValueError):
+    except urllib.error.HTTPError as error:
         reply = {}
+        status = "unauthorized" if error.code in (401, 403) else f"http {error.code}"
+    except OSError:
+        reply = {}
+        status = "network error"
+    except ValueError:
+        reply = {}
+        status = "unexpected reply"
     windows = codex_windows(reply.get("rate_limit") or {})
     if windows:
-        return {"windows": windows, "plan": reply.get("plan_type")}, "ok"
+        return {"windows": windows, "plan": reply.get("plan_type")}, status
     limits = codex_latest_limits()
-    if not limits:
-        return {"windows": [], "plan": None}, "no data yet"
-    return {"windows": codex_windows(limits), "plan": None}, "ok"
+    windows = codex_windows(limits) if limits else []
+    return {"windows": windows, "plan": None}, status if status != "ok" else "no data yet"
 
 
 def openrouter_live():
@@ -210,26 +219,45 @@ def openrouter_live():
     return live, "ok" if spend is not None else "active, no spend data"
 
 
-def cached_model_count():
-    return load(QWEN_MODELS, {}).get("models")
+def qwen_cached_models(cache):
+    if cache.get("models_at", 0) + QWEN_MODELS_SECONDS > time.time():
+        return cache.get("models")
+    return None
+
+
+def qwen_record(state, models, models_at):
+    save(QWEN_MODELS, {"checked_at": time.time(), "state": state, "models": models, "models_at": models_at})
+
+
+def qwen_status(state):
+    if state == "active":
+        return "ok"
+    return "key dead" if state == "dead" else "network error"
 
 
 def qwen_live():
+    cache = load(QWEN_MODELS, {})
+    models = qwen_cached_models(cache)
     token = key_token("qwen-token-plan")
     if not token:
-        return {"state": "none", "models": cached_model_count()}, "not logged in"
+        return {"state": "none", "models": models}, "not logged in"
+    if cache.get("state") and time.time() < cache.get("checked_at", 0) + QWEN_LIVENESS_SECONDS:
+        return {"state": cache["state"], "models": models}, qwen_status(cache["state"])
     try:
         reply = get_json(f"{QWEN_URL}/models", token)
     except urllib.error.HTTPError as error:
         state = "dead" if error.code in (401, 403) else "error"
-        return {"state": state, "models": cached_model_count()}, "key dead" if state == "dead" else f"http {error.code}"
+        qwen_record(state, models, cache.get("models_at", 0))
+        return {"state": state, "models": models}, "key dead" if state == "dead" else f"http {error.code}"
     except OSError:
-        return {"state": "error", "models": cached_model_count()}, "network error"
+        qwen_record("error", models, cache.get("models_at", 0))
+        return {"state": "error", "models": models}, "network error"
     except ValueError:
-        return {"state": "error", "models": cached_model_count()}, "unexpected reply"
-    models = len(reply.get("data") or [])
-    save(QWEN_MODELS, {"models": models})
-    return {"state": "active", "models": models}, "ok"
+        qwen_record("error", models, cache.get("models_at", 0))
+        return {"state": "error", "models": models}, "unexpected reply"
+    count = len(reply.get("data") or [])
+    qwen_record("active", count, time.time())
+    return {"state": "active", "models": count}, "ok"
 
 
 FETCHERS = {"openrouter": openrouter_live, "codex": codex_live, "qwen-token-plan": qwen_live}
@@ -520,6 +548,16 @@ def build_sources():
     return sources
 
 
+def prune(store, kept):
+    for day in list(store):
+        sources = store[day]
+        for source in list(sources):
+            if source not in kept:
+                del sources[source]
+        if not sources:
+            del store[day]
+
+
 def main():
     full = "--full" in sys.argv or not STORE.exists()
     store = load(STORE, {})
@@ -528,6 +566,7 @@ def main():
     merge(store, codex_events(full, start), hours)
     merge(store, qwen_events(full, EVENT_IDS, start), hours)
     merge(store, hermes_events(EVENT_IDS, start), hours)
+    prune(store, SOURCE_IDS)
     save(STORE, store)
     today = date.today()
     window = [(today - timedelta(days=back)).isoformat() for back in range(WINDOW_DAYS - 1, -1, -1)]

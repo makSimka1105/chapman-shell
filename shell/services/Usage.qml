@@ -11,6 +11,7 @@ Singleton {
     readonly property var sourceIds: sources.map(item => item.id)
     readonly property var subscriptionIds: sources.filter(item => item.kind === "subscription").map(item => item.id)
     readonly property var keyIds: sources.filter(item => item.kind === "key").map(item => item.id)
+    readonly property var gatewayIds: sources.filter(item => item.kind === "gateway").map(item => item.id)
     readonly property var tokenIds: sourceIds.filter(id => hasTokens(id))
     readonly property var windowDays: cache.window ?? []
     readonly property var months: cache.months ?? []
@@ -37,6 +38,28 @@ Singleton {
                 }))), [])
     readonly property var nearestWindow: limitWindows.reduce((best, item) => !best || new Date(item.window.resets_at) < new Date(best.window.resets_at) ? item : best, null)
     readonly property var tightWindow: limitWindows.reduce((best, item) => !best || item.window.used > best.window.used ? item : best, null)
+    readonly property var overviewRows: limitWindows.map(entry => ({
+                title: sourceName(entry.id) + ", " + entry.window.label,
+                note: Math.round(entry.window.used * 100) + "% · resets " + untilText(new Date(entry.window.resets_at)),
+                used: entry.window.used,
+                pace: windowPace(entry.window.id, new Date(entry.window.resets_at)),
+                showBar: true,
+                tint: sourceColor(entry.id)
+            })).concat(keyIds.filter(id => (source(id).live?.limit ?? 0) > 0).map(id => ({
+                title: sourceName(id) + ", cycle",
+                note: moneyText(source(id).live.spend ?? 0) + " of " + moneyText(source(id).live.limit) + " · " + resetText(source(id).live.resets_at),
+                used: (source(id).live.spend ?? 0) / source(id).live.limit,
+                pace: -1,
+                showBar: true,
+                tint: sourceColor(id)
+            }))).concat(gatewayIds.map(id => ({
+                title: sourceName(id),
+                note: gatewayText(id) + " · " + (gatewayModels === null ? "no models" : gatewayModels + " models"),
+                used: 0,
+                pace: -1,
+                showBar: false,
+                tint: sourceColor(id)
+            })))
     readonly property var statusTexts: ({
             "ok": "ok",
             "out of budget": "out of budget",
@@ -44,6 +67,7 @@ Singleton {
             "active, no spend data": "active",
             "no data yet": "no data yet",
             "key dead": "key dead",
+            "unauthorized": "sign-in required",
             "network error": "network error",
             "unexpected reply": "unexpected reply"
         })

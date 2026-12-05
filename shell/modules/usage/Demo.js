@@ -82,7 +82,3 @@ function demoState(variant) {
         ]
     };
 }
-
-function variants() {
-    return ["ok", "warn", "exhausted"];
-}
