@@ -20,7 +20,7 @@
       "id": "chapman/limits",
       "name": "Limits",
       "path": "limits",
-      "description": "Лимиты времени за компьютером, страница usage",
+      "description": "Лимиты LLM: OpenRouter, OpenAI Codex, Qwen token-plan; страница usage",
       "icon": "󰄀",
       "compositors": ["niri"]
     },

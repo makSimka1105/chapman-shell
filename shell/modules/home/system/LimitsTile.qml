@@ -6,17 +6,27 @@ import qs.widgets
 SystemTile {
     id: root
 
+    readonly property var sources: [
+        { id: "codex", label: "codex 5 h", used: Usage.windowUsed("codex", "five_hour") },
+        { id: "codex", label: "codex 7 d", used: Usage.windowUsed("codex", "seven_day") },
+        { id: "openrouter", label: "openrouter cycle", used: Usage.openRouterUsed },
+        { id: "qwen-token-plan", label: "qwen key", used: -1 }
+    ]
+
     icon: "󰄧"
     iconColor: Theme.accent
     pulseKey: root.sources.length
-    value: root.sources.length > 0 ? Math.round(root.sources[0].used * 100) + "%" : ""
+    value: root.sources.length > 0 ? root.figure(root.sources[0]) : ""
 
-    readonly property var sources: ["claude", "codex", "opencode-go"].map(id => ({ id: id, used: Usage.windowUsed(id, "five_hour") })).filter(entry => Usage.hasTokens(entry.id) || entry.used > 0)
+    function figure(entry) {
+        return entry.used < 0 ? Usage.gatewayState : Math.round(entry.used * 100) + "%";
+    }
 
     component Bar: Column {
         id: bar
 
         property string source: ""
+        property string label: ""
         property real used: 0
 
         width: parent ? parent.width : 0
@@ -25,19 +35,20 @@ SystemTile {
         Row {
             width: parent.width
 
-            Label { text: Usage.sourceName(bar.source); color: Theme.textDim; font.pixelSize: Tokens.fontMicro; font.weight: Font.DemiBold }
-            Item { width: parent.width - 74; height: 1 }
-            Label { text: Math.round(bar.used * 100) + "%"; font.pixelSize: Tokens.fontMicro; font.weight: Font.DemiBold }
+            Label { text: bar.label; color: Theme.textDim; font.pixelSize: Tokens.fontMicro; font.weight: Font.DemiBold }
+            Item { width: parent.width - 96; height: 1 }
+            Label { text: bar.used < 0 ? Usage.gatewayState : Math.round(bar.used * 100) + "%"; color: bar.used > 0.85 ? Theme.warning : Theme.text; font.pixelSize: Tokens.fontMicro; font.weight: Font.DemiBold }
         }
 
         Rectangle {
+            visible: bar.used >= 0
             width: parent.width
             height: 4
             radius: 2
             color: Theme.faint
 
             Rectangle {
-                width: parent.width * Math.min(1, bar.used)
+                width: parent.width * Math.min(1, Math.max(0, bar.used))
                 height: parent.height
                 radius: 2
                 color: bar.used > 0.85 ? Theme.warning : Usage.sourceColor(bar.source)
@@ -65,20 +76,20 @@ SystemTile {
                 visible: !root.compact
                 width: parent.width - 22
                 elide: Text.ElideRight
-                text: root.sources.length > 0 ? root.sources[0].id : "Limits"
+                text: root.sources.length > 0 ? Usage.sourceName(root.sources[0].id) : "Limits"
                 font.pixelSize: Tokens.fontBody
                 font.weight: Font.DemiBold
             }
-
         }
 
         Repeater {
-            model: root.large ? root.sources.slice(0, 2) : []
+            model: root.large ? root.sources : []
 
             Bar {
                 required property var modelData
 
                 source: modelData.id
+                label: modelData.label
                 used: modelData.used
             }
         }

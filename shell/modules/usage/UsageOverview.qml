@@ -27,8 +27,8 @@ Column {
                 pace: Usage.windowPace(entry.window.id, new Date(entry.window.resets_at)),
                 tint: Usage.sourceColor(entry.id)
             })).concat(Usage.keyIds.filter(id => (Usage.source(id).live?.limit ?? 0) > 0).map(id => ({
-                title: Usage.sourceName(id) + ", key",
-                note: Usage.moneyText(Usage.source(id).live.spend ?? 0) + " of " + Usage.moneyText(Usage.source(id).live.limit),
+                title: Usage.sourceName(id) + ", cycle",
+                note: Usage.moneyText(Usage.source(id).live.spend ?? 0) + " of " + Usage.moneyText(Usage.source(id).live.limit) + " · " + Usage.resetText(Usage.source(id).live.resets_at),
                 used: (Usage.source(id).live.spend ?? 0) / Usage.source(id).live.limit,
                 pace: -1,
                 tint: Usage.sourceColor(id)

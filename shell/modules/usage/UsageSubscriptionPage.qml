@@ -9,6 +9,7 @@ Column {
     required property string source
     readonly property var item: Usage.source(source)
     readonly property var windows: item.live?.windows ?? []
+    readonly property string plan: item.live?.plan ?? ""
     readonly property real input: Usage.total(source, "i")
     readonly property real output: Usage.total(source, "o")
     readonly property real requests: Usage.total(source, "reqs")
@@ -17,12 +18,12 @@ Column {
     readonly property var cards: windows.map(entry => ({
                 title: entry.label,
                 value: Math.round(entry.used * 100) + "%",
-                note: "resets in " + Usage.untilText(new Date(entry.resets_at))
+                note: entry.resets_at ? "resets in " + Usage.untilText(new Date(entry.resets_at)) : "no reset date"
             })).concat([
         { title: "Tokens " + Usage.sinceLabel, value: Usage.tokensText(sinceInput + sinceOutput), note: "in " + Usage.tokensText(sinceInput) + " · out " + Usage.tokensText(sinceOutput) },
         { title: "Equivalent " + Usage.sinceLabel, value: Usage.moneyText(Usage.sinceTotal(source, "eq")), note: "by API price" },
         { title: "Requests, 7d", value: Math.round(requests).toString(), note: requests > 0 ? Usage.tokensText((input + output) / requests) + " per request" : "none" },
-        { title: "Status", value: Usage.statusText(item.status), note: item.provider }
+        { title: "Plan", value: plan === "" ? "-" : plan, note: Usage.statusText(item.status) }
     ]).slice(0, 4)
 
     spacing: Tokens.spacingMedium
@@ -57,9 +58,9 @@ Column {
 
                 width: parent.width
                 title: modelData.label
-                note: Math.round(modelData.used * 100) + "% · resets " + Usage.untilText(new Date(modelData.resets_at))
+                note: Math.round(modelData.used * 100) + "% · " + (modelData.resets_at ? "resets in " + Usage.untilText(new Date(modelData.resets_at)) : "no reset date")
                 used: modelData.used
-                pace: Usage.windowPace(modelData.id, new Date(modelData.resets_at))
+                pace: modelData.resets_at ? Usage.windowPace(modelData.id, new Date(modelData.resets_at)) : -1
                 tint: Usage.sourceColor(root.source)
             }
         }

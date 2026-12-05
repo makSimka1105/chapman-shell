@@ -28,6 +28,8 @@ Singleton {
     readonly property real openRouterSpend: source("openrouter").live?.spend ?? 0
     readonly property real openRouterLimit: source("openrouter").live?.limit ?? 0
     readonly property real openRouterUsed: openRouterLimit > 0 ? openRouterSpend / openRouterLimit : 0
+    readonly property var gatewayModels: source("qwen-token-plan").live?.models ?? null
+    readonly property string gatewayState: gatewayText("qwen-token-plan")
     readonly property real keySpend: keyIds.reduce((sum, id) => sum + (source(id).live?.spend ?? 0), 0)
     readonly property var limitWindows: subscriptionIds.reduce((all, id) => all.concat((source(id).live?.windows ?? []).filter(item => item.used !== null).map(item => ({
                     id: id,
@@ -39,9 +41,11 @@ Singleton {
             "ok": "ok",
             "out of budget": "out of budget",
             "not logged in": "not signed in",
-            "no usage endpoint": "no limit endpoint",
             "active, no spend data": "active",
-            "network error": "network error"
+            "no data yet": "no data yet",
+            "key dead": "key dead",
+            "network error": "network error",
+            "unexpected reply": "unexpected reply"
         })
     readonly property color inputColor: "#9ab8e8"
     readonly property color outputColor: "#f2a66b"
@@ -62,7 +66,27 @@ Singleton {
     }
 
     function statusWarn(status) {
-        return !(status in statusTexts) || status === "out of budget" || status === "network error";
+        return status !== "ok" && status !== "active, no spend data";
+    }
+
+    function gatewayText(id) {
+        const state = source(id).live?.state;
+        if (state === "active")
+            return "active";
+        if (state === "dead")
+            return "dead";
+        return "unknown";
+    }
+
+    function gatewayWarn(id) {
+        return source(id).live?.state !== "active";
+    }
+
+    function resetText(iso) {
+        const moment = new Date(iso ?? 0);
+        if (isNaN(moment.getTime()) || moment.getTime() <= 0)
+            return "no reset date";
+        return "resets " + Qt.formatDate(moment, "dd.MM");
     }
 
     function source(id) {

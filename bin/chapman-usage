@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 import json
 import os
-import subprocess
 import sys
 import time
 import urllib.error
@@ -12,9 +11,8 @@ from typing import NamedTuple
 
 HOME = Path.home()
 KEYS_DIR = HOME / ".secrets/llm"
-CLAUDE_CREDENTIALS = HOME / ".claude/.credentials.json"
-CLAUDE_PROJECTS = HOME / ".claude/projects"
-CLAUDE_PRICES = HOME / ".claude/pricing-cache.json"
+CODEX_AUTH = HOME / ".codex/auth.json"
+PI_AUTH = HOME / ".pi/agent/auth.json"
 CODEX_SESSIONS = HOME / ".codex/sessions"
 QWEN_PROFILES = (HOME / ".local/state/qwen", HOME / ".local/share/qwen-profiles")
 HERMES_DATABASE = HOME / ".hermes/state.db"
@@ -22,41 +20,32 @@ STORE = HOME / ".local/share/chapman-shell/usage-days.json"
 START = HOME / ".local/share/chapman-shell/usage-start"
 HISTORY = HOME / ".local/share/chapman-shell/usage-history.json"
 OPENROUTER_MODELS = HOME / ".cache/chapman-shell/or-models.json"
+QWEN_MODELS = HOME / ".cache/chapman-shell/qwen-models.json"
 OUTPUT = Path(os.environ["XDG_RUNTIME_DIR"]) / "chapman-usage.json"
-CLAUDE_URL = "https://claude.ai/api/oauth/usage"
-OPENCODE_AUTH = HOME / ".local/share/opencode/auth.json"
-OPENCODE_URL = "https://opencode.ai/api/experimental/usage/limits"
-CLAUDE_CURL = "curl_chrome136"
-LITELLM_URL = "https://litellm.data-light.ru"
-OPENROUTER_URL = "https://openrouter.ai/api/v1"
+OPENROUTER_URL = os.environ.get("CHAPMAN_USAGE_OPENROUTER_URL", "https://openrouter.ai/api/v1")
+CODEX_URL = os.environ.get("CHAPMAN_USAGE_CODEX_URL", "https://chatgpt.com/backend-api/codex/usage")
+QWEN_URL = os.environ.get("CHAPMAN_USAGE_QWEN_URL", "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1")
 TIMEOUT = 10
+USER_AGENT = "chapman-shell-usage/1.0"
 RECENT_DAYS = 2
 WINDOW_DAYS = 7
 MODEL_DAYS = 30
 PRICE_CACHE_SECONDS = 86400
 FIELDS = ("i", "o", "cr", "cw", "reqs", "eq")
-CLAUDE_WINDOWS = (("five_hour", "5 часов"), ("seven_day", "неделя"))
 CODEX_WINDOWS = (("primary", "five_hour"), ("secondary", "seven_day"))
-CODEX_LABELS = {300: "5 часов", 10080: "неделя"}
 CODEX_GLOB = "*/*/*/rollout-*.jsonl"
-PROVIDERS = {
-    "course-1": "litellm",
-    "course-2": "litellm",
-    "openrouter": "openrouter",
-}
-IGNORED_KEYS = {"hackathon"}
-PROFILE_ALIASES = {"course": "course-1", "or": "openrouter", "free": "openrouter"}
-SUBSCRIPTIONS = (
-    {"id": "claude", "name": "Claude", "color": "#e3a15b", "provider": "anthropic"},
-    {"id": "codex", "name": "ChatGPT", "color": "#9be37f", "provider": "openai"},
-    {"id": "opencode-go", "name": "OpenCode Go", "color": "#d39bff", "provider": "opencode"},
+SOURCES = (
+    {"id": "openrouter", "kind": "key", "name": "OpenRouter", "color": "#8fb4ff", "provider": "openrouter"},
+    {"id": "codex", "kind": "subscription", "name": "OpenAI Codex", "color": "#9be37f", "provider": "openai"},
+    {"id": "qwen-token-plan", "kind": "gateway", "name": "Qwen token-plan", "color": "#6fd3e8", "provider": "qwen"},
 )
-KEY_STYLES = {
-    "openrouter": ("OpenRouter", "#8fb4ff"),
-    "course-1": ("Курс 1", "#7fd8b4"),
-    "course-2": ("Курс 2", "#c3a6f2"),
+EVENT_IDS = {"openrouter", "qwen-token-plan"}
+PROFILE_ALIASES = {
+    "or": "openrouter",
+    "free": "openrouter",
+    "token-plan": "qwen-token-plan",
+    "qwen-token-plan": "qwen-token-plan",
 }
-SPARE_COLORS = ("#f2d36b", "#6fd3e8", "#e88f6f", "#b6e06b")
 
 
 class Event(NamedTuple):
@@ -88,53 +77,38 @@ def save(path, value):
 
 
 def get_json(url, token):
-    request = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}", "Accept": "application/json"})
+    request = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}", "Accept": "application/json", "User-Agent": USER_AGENT})
     with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
         return json.load(response)
 
 
-def claude_windows(reply):
-    windows = []
-    for window_id, label in CLAUDE_WINDOWS:
-        entry = reply.get(window_id) or {}
-        used = entry.get("utilization")
-        windows.append({
-            "id": window_id,
-            "label": label,
-            "used": None if used is None else round(used / 100, 4),
-            "resets_at": entry.get("resets_at"),
-        })
-    return windows
+def span_label(seconds):
+    if not seconds:
+        return "limit"
+    if seconds >= 86400:
+        return f"{round(seconds / 86400)} d"
+    return f"{round(seconds / 3600)} h"
 
 
-def claude_live():
+def key_token(name):
     try:
-        token = json.loads(CLAUDE_CREDENTIALS.read_text())["claudeAiOauth"]["accessToken"]
-        run = subprocess.run(
-            [CLAUDE_CURL, "-sS", "--max-time", str(TIMEOUT), "-H", "@-", "-H", "Accept: application/json", CLAUDE_URL],
-            input=f"Authorization: Bearer {token}\n",
-            capture_output=True,
-            text=True,
-            timeout=TIMEOUT + 5,
-        )
-        if run.returncode != 0:
-            return {"windows": []}, f"curl error {run.returncode}"
-        reply = json.loads(run.stdout)
-        if "five_hour" not in reply:
-            return {"windows": []}, "unexpected reply"
-        return {"windows": claude_windows(reply)}, "ok"
-    except FileNotFoundError:
-        return {"windows": []}, "not logged in"
-    except (KeyError, ValueError, subprocess.TimeoutExpired):
-        return {"windows": []}, "unexpected reply"
+        return (KEYS_DIR / f"{name}.key").read_text().strip()
+    except OSError:
+        return None
 
 
-def codex_logged_in():
+def read_token(path, *keys):
     try:
-        run = subprocess.run(["codex", "login", "status"], capture_output=True, text=True, timeout=TIMEOUT)
-    except (FileNotFoundError, subprocess.TimeoutExpired):
-        return False
-    return run.returncode == 0 and "Logged in" in run.stdout + run.stderr
+        value = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+    for key in keys:
+        value = value.get(key) if isinstance(value, dict) else None
+    return value if isinstance(value, str) and value else None
+
+
+def codex_token():
+    return read_token(CODEX_AUTH, "tokens", "access_token") or read_token(PI_AUTH, "openai-codex", "access")
 
 
 def codex_token_rows(path):
@@ -162,109 +136,103 @@ def codex_latest_limits():
     return None
 
 
-def codex_label(minutes):
-    if minutes in CODEX_LABELS:
-        return CODEX_LABELS[minutes]
-    return f"{round(minutes / 60)} ч"
+def codex_window(entry, window_id):
+    if not isinstance(entry, dict):
+        return None
+    seconds = entry.get("limit_window_seconds") or (entry.get("window_minutes") or 0) * 60
+    resets_at = entry.get("reset_at") or entry.get("resets_at")
+    if not isinstance(resets_at, (int, float)):
+        resets_at = None
+    used = (entry.get("used_percent") or 0) / 100
+    if resets_at and resets_at < time.time():
+        used = 0
+    return {
+        "id": window_id,
+        "label": span_label(seconds),
+        "used": round(used, 4),
+        "span_seconds": seconds,
+        "resets_at": datetime.fromtimestamp(resets_at, timezone.utc).isoformat(timespec="seconds") if resets_at else None,
+    }
 
 
 def codex_windows(limits):
     windows = []
     for key, window_id in CODEX_WINDOWS:
-        entry = limits.get(key)
-        if not isinstance(entry, dict):
-            continue
-        resets_at = entry.get("resets_at")
-        used = (entry.get("used_percent") or 0) / 100
-        if resets_at and resets_at < time.time():
-            used = 0
-        windows.append({
-            "id": window_id,
-            "label": codex_label(entry.get("window_minutes") or 0),
-            "used": round(used, 4),
-            "resets_at": datetime.fromtimestamp(resets_at, timezone.utc).isoformat(timespec="seconds") if resets_at else None,
-        })
+        window = codex_window(limits.get(f"{key}_window") or limits.get(key), window_id)
+        if window:
+            windows.append(window)
     return windows
 
 
 def codex_live():
-    if not codex_logged_in():
-        return {"windows": []}, "not logged in"
+    token = codex_token()
+    if not token:
+        return {"windows": [], "plan": None}, "not logged in"
+    try:
+        reply = get_json(CODEX_URL, token)
+    except (OSError, ValueError):
+        reply = {}
+    windows = codex_windows(reply.get("rate_limit") or {})
+    if windows:
+        return {"windows": windows, "plan": reply.get("plan_type")}, "ok"
     limits = codex_latest_limits()
     if not limits:
-        return {"windows": []}, "no data yet"
-    return {"windows": codex_windows(limits)}, "ok"
+        return {"windows": [], "plan": None}, "no data yet"
+    return {"windows": codex_windows(limits), "plan": None}, "ok"
 
 
-def opencode_live():
-    try:
-        token = load(OPENCODE_AUTH, {}).get("openai", {}).get("key")
-        if not token:
-            return {"windows": []}, "not logged in"
-        info = get_json(OPENCODE_URL, token) or {}
-        windows = []
-        for key, label in (("five_hour", "5 часов"), ("seven_day", "неделя"), ("monthly", "месяц")):
-            entry = info.get(key) or info.get("data", {}).get(key) or {}
-            used = entry.get("used", entry.get("utilization"))
-            if used is None:
-                continue
-            windows.append({"id": key, "label": label, "used": used if used <= 1 else used / 100, "resets_at": entry.get("resets_at")})
-        return {"windows": windows}, "ok" if windows else "no data yet"
-    except (urllib.error.URLError, TimeoutError, KeyError, ValueError):
-        return {"windows": []}, "network error"
-
-
-SUBSCRIPTION_FETCHERS = {"claude": claude_live, "codex": codex_live, "opencode-go": opencode_live}
-
-
-def litellm_usage(token):
-    try:
-        info = get_json(f"{LITELLM_URL}/key/info", token)["info"]
-    except urllib.error.HTTPError as error:
-        if error.code != 404:
-            raise
-        get_json(f"{LITELLM_URL}/v1/models", token)
-        return None, None
-    return info.get("spend"), info.get("max_budget")
-
-
-def openrouter_usage(token):
+def openrouter_live():
+    live = {"spend": None, "limit": None, "remaining": None, "currency": "USD", "resets_at": None}
+    token = key_token("openrouter")
+    if not token:
+        return live, "not logged in"
     try:
         info = get_json(f"{OPENROUTER_URL}/key", token)["data"]
     except urllib.error.HTTPError as error:
-        if error.code != 404:
-            raise
-        info = get_json(f"{OPENROUTER_URL}/auth/key", token)["data"]
-    return info.get("usage"), info.get("limit")
-
-
-KEY_FETCHERS = {"litellm": litellm_usage, "openrouter": openrouter_usage}
-
-
-def key_live(path):
-    provider = PROVIDERS.get(path.stem, "unknown")
-    live = {"spend": None, "limit": None, "remaining": None, "currency": "USD"}
-    if provider == "unknown":
-        return provider, live, "unknown provider"
-    if provider not in KEY_FETCHERS:
-        return provider, live, "no usage endpoint"
-    try:
-        spend, limit = KEY_FETCHERS[provider](path.read_text().strip())
-    except urllib.error.HTTPError as error:
-        return provider, live, "out of budget" if error.code == 402 else f"http {error.code}"
-    except (urllib.error.URLError, TimeoutError):
-        return provider, live, "network error"
+        return live, "out of budget" if error.code == 402 else f"http {error.code}"
+    except OSError:
+        return live, "network error"
     except (KeyError, ValueError):
-        return provider, live, "unexpected reply"
-    remaining = None if spend is None or limit is None else max(0, limit - spend)
-    live |= {"spend": spend, "limit": limit, "remaining": remaining}
-    return provider, live, "ok" if spend is not None else "active, no spend data"
+        return live, "unexpected reply"
+    budget = info.get("effective_budget") or {}
+    spend = budget.get("spend_usd")
+    live |= {
+        "spend": spend,
+        "limit": budget.get("limit_usd", info.get("limit")),
+        "remaining": info.get("limit_remaining", budget.get("remaining_usd")),
+        "resets_at": budget.get("resets_at") or info.get("limit_reset"),
+        "usage_daily": info.get("usage_daily"),
+        "usage_weekly": info.get("usage_weekly"),
+        "usage_monthly": info.get("usage_monthly"),
+        "free_model_daily_requests": info.get("free_model_daily_requests"),
+        "is_free_tier": info.get("is_free_tier"),
+    }
+    return live, "ok" if spend is not None else "active, no spend data"
 
 
-def key_style(key_id, index):
-    if key_id in KEY_STYLES:
-        return KEY_STYLES[key_id]
-    return key_id, SPARE_COLORS[index % len(SPARE_COLORS)]
+def cached_model_count():
+    return load(QWEN_MODELS, {}).get("models")
+
+
+def qwen_live():
+    token = key_token("qwen-token-plan")
+    if not token:
+        return {"state": "none", "models": cached_model_count()}, "not logged in"
+    try:
+        reply = get_json(f"{QWEN_URL}/models", token)
+    except urllib.error.HTTPError as error:
+        state = "dead" if error.code in (401, 403) else "error"
+        return {"state": state, "models": cached_model_count()}, "key dead" if state == "dead" else f"http {error.code}"
+    except OSError:
+        return {"state": "error", "models": cached_model_count()}, "network error"
+    except ValueError:
+        return {"state": "error", "models": cached_model_count()}, "unexpected reply"
+    models = len(reply.get("data") or [])
+    save(QWEN_MODELS, {"models": models})
+    return {"state": "active", "models": models}, "ok"
+
+
+FETCHERS = {"openrouter": openrouter_live, "codex": codex_live, "qwen-token-plan": qwen_live}
 
 
 def fetch_openrouter_prices():
@@ -293,13 +261,6 @@ def openrouter_rate(models, name):
     return None
 
 
-def claude_rate(prices, name):
-    for family, rate in prices.items():
-        if family in name:
-            return [rate["input"] * 1e6, rate["output"] * 1e6, rate["cache_read"] * 1e6, rate["cache_write"] * 1e6]
-    return None
-
-
 def counting_start():
     try:
         return datetime.fromisoformat(START.read_text().strip())
@@ -316,44 +277,6 @@ def recent_files(root, pattern, full):
     for path in root.glob(pattern):
         if full or path.stat().st_mtime >= cutoff:
             yield path
-
-
-def claude_messages(full):
-    seen = {}
-    for path in recent_files(CLAUDE_PROJECTS, "**/*.jsonl", full):
-        with path.open() as stream:
-            for line in stream:
-                if '"usage"' not in line:
-                    continue
-                try:
-                    row = json.loads(line)
-                except ValueError:
-                    continue
-                message = row.get("message")
-                if not isinstance(message, dict) or not isinstance(message.get("usage"), dict):
-                    continue
-                if not message.get("model") or message["model"].startswith("<"):
-                    continue
-                seen[message.get("id") or row.get("uuid")] = (row["timestamp"], message["model"], message["usage"])
-    return seen.values()
-
-
-def claude_events(full, start):
-    prices = load(CLAUDE_PRICES, {}).get("models", {})
-    for stamp, model, usage in claude_messages(full):
-        moment = local_moment(stamp)
-        if start and moment < start:
-            continue
-        rate = claude_rate(prices, model)
-        fresh = usage.get("input_tokens", 0)
-        out = usage.get("output_tokens", 0)
-        read = usage.get("cache_read_input_tokens", 0)
-        write = usage.get("cache_creation_input_tokens", 0)
-        long_write = (usage.get("cache_creation") or {}).get("ephemeral_1h_input_tokens", 0)
-        cost = 0.0
-        if rate:
-            cost = (fresh * rate[0] + out * rate[1] + read * rate[2] + (write - long_write) * rate[3] + long_write * rate[0] * 2) / 1e6
-        yield Event(moment.date().isoformat(), moment.hour, "claude", model, fresh, out, read, write, cost, rate, 1)
 
 
 def codex_rate(models, model):
@@ -589,33 +512,26 @@ def subscription_history(books, source, today):
     }
 
 
-def build_sources(key_paths):
+def build_sources():
     sources = []
-    for subscription in SUBSCRIPTIONS:
-        live, status = SUBSCRIPTION_FETCHERS[subscription["id"]]()
-        sources.append(subscription | {"kind": "subscription", "live": live, "status": status})
-    for index, path in enumerate(key_paths):
-        name, color = key_style(path.stem, index)
-        provider, live, status = key_live(path)
-        sources.append({"id": path.stem, "kind": "key", "name": name, "color": color, "provider": provider, "live": live, "status": status})
+    for source in SOURCES:
+        live, status = FETCHERS[source["id"]]()
+        sources.append(source | {"live": live, "status": status})
     return sources
 
 
 def main():
-    key_paths = sorted(path for path in KEYS_DIR.glob("*.key") if path.stem not in IGNORED_KEYS)
-    key_ids = {path.stem for path in key_paths}
     full = "--full" in sys.argv or not STORE.exists()
     store = load(STORE, {})
     start = counting_start()
     hours = {}
-    merge(store, claude_events(full, start), hours)
     merge(store, codex_events(full, start), hours)
-    merge(store, qwen_events(full, key_ids, start), hours)
-    merge(store, hermes_events(key_ids, start), hours)
+    merge(store, qwen_events(full, EVENT_IDS, start), hours)
+    merge(store, hermes_events(EVENT_IDS, start), hours)
     save(STORE, store)
     today = date.today()
     window = [(today - timedelta(days=back)).isoformat() for back in range(WINDOW_DAYS - 1, -1, -1)]
-    sources = build_sources(key_paths)
+    sources = build_sources()
     books = (load(HISTORY, {}), store)
     for source in sources:
         source["tokens"] = source_tokens(store, window, source["id"], hours)

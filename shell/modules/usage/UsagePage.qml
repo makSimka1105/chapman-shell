@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell.Io
 import qs.core
 import qs.services
 import qs.widgets
@@ -12,6 +13,7 @@ Item {
     readonly property var weekTotals: Usage.subscriptionIds.map(id => Usage.weekTokens(Usage.weeks(id)[Usage.weeks(id).length - 1]))
     readonly property real weekSum: weekTotals.reduce((sum, value) => sum + value, 0)
     readonly property real costSum: Math.max(0.000001, Usage.allTotal("eq"))
+    readonly property string panel: detail.item?.objectName ?? ""
     readonly property var rails: [allRail].concat(Usage.sourceIds.map(id => sourceRail(id)), [historyRail])
     readonly property var allRail: ({
             key: "all",
@@ -35,48 +37,89 @@ Item {
             segments: Usage.subscriptionIds.map((id, index) => ({ ratio: weekTotals[index] / Math.max(1, weekSum), color: Usage.sourceColor(id) }))
         })
 
+    signal back
+
+    implicitHeight: Tokens.pageHeaderHeight + 10 + bodyHeight
+
+    UsageDemo {
+        id: demoFixtures
+    }
+
     function sourceRail(id) {
         const item = Usage.source(id);
         const tokenCaption = Usage.hasTokens(id) ? "in " + Usage.tokensText(Usage.total(id, "i")) + " · out " + Usage.tokensText(Usage.total(id, "o")) : "no tokens for 7d";
         const rail = { key: id, title: item.name, tint: item.color, chip: Usage.statusText(item.status), warn: Usage.statusWarn(item.status), caption: tokenCaption };
         if (item.kind === "subscription")
             return Object.assign(rail, subscriptionRail(id, item));
+        if (item.kind === "gateway")
+            return Object.assign(rail, gatewayRail(id, item));
         return Object.assign(rail, keyRail(id, item));
     }
 
     function subscriptionRail(id, item) {
-        const windows = item.live.windows;
+        const windows = item.live?.windows ?? [];
         if (windows.length === 0)
             return { figure: "-", unit: "limits unavailable", segments: [] };
+        const first = windows[0];
         const tight = windows.some(entry => entry.used > 0.85);
         return {
-            chip: tight ? "limit almost exhausted" : "resets " + Usage.untilText(new Date(windows[0].resets_at)),
+            chip: first.resets_at ? "resets in " + Usage.untilText(new Date(first.resets_at)) : Usage.statusText(item.status),
             warn: tight,
-            figure: Math.round(windows[0].used * 100) + "%",
+            figure: Math.round(first.used * 100) + "%",
             unit: windows.slice(1).map(entry => Math.round(entry.used * 100) + "% " + entry.label).join(" · "),
-            segments: [{ ratio: windows[0].used, color: item.color }]
+            segments: [{ ratio: first.used, color: item.color }]
         };
     }
 
     function keyRail(id, item) {
-        const live = item.live;
-        const peak = Math.max(1, ...Usage.series(id, "i"));
+        const live = item.live ?? ({});
         const hasLimit = (live.limit ?? 0) > 0;
+        const amount = live.spend !== null && live.spend !== undefined ? Usage.moneyText(live.spend) : "-";
         return {
-            figure: live.spend !== null ? Usage.moneyText(live.spend) : Usage.tokensText(Usage.tokenTotal(id)),
-            unit: hasLimit ? "of " + Usage.moneyText(live.limit) : live.spend !== null ? "no limit" : "tokens, 7d",
-            segments: [{ ratio: hasLimit ? live.spend / live.limit : Usage.series(id, "i")[6] / peak, color: item.color }]
+            chip: hasLimit ? Usage.resetText(live.resets_at) : Usage.statusText(item.status),
+            figure: amount,
+            unit: hasLimit ? "of " + Usage.moneyText(live.limit) + " cycle" : "cycle spend",
+            segments: hasLimit && live.spend !== null ? [{ ratio: live.spend / live.limit, color: item.color }] : []
         };
     }
 
-    readonly property var panels: ({
-            all: overviewPanel,
-            history: historyPanel
-        })
+    function gatewayRail(id, item) {
+        const live = item.live ?? ({});
+        const models = live.models !== null && live.models !== undefined ? String(live.models) : "-";
+        return {
+            chip: Usage.gatewayText(id),
+            warn: Usage.gatewayWarn(id),
+            figure: models,
+            unit: "models",
+            segments: []
+        };
+    }
 
-    signal back
+    IpcHandler {
+        target: "usage"
 
-    implicitHeight: Tokens.pageHeaderHeight + 10 + bodyHeight
+        function select(key: string): void {
+            root.selected = key;
+        }
+
+        function demo(variant: string): string {
+            return JSON.stringify(demoFixtures.fixture(variant));
+        }
+
+        function state(): string {
+            const bars = {};
+            for (const rail of root.rails)
+                bars[rail.key] = (rail.segments ?? []).length;
+            return JSON.stringify({
+                providers: Usage.sourceIds,
+                status: Usage.sources.map(item => item.status),
+                panel: root.panel,
+                bars: bars,
+                gateway: Usage.gatewayState,
+                gatewayModels: Usage.gatewayModels
+            });
+        }
+    }
 
     PageHeader {
         id: header
@@ -150,23 +193,38 @@ Item {
             id: detail
 
             width: scroller.width
-            sourceComponent: root.panels[root.selected] ?? (Usage.source(root.selected).kind === "subscription" ? subscriptionPanel : keyPanel)
+            sourceComponent: root.panels[root.selected] ?? root.sourcePanel(root.selected)
         }
     }
 
+    function sourcePanel(id) {
+        const kind = Usage.source(id).kind;
+        if (kind === "subscription")
+            return subscriptionPanel;
+        if (kind === "gateway")
+            return gatewayPanel;
+        return keyPanel;
+    }
+
+    readonly property var panels: ({
+            all: overviewPanel,
+            history: historyPanel
+        })
+
     Component {
         id: overviewPanel
-        UsageOverview {}
+        UsageOverview { objectName: "overview" }
     }
 
     Component {
         id: historyPanel
-        UsageHistory {}
+        UsageHistory { objectName: "history" }
     }
 
     Component {
         id: subscriptionPanel
         UsageSubscriptionPage {
+            objectName: "subscription"
             source: root.selected
         }
     }
@@ -174,6 +232,15 @@ Item {
     Component {
         id: keyPanel
         UsageKeyPage {
+            objectName: "key"
+            source: root.selected
+        }
+    }
+
+    Component {
+        id: gatewayPanel
+        UsageGatewayPage {
+            objectName: "gateway"
             source: root.selected
         }
     }
