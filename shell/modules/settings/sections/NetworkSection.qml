@@ -5,6 +5,7 @@ Section {
     id: root
 
     key: "network"
+    group: "Network"
     title: "Network"
     glyph: "󰛳"
     subtitle: "Connection and addresses"

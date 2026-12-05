@@ -1,0 +1,37 @@
+{
+  "name": "Sand",
+  "variant": "dark",
+  "palette": {
+    "background": "#26221c",
+    "foreground": "#e8e0d0",
+    "cursor": "#c8a24a",
+    "selection_background": "#3a3226",
+    "selection_foreground": "#e8e0d0",
+    "ansi": [
+      "#1c1a16",
+      "#cf7563",
+      "#8fbc9c",
+      "#d2b56e",
+      "#6fa6ae",
+      "#bf8f98",
+      "#5fae9c",
+      "#a89a88",
+      "#5c6b67",
+      "#dd8d7d",
+      "#a3cdb0",
+      "#dcc48a",
+      "#8bb9c0",
+      "#cfa7ae",
+      "#7fc2b2",
+      "#e8e0d0"
+    ],
+    "accent": "#c8a24a"
+  },
+  "glass": {
+    "opacity": 0.72,
+    "blur_passes": 3,
+    "blur_offset": 4.0,
+    "blur_noise": 0.03,
+    "blur_saturation": 2.1
+  }
+}

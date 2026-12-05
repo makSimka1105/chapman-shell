@@ -3,6 +3,7 @@ import qs.services
 
 Section {
     key: "bluetooth"
+    group: "Network"
     title: "Bluetooth"
     glyph: "󰂯"
     subtitle: BluetoothControl.message || (BluetoothControl.busy ? "Working..." : "Adapter and nearby devices")

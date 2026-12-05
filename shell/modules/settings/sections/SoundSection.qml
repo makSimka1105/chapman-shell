@@ -3,6 +3,7 @@ import qs.services
 
 Section {
     key: "sound"
+    group: "Hardware"
     title: "Sound"
     glyph: "󰕾"
     subtitle: "Volume and devices"

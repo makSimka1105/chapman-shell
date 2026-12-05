@@ -3,6 +3,7 @@ import qs.services
 
 Section {
     key: "wallpaper"
+    group: "Look"
     title: "Wallpapers"
     glyph: "󰸉"
     subtitle: "Pictures for the current theme"

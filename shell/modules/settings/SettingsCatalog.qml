@@ -13,10 +13,11 @@ QtObject {
         SoundSection {},
         DisplaysSection {},
         BatterySection {},
+        KeyboardSection {},
         AppearanceSection {},
+        StyleSection {},
         WallpaperSection {},
         NotificationsSection {},
-        KeyboardSection {},
         LockSection {},
         TilingSection {},
         IslandSection {}

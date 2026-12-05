@@ -7,6 +7,7 @@ Section {
     id: root
 
     key: "battery"
+    group: "Hardware"
     title: "Battery"
     glyph: "󰁹"
     subtitle: "State and warning threshold"

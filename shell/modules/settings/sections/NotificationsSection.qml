@@ -3,6 +3,7 @@ import qs.services
 
 Section {
     key: "notifications"
+    group: "System"
     title: "Notifications"
     glyph: "󰂚"
     subtitle: "Do not disturb, history and display time"

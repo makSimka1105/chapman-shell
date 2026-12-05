@@ -7,6 +7,7 @@ Section {
     id: root
 
     key: "island"
+    group: "Desktop"
     title: "Island"
     glyph: "󰍜"
     subtitle: "Notch: editors for the expanded grid and the rest bar"
@@ -164,8 +165,9 @@ Section {
 
     function justifyRow(zone, label) {
         return {
-            type: "choice",
-            title: "Justify: " + label,
+            type: "segments",
+            key: "justify-" + zone,
+            title: label,
             subtitle: "How widgets spread along the zone width",
             searchText: ("island rest justify " + zone).toLowerCase(),
             options: () => [

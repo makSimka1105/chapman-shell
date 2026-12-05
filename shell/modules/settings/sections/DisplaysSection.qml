@@ -3,6 +3,7 @@ import qs.services
 
 Section {
     key: "displays"
+    group: "Hardware"
     title: "Displays"
     glyph: "󰍹"
     subtitle: "Brightness and monitors"

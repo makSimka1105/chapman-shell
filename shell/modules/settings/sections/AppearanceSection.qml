@@ -3,6 +3,7 @@ import qs.services
 
 Section {
     key: "appearance"
+    group: "Look"
     title: "Appearance"
     glyph: "󰏘"
     subtitle: "Themes, wallpapers and color schemes"

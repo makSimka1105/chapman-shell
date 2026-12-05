@@ -33,7 +33,9 @@ Singleton {
     readonly property color accent: palette.accent
     readonly property color onAccent: palette.onAccent
     readonly property color warning: palette.warning
-    readonly property color charge: "#4cd964"
+    readonly property color success: "#4cd964"
+    readonly property color info: "#5aa9f5"
+    readonly property color charge: success
     readonly property string font: "Noto Sans"
 
     FileView {

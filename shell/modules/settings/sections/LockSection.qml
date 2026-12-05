@@ -3,6 +3,7 @@ import Quickshell
 
 Section {
     key: "lock"
+    group: "System"
     title: "Lock screen"
     glyph: "󰌾"
     subtitle: "Idle timeouts are managed by the swayidle service"

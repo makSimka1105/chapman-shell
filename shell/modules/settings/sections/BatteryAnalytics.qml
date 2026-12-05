@@ -56,7 +56,7 @@ Item {
         property real ceiling: 1
         property real divisor: 1
         property string unit: ""
-        property color tone: Theme.charge
+        property color tone: Theme.success
         property real plotHeight: 84
 
         readonly property real axisWidth: 34
@@ -105,7 +105,7 @@ Item {
                     width: parent.width - 2 * Tokens.spacingHairline
                     height: chart.plotHeight
                     radius: Tokens.radiusThin
-                    color: Qt.alpha(Theme.charge, 0.18)
+                    color: Qt.alpha(Theme.success, 0.18)
                 }
 
                 Rectangle {
@@ -252,7 +252,7 @@ Item {
                         ceiling: 100
                         divisor: 1
                         unit: "%"
-                        tone: Theme.charge
+                        tone: Theme.success
                     }
                 }
             }
@@ -304,7 +304,7 @@ Item {
                         ceiling: BatteryHistory.usageCeiling
                         divisor: BatteryHistory.daily ? 60 : 1
                         unit: BatteryHistory.daily ? "h" : "m"
-                        tone: "#5aa9f5"
+                        tone: Theme.info
                     }
                 }
             }

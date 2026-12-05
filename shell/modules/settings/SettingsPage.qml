@@ -10,14 +10,82 @@ Column {
     required property var section
     required property var activePage
     required property var pageOptions
+    property bool canBack: true
+    property bool canForward: true
 
     signal pagePicked(string id)
+    signal stepped(int delta)
+
+    readonly property var groups: root.activePage?.groups ?? root.section.groups
+    readonly property var paths: {
+        const found = [];
+        for (const group of root.groups)
+            for (const row of group.rows ?? [])
+                if (row.path !== undefined)
+                    found.push(row.path);
+        return found;
+    }
+    readonly property int modifiedCount: root.paths.filter(path => Settings.isOverride(path)).length
 
     function play() {
         entrance.restart();
     }
 
-    spacing: 2 * Tokens.settingsCompact
+    function revertAll() {
+        for (const path of root.paths)
+            Settings.reset(path);
+    }
+
+    spacing: Tokens.settingsGroupGap
+    topPadding: Tokens.spacingItem
+    bottomPadding: Tokens.marginMedium
+
+    Item {
+        width: parent.width
+        height: history.height
+
+        Rectangle {
+            id: history
+
+            width: historyRow.width + 2 * Tokens.spacingSnug
+            height: Tokens.iconButtonSize
+            radius: height / 2
+            color: Qt.alpha(Theme.text, 0.07)
+
+            Row {
+                id: historyRow
+
+                anchors.centerIn: parent
+
+                Repeater {
+                    model: [{ delta: -1, glyph: "‹", enabled: root.canBack }, { delta: 1, glyph: "›", enabled: root.canForward }]
+
+                    Item {
+                        id: step
+
+                        required property var modelData
+
+                        objectName: "history-" + (modelData.delta < 0 ? "back" : "next")
+                        width: Tokens.iconButtonSize - 2 * Tokens.spacingSnug
+                        height: Tokens.iconButtonSize
+
+                        Glyph {
+                            anchors.centerIn: parent
+                            text: step.modelData.glyph
+                            font.pixelSize: Tokens.fontHeading
+                            color: step.modelData.enabled ? Theme.text : Theme.faint
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            enabled: step.modelData.enabled
+                            onClicked: root.stepped(step.modelData.delta)
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     SettingsHeader {
         width: parent.width
@@ -29,9 +97,11 @@ Column {
         height: pageBar.height
         visible: root.activePage !== null
 
-        SegmentedControl {
+        SettingsSegment {
             id: pageBar
-            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.left: parent.left
+            key: "page"
+            segmentWidth: Tokens.segmentWidth
             options: root.pageOptions
             current: root.activePage?.key ?? ""
             onPicked: id => root.pagePicked(id)
@@ -47,7 +117,7 @@ Column {
     }
 
     Repeater {
-        model: root.activePage?.groups ?? root.section.groups
+        model: root.groups
 
         SettingsGroup {
             required property var modelData
@@ -64,6 +134,25 @@ Column {
         text: "Coming soon"
         font.pixelSize: Tokens.fontLabel
         color: Theme.textDim
+    }
+
+    Item {
+        width: parent.width
+        height: footer.height
+        visible: root.modifiedCount > 0
+
+        Row {
+            id: footer
+
+            anchors.right: parent.right
+            spacing: Tokens.spacingItem
+
+            IconButton {
+                glyph: "↺"
+                label: "Revert changes"
+                onClicked: root.revertAll()
+            }
+        }
     }
 
     transform: Translate {

@@ -3,41 +3,54 @@ import qs.core
 import qs.services
 import qs.widgets
 
-Column {
+Item {
     id: root
 
     required property var section
+    readonly property real glyphSize: Tokens.settingsHeaderGlyph
 
-    spacing: Tokens.spacingItem
-    topPadding: Tokens.marginField
+    implicitHeight: Math.max(root.glyphSize, text.height)
 
     Rectangle {
-        anchors.horizontalCenter: parent.horizontalCenter
-        width: Tokens.headerIconSize
-        height: width
-        radius: Tokens.radiusPanel
-        color: Qt.alpha(Theme.accent, 0.16)
+        id: tile
+
+        width: root.glyphSize
+        height: root.glyphSize
+        radius: Tokens.radiusChip
+        color: Qt.alpha(Theme.accent, 0.14)
 
         Glyph {
             anchors.centerIn: parent
             text: root.section.glyph
-            font.pixelSize: Tokens.fontDisplay + Tokens.fontHeading
+            font.pixelSize: Tokens.fontHeading
             color: Theme.accent
         }
     }
 
-    Label {
-        anchors.horizontalCenter: parent.horizontalCenter
-        text: root.section.title
-        font.pixelSize: Tokens.fontDisplay
-        font.weight: Font.DemiBold
-    }
+    Column {
+        id: text
 
-    Label {
-        anchors.horizontalCenter: parent.horizontalCenter
-        text: root.section.subtitle
-        visible: text !== ""
-        font.pixelSize: Tokens.fontBody
-        color: Theme.textDim
+        anchors.left: tile.right
+        anchors.leftMargin: Tokens.marginMedium
+        anchors.right: parent.right
+        anchors.verticalCenter: tile.verticalCenter
+        spacing: Tokens.spacingHairline
+
+        Label {
+            width: parent.width
+            text: root.section.title
+            elide: Text.ElideRight
+            font.pixelSize: Tokens.fontLarge
+            font.weight: Font.DemiBold
+        }
+
+        Label {
+            width: parent.width
+            text: root.section.subtitle ?? ""
+            visible: text !== ""
+            elide: Text.ElideRight
+            font.pixelSize: Tokens.fontBody
+            color: Theme.textDim
+        }
     }
 }

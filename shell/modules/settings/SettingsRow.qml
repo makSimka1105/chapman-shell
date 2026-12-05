@@ -7,9 +7,11 @@ Item {
     id: root
 
     required property var row
-    readonly property bool stacked: row.type === "choice" || row.type === "themes" || row.type === "wallpapers" || row.type === "module"
+    readonly property bool stacked: row.type === "choice" || row.type === "themes" || row.type === "wallpapers" || row.type === "module" || row.type === "tiles"
     readonly property bool persistent: row.path !== undefined
     readonly property bool modified: root.persistent && Settings.isOverride(root.row.path)
+
+    objectName: root.row.key ?? ""
 
     readonly property real sliderMin: row.min ?? 0
     readonly property real sliderMax: row.max ?? 1
@@ -98,7 +100,7 @@ Item {
 
         Loader {
             anchors.verticalCenter: parent.verticalCenter
-            sourceComponent: ({ slider: slider, toggle: toggle, actions: actions, input: input, info: info })[root.row.type] ?? unknown
+            sourceComponent: ({ slider: slider, toggle: toggle, actions: actions, input: input, info: info, segments: segments, swatches: swatches })[root.row.type] ?? unknown
         }
     }
 
@@ -119,7 +121,7 @@ Item {
         Loader {
             width: parent.width
             active: root.stacked
-            sourceComponent: ({ choice: choice, themes: cards, wallpapers: cards, module: moduleSurface })[root.row.type]
+            sourceComponent: ({ choice: choice, themes: cards, wallpapers: cards, module: moduleSurface, tiles: tiles })[root.row.type]
         }
     }
 
@@ -132,6 +134,7 @@ Item {
             Slider {
                 width: Tokens.settingsControlWidth
                 anchors.verticalCenter: parent.verticalCenter
+                objectName: root.row.key === undefined ? "" : root.row.key + "-slider"
                 value: (root.read() - root.sliderMin) / (root.sliderMax - root.sliderMin)
                 onMoved: value => root.write(root.sliderValue(value))
             }
@@ -171,8 +174,8 @@ Item {
                     required property var modelData
 
                     implicitHeight: 6 * Tokens.settingsCompact
-                    glyph: modelData.glyph
-                    label: modelData.label
+                    glyph: modelData.glyph ?? ""
+                    label: modelData.label ?? ""
                     onClicked: modelData.run()
                 }
             }
@@ -215,9 +218,44 @@ Item {
     Component {
         id: choice
 
-        ChoiceList {
+        SettingsChoice {
             options: root.row.options()
             current: root.read()
+            onPicked: id => root.write(id)
+        }
+    }
+
+    Component {
+        id: segments
+
+        SettingsSegment {
+            segmentWidth: root.row.segmentWidth ?? Tokens.settingsSegmentWidth
+            options: root.row.options()
+            current: root.read()
+            key: root.row.key ?? ""
+            onPicked: id => root.write(id)
+        }
+    }
+
+    Component {
+        id: swatches
+
+        SettingsSwatches {
+            items: root.row.items()
+            current: root.read()
+            key: root.row.key ?? "swatch"
+            onPicked: id => root.write(id)
+        }
+    }
+
+    Component {
+        id: tiles
+
+        SettingsTiles {
+            preview: root.row.preview ?? "mode"
+            items: root.row.items()
+            current: root.read()
+            key: root.row.key ?? "tile"
             onPicked: id => root.write(id)
         }
     }

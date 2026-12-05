@@ -3,28 +3,31 @@ import QtQuick
 import Quickshell
 
 Singleton {
-    readonly property real radiusHairline: 1.5
-    readonly property real radiusThin: 3
-    readonly property real radiusBar: 4
-    readonly property real radiusChip: 12
-    readonly property real radiusBadge: 13
-    readonly property real radiusRow: 14
-    readonly property real radiusMedia: 16
-    readonly property real radiusBackButton: 17
-    readonly property real radiusCard: 18
-    readonly property real radiusPanel: 26
-    readonly property real radiusScreen: 18
+    readonly property real styleSpacing: Math.max(0.8, Math.min(1.4, Settings.get("style.spacing") ?? 1))
+    readonly property real styleRadius: Math.max(0.4, Math.min(1.6, Settings.get("style.radius") ?? 1))
 
-    readonly property real spacingHairline: 2
-    readonly property real spacingTight: 3
-    readonly property real spacingSnug: 4
-    readonly property real spacingCompact: 5
-    readonly property real spacingSmall: 6
-    readonly property real spacingMid: 7
-    readonly property real spacingItem: 8
-    readonly property real spacingRelaxed: 10
-    readonly property real spacingMedium: 12
-    readonly property real spacingLarge: 14
+    readonly property real radiusHairline: 1.5 * styleRadius
+    readonly property real radiusThin: 3 * styleRadius
+    readonly property real radiusBar: 4 * styleRadius
+    readonly property real radiusChip: 12 * styleRadius
+    readonly property real radiusBadge: 13 * styleRadius
+    readonly property real radiusRow: 14 * styleRadius
+    readonly property real radiusMedia: 16 * styleRadius
+    readonly property real radiusBackButton: 17 * styleRadius
+    readonly property real radiusCard: 18 * styleRadius
+    readonly property real radiusPanel: 26 * styleRadius
+    readonly property real radiusScreen: 18 * styleRadius
+
+    readonly property real spacingHairline: 2 * styleSpacing
+    readonly property real spacingTight: 3 * styleSpacing
+    readonly property real spacingSnug: 4 * styleSpacing
+    readonly property real spacingCompact: 5 * styleSpacing
+    readonly property real spacingSmall: 6 * styleSpacing
+    readonly property real spacingMid: 7 * styleSpacing
+    readonly property real spacingItem: 8 * styleSpacing
+    readonly property real spacingRelaxed: 10 * styleSpacing
+    readonly property real spacingMedium: 12 * styleSpacing
+    readonly property real spacingLarge: 14 * styleSpacing
 
     readonly property real hitAreaMargin: -6
     readonly property real marginTight: 6
@@ -91,11 +94,20 @@ Singleton {
     readonly property real settingsWidth: 1100
     readonly property real settingsHeight: 720
     readonly property real settingsSidebarWidth: 240
-    readonly property real settingsCompact: 5
+    readonly property real settingsCompact: 5 * styleSpacing
     readonly property real settingsRowHeight: 9 * settingsCompact
     readonly property real settingsControlWidth: 32 * settingsCompact
     readonly property real settingsPageWidth: 720
     readonly property real sidebarItemHeight: 38
+    readonly property real sidebarCaptionHeight: 20
+    readonly property real settingsGroupGap: 12
+    readonly property real settingsSegmentWidth: 56
+    readonly property real settingsSegmentHeight: 25
+    readonly property real settingsSwatchSize: 18
+    readonly property real settingsSwatchRing: 5
+    readonly property real settingsTileWidth: 148
+    readonly property real settingsTilePreviewHeight: 58
+    readonly property real settingsHeaderGlyph: 46
     readonly property real headerIconSize: 64
     readonly property real settingsPercentWidth: 40
 

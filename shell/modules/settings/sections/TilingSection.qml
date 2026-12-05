@@ -3,6 +3,7 @@ import qs.services
 
 Section {
     key: "tiling"
+    group: "Desktop"
     title: "Tiling"
     glyph: "󰭮"
     subtitle: "Window layout presets"

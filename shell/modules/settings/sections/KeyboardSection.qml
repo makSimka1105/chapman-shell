@@ -4,6 +4,7 @@ import qs.services
 
 Section {
     key: "keyboard"
+    group: "Hardware"
     title: "Keyboard"
     glyph: "󰌌"
     subtitle: "Input layouts"

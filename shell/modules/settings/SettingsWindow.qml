@@ -17,6 +17,7 @@ FloatingWindow {
     property alias page: pageLoader.item
 
     readonly property var section: catalog.sections.find(candidate => candidate.key === currentKey) ?? catalog.sections[0]
+    readonly property int sectionIndex: catalog.sections.findIndex(candidate => candidate.key === currentKey)
     readonly property var activePage: section.pages.find(candidate => candidate.key === currentPageKey) ?? section.pages[0] ?? null
     readonly property var pageOptions: section.pages.map(entry => ({ id: entry.key, label: entry.title }))
     readonly property var found: catalog.search(activeQuery)
@@ -66,6 +67,15 @@ FloatingWindow {
         cursor = index;
     }
 
+    function stepSection(delta) {
+        const index = Math.max(0, Math.min(catalog.sections.length - 1, root.sectionIndex + delta));
+        const target = catalog.sections[index];
+        if (target === undefined)
+            return;
+        root.focusSection(target.key);
+        root.open(target.key);
+    }
+
     function clearQuery() {
         sidebar.clearSearch();
         query = "";
@@ -103,6 +113,27 @@ FloatingWindow {
             return null;
         const center = action.mapToItem(root.contentItem, action.width / 2, action.height / 2);
         return { x: Math.round(center.x), y: Math.round(center.y) };
+    }
+
+    function namedIn(item, name) {
+        if (item === null || item === undefined)
+            return null;
+        if (item.objectName === name)
+            return item;
+        for (const child of item.children ?? []) {
+            const found = namedIn(child, name);
+            if (found !== null)
+                return found;
+        }
+        return null;
+    }
+
+    function elementBox(name) {
+        const item = namedIn(root.contentItem, name);
+        if (item === null)
+            return null;
+        const corner = item.mapToItem(root.contentItem, 0, 0);
+        return { x: Math.round(corner.x), y: Math.round(corner.y), width: Math.round(item.width), height: Math.round(item.height) };
     }
 
     function handleKey(event) {
@@ -254,6 +285,37 @@ FloatingWindow {
     }
 
     IpcHandler {
+        target: "style"
+
+        function state(): string {
+            return JSON.stringify({
+                section: root.currentKey,
+                page: root.currentPageKey ?? "",
+                theme: Theme.name,
+                accent: Theme.accent.toString(),
+                light: Theme.light,
+                mode: Settings.get("style.mode") ?? "",
+                surface: Settings.get("style.surface") ?? "filled",
+                spacing: Settings.get("style.spacing") ?? 1,
+                radius: Settings.get("style.radius") ?? 1,
+                motion: IslandConfig.get("motion.speed") ?? 1,
+                tokens: {
+                    spacingMedium: Tokens.spacingMedium,
+                    radiusCard: Tokens.radiusCard,
+                    durationMove: Tokens.durationMove,
+                    rowHeight: Tokens.settingsRowHeight,
+                    segmentWidth: Tokens.settingsSegmentWidth
+                }
+            });
+        }
+
+        function box(id: string): string {
+            const box = root.elementBox(id);
+            return JSON.stringify(box === null ? { found: false, id: id } : Object.assign({ found: true, id: id }, box));
+        }
+    }
+
+    IpcHandler {
         target: "presets"
 
         function list(): string {
@@ -304,13 +366,25 @@ FloatingWindow {
             onLoaded: state => root.restore(state)
         }
 
-        SettingsSidebar {
-            id: sidebar
+        Rectangle {
+            id: rail
+
             anchors.left: parent.left
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             anchors.margins: Tokens.marginPanel
             width: Tokens.settingsSidebarWidth - 2 * Tokens.marginPanel
+            radius: Tokens.radiusCard
+            color: Qt.alpha(Theme.text, 0.05)
+        }
+
+        SettingsSidebar {
+            id: sidebar
+            anchors.left: rail.left
+            anchors.right: rail.right
+            anchors.top: rail.top
+            anchors.bottom: rail.bottom
+            anchors.margins: Tokens.marginTight
             sections: catalog.sections
             current: root.currentKey
             cursor: root.cursor
@@ -322,24 +396,15 @@ FloatingWindow {
             onSubmitted: root.opened()
         }
 
-        Rectangle {
-            anchors.left: sidebar.right
-            anchors.leftMargin: Tokens.marginPanel
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            width: 1
-            color: Theme.faint
-        }
-
         Flickable {
             id: scroller
-            anchors.left: sidebar.right
-            anchors.leftMargin: Tokens.marginPanel + 1
+            anchors.left: rail.right
+            anchors.leftMargin: Tokens.marginPanel
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             contentWidth: width
-            contentHeight: (root.searching ? hits.height : (pageLoader.item ? pageLoader.item.height : 0)) + Tokens.marginScreen
+            contentHeight: (root.searching ? hits.height : (pageLoader.item ? pageLoader.item.height : 0)) + Tokens.marginLarge
             boundsBehavior: Flickable.StopAtBounds
             clip: true
 
@@ -356,7 +421,10 @@ FloatingWindow {
                         section: root.section
                         activePage: root.activePage
                         pageOptions: root.pageOptions
+                        canBack: root.sectionIndex > 0
+                        canForward: root.sectionIndex >= 0 && root.sectionIndex < catalog.sections.length - 1
                         onPagePicked: id => root.currentPageKey = id
+                        onStepped: delta => root.stepSection(delta)
                     }
                 }
             }

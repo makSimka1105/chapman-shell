@@ -8,26 +8,37 @@ Column {
 
     required property var group
 
-    spacing: Tokens.settingsCompact
-
-    Label {
-        x: Tokens.marginRow
-        text: root.group.title ?? ""
-        visible: text !== ""
-        font.pixelSize: Tokens.fontCaption
-        font.weight: Font.DemiBold
-        color: Theme.textDim
+    SettingsSurface {
+        id: surface
     }
 
+    spacing: Tokens.settingsGroupGap
+
     Rectangle {
+        objectName: "card-" + (root.group.key ?? root.group.title ?? "")
         width: root.width
-        height: rows.height
+        height: body.height + 2 * Tokens.spacingCompact
         radius: Tokens.radiusCard
-        color: Theme.card
+        color: surface.card
+        border.width: surface.borderWidth
+        border.color: surface.border
 
         Column {
-            id: rows
+            id: body
+
+            y: Tokens.spacingCompact
             width: parent.width
+
+            Label {
+                x: Tokens.marginRow
+                width: parent.width - 2 * Tokens.marginRow
+                height: visible ? implicitHeight + Tokens.spacingCompact : 0
+                text: root.group.title ?? ""
+                visible: text !== ""
+                font.pixelSize: Tokens.fontCaption
+                font.weight: Font.DemiBold
+                color: Theme.textDim
+            }
 
             Repeater {
                 model: root.group.rows
@@ -38,7 +49,7 @@ Column {
                     required property var modelData
                     required property int index
 
-                    width: rows.width
+                    width: body.width
 
                     Rectangle {
                         x: Tokens.marginRow
