@@ -123,6 +123,7 @@ in
       Timer = {
         OnActiveSec = "0";
         OnUnitActiveSec = "1min";
+        AccuracySec = "10s";
       };
       Install.WantedBy = [ "chapman-shell.service" ];
     };

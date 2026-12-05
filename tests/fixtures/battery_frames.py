@@ -7,6 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from limits_frames import load, pixel
 
 TONES = ("green", "band", "blue", "bright", "text")
+BARS = ("green", "blue")
 
 
 def near(kind, red, green, blue):
@@ -43,33 +44,36 @@ def chart(path, argv):
     rows, channels, width, height = load(path)
     x0, y0, x1, y1 = region(width, height, argv)
     tally = dict.fromkeys(TONES, 0)
-    columns = []
-    current = None
+    spans = {kind: [] for kind in BARS}
+    current = {kind: None for kind in BARS}
     for x in range(x0, x1):
-        filled = 0
+        counts = dict.fromkeys(TONES, 0)
         for y in range(y0, y1):
             red, green, blue = pixel(rows, channels, x, y)
             for kind in ("green", "blue", "bright", "text"):
                 if near(kind, red, green, blue):
-                    tally[kind] += 1
-            if near("green", red, green, blue):
-                filled += 1
+                    counts[kind] += 1
             if x0 + 4 <= x < x1 - 4 and near("band", red, green, blue) and near("band", *pixel(rows, channels, x - 4, y)) and near("band", *pixel(rows, channels, x + 4, y)):
-                tally["band"] += 1
-        if filled >= 6:
-            current = current or [x, x, filled]
-            current[1] = x
-            current[2] = max(current[2], filled)
-        elif current is not None:
-            columns.append(current)
-            current = None
-    if current is not None:
-        columns.append(current)
+                counts["band"] += 1
+        for kind, value in counts.items():
+            tally[kind] += value
+        for kind in BARS:
+            if counts[kind] >= 6:
+                current[kind] = current[kind] or [x, x, counts[kind]]
+                current[kind][1] = x
+                current[kind][2] = max(current[kind][2], counts[kind])
+            elif current[kind] is not None:
+                spans[kind].append(current[kind])
+                current[kind] = None
+    for kind in BARS:
+        if current[kind] is not None:
+            spans[kind].append(current[kind])
     levels = json.loads(argv[4]) if len(argv) > 4 else []
     print(json.dumps(tally | {
-        "columns": len(columns),
-        "heights": [column[2] for column in columns],
-        "correlation": round(correlation([column[2] for column in columns], levels), 3),
+        "columns": len(spans["green"]),
+        "heights": [column[2] for column in spans["green"]],
+        "usageColumns": len(spans["blue"]),
+        "correlation": round(correlation([column[2] for column in spans["green"]], levels), 3),
     }))
 
 

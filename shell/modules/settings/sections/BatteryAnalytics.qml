@@ -8,7 +8,7 @@ Item {
     id: root
 
     readonly property var spanOptions: [{ id: "24h", label: "24 h" }, { id: "10d", label: "10 d" }]
-    readonly property var summary: [
+    readonly property var lines: [
         { title: "Charge now", value: BatteryHistory.levelNow + "%" },
         { title: "Time to full", value: root.durationText(BatteryHistory.fullInMinutes) },
         { title: "Charging sessions", value: String(BatteryHistory.sessionCount) }
@@ -18,7 +18,7 @@ Item {
 
     function durationText(minutes) {
         if (!(minutes > 0))
-            return "No rate yet";
+            return "-";
         const hours = Math.floor(minutes / 60);
         if (hours < 1)
             return minutes + " min";
@@ -37,7 +37,7 @@ Item {
         target: "battery"
 
         function state(): string {
-            return JSON.stringify(BatteryHistory.state());
+            return JSON.stringify(Object.assign(BatteryHistory.state(), { lines: root.lines }));
         }
 
         function box(id: string): string {
@@ -178,7 +178,7 @@ Item {
             visible: !BatteryHistory.empty
 
             Repeater {
-                model: root.summary
+                model: root.lines
 
                 Item {
                     required property var modelData
@@ -245,10 +245,10 @@ Item {
                         id: levelChart
 
                         width: parent.width
-                        values: BatteryHistory.levelValues
+                        values: BatteryHistory.levels
                         labels: BatteryHistory.labels
                         captions: BatteryHistory.captions
-                        marked: BatteryHistory.chargingMarks
+                        marked: BatteryHistory.marks
                         ceiling: 100
                         divisor: 1
                         unit: "%"
@@ -287,11 +287,18 @@ Item {
                         font.pixelSize: Tokens.fontCaption
                     }
 
+                    Label {
+                        visible: BatteryHistory.usageIncomplete
+                        text: BatteryHistory.daily ? "Days without recorded requests stay empty" : "Hours before today are not recorded"
+                        color: Theme.textDim
+                        font.pixelSize: Tokens.fontCaption
+                    }
+
                     BarChart {
                         id: usageChart
 
                         width: parent.width
-                        values: BatteryHistory.usageValues
+                        values: BatteryHistory.usage
                         labels: BatteryHistory.labels
                         captions: BatteryHistory.captions
                         ceiling: BatteryHistory.usageCeiling

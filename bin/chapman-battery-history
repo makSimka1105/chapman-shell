@@ -3,15 +3,21 @@ import json
 import os
 import subprocess
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 HOME = Path.home()
 SHARE = HOME / ".local/share/chapman-shell"
 HISTORY = Path(os.environ.get("CHAPMAN_BATTERY_HISTORY") or SHARE / "battery-history.jsonl")
-SESSIONS = HISTORY.with_name("battery-sessions.json")
+SUMMARY = HISTORY.with_name("battery-summary.json")
 SYSFS = Path(os.environ.get("CHAPMAN_BATTERY_SYSFS", "/sys/class/power_supply"))
 UPOWER = os.environ.get("CHAPMAN_UPOWER", "upower")
 KEEP_DAYS = 30
+KEEP_SECONDS = KEEP_DAYS * 86400
+HOUR = 3600
+HOURS = 24
+DAYS = 10
+SESSION_GAP = 600
 
 
 def number(text):
@@ -19,6 +25,13 @@ def number(text):
         return int(round(float(text.replace(",", ".").rstrip("%"))))
     except (AttributeError, ValueError):
         return None
+
+
+def read(path, fallback):
+    try:
+        return path.read_text().strip()
+    except OSError:
+        return fallback
 
 
 def upower_devices():
@@ -44,6 +57,17 @@ def upower_devices():
     return devices
 
 
+def sysfs_scope(node):
+    scope = read(node / "scope", "")
+    if scope:
+        return scope
+    for line in read(node / "uevent", "").splitlines():
+        key, found, value = line.partition("=")
+        if found and key == "POWER_SUPPLY_SCOPE":
+            return value.strip()
+    return ""
+
+
 def sysfs_devices():
     devices = []
     for node in sorted(SYSFS.glob("*")):
@@ -51,15 +75,22 @@ def sysfs_devices():
         kind = read(node / "type", "")
         if level is None or not kind:
             continue
-        devices.append({"level": level, "charging": read(node / "status", "").lower() == "charging", "device": node.name, "main": kind.lower() == "battery"})
+        scope = sysfs_scope(node)
+        devices.append({
+            "level": level,
+            "charging": read(node / "status", "").lower() == "charging",
+            "device": node.name,
+            "main": scope.lower() == "system" if scope else kind.lower() == "battery",
+        })
     return devices
 
 
-def read(path, fallback):
-    try:
-        return path.read_text().strip()
-    except OSError:
-        return fallback
+def devices():
+    found = upower_devices()
+    if any(device["main"] for device in found):
+        return found
+    known = {device["device"] for device in found}
+    return found + [device for device in sysfs_devices() if device["main"] and device["device"] not in known]
 
 
 def read_samples(cutoff):
@@ -85,6 +116,13 @@ def write_history(samples):
     temporary.replace(HISTORY)
 
 
+def write_summary(summary):
+    SUMMARY.parent.mkdir(parents=True, exist_ok=True)
+    temporary = SUMMARY.with_suffix(".tmp")
+    temporary.write_text(json.dumps(summary, separators=(",", ":")))
+    temporary.replace(SUMMARY)
+
+
 def charging_sessions(samples):
     books = {}
     for row in samples:
@@ -95,6 +133,9 @@ def charging_sessions(samples):
         current = None
         for row in rows:
             if row.get("charging"):
+                if current is not None and row["ts"] - current["end"] > SESSION_GAP:
+                    sessions.append(finish(current, False))
+                    current = None
                 if current is None:
                     current = {"device": name, "main": bool(row.get("main")), "start": row["ts"], "from": row["level"]}
                 current.update(end=row["ts"], to=row["level"])
@@ -103,30 +144,79 @@ def charging_sessions(samples):
                 current = None
         if current is not None:
             sessions.append(finish(current, True))
-    return sorted(sessions, key=lambda session: session["start"])
+    return sorted(sessions, key=lambda session: (session["start"], session["device"]))
 
 
 def finish(session, open_ended):
     return session | {"delta": session["to"] - session["from"], "open": open_ended}
 
 
-def write_sessions(sessions, now):
-    SESSIONS.parent.mkdir(parents=True, exist_ok=True)
-    temporary = SESSIONS.with_suffix(".tmp")
-    temporary.write_text(json.dumps({"generated": now, "sessions": sessions}, indent=1))
-    temporary.replace(SESSIONS)
+def hour_floor(stamp):
+    offset = datetime.fromtimestamp(stamp, timezone.utc).astimezone().utcoffset() or timedelta()
+    seconds = int(offset.total_seconds())
+    return stamp - (stamp + seconds) % HOUR
+
+
+def hourly_buckets(now):
+    edge = hour_floor(now)
+    return [{"start": edge - back * HOUR, "end": edge - (back - 1) * HOUR} for back in range(HOURS - 1, -1, -1)]
+
+
+def day_start(day):
+    return int(datetime(day.year, day.month, day.day).timestamp())
+
+
+def daily_buckets(now):
+    today = datetime.fromtimestamp(now).date()
+    return [{"start": day_start(today - timedelta(days=back)), "end": day_start(today - timedelta(days=back - 1))} for back in range(DAYS - 1, -1, -1)]
+
+
+def fill(buckets, samples, sessions):
+    index = 0
+    for bucket in buckets:
+        levels = []
+        while index < len(samples) and samples[index]["ts"] < bucket["end"]:
+            if samples[index]["ts"] >= bucket["start"]:
+                levels.append(samples[index]["level"])
+            index += 1
+        bucket["level"] = round(sum(levels) / len(levels)) if levels else None
+        bucket["charging"] = any(session["start"] < bucket["end"] and session["end"] >= bucket["start"] for session in sessions)
+    return buckets
+
+
+def device_list(samples):
+    names = []
+    for row in samples:
+        if row["device"] not in names:
+            names.append(row["device"])
+    return names
+
+
+def build_summary(now, samples, sessions):
+    main = [row for row in samples if row.get("main")]
+    mains = [session for session in sessions if session["main"]]
+    return {
+        "generated": now,
+        "samples": len(samples),
+        "device": main[-1]["device"] if main else "",
+        "devices": device_list(samples),
+        "levelNow": main[-1]["level"] if main else None,
+        "charging": bool(main[-1].get("charging")) if main else False,
+        "hourly": fill(hourly_buckets(now), main, mains) if main else [],
+        "daily": fill(daily_buckets(now), main, mains) if main else [],
+        "sessions": sessions,
+    }
 
 
 def main():
     now = int(time.time())
-    cutoff = now - KEEP_DAYS * 86400
-    samples = read_samples(cutoff)
-    devices = sysfs_devices() if os.environ.get("CHAPMAN_BATTERY_SYSFS") else upower_devices() or sysfs_devices()
-    if devices:
-        for device in devices:
-            samples.append({"ts": now, "level": device["level"], "charging": device["charging"], "device": device["device"], "main": device["main"]})
-        write_history(sorted(samples, key=lambda row: row["ts"]))
-    write_sessions(charging_sessions(samples), now)
+    samples = read_samples(now - KEEP_SECONDS)
+    for device in devices():
+        samples.append({"ts": now, "level": device["level"], "charging": device["charging"], "device": device["device"], "main": device["main"]})
+    samples.sort(key=lambda row: row["ts"])
+    write_history(samples)
+    sessions = charging_sessions(samples)
+    write_summary(build_summary(now, samples, sessions))
 
 
 if __name__ == "__main__":
