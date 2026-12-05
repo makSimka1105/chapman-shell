@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+import json
+import os
+import subprocess
+import time
+from pathlib import Path
+
+HOME = Path.home()
+SHARE = HOME / ".local/share/chapman-shell"
+HISTORY = Path(os.environ.get("CHAPMAN_BATTERY_HISTORY") or SHARE / "battery-history.jsonl")
+SESSIONS = HISTORY.with_name("battery-sessions.json")
+SYSFS = Path(os.environ.get("CHAPMAN_BATTERY_SYSFS", "/sys/class/power_supply"))
+UPOWER = os.environ.get("CHAPMAN_UPOWER", "upower")
+KEEP_DAYS = 30
+
+
+def number(text):
+    try:
+        return int(round(float(text.replace(",", ".").rstrip("%"))))
+    except (AttributeError, ValueError):
+        return None
+
+
+def upower_devices():
+    try:
+        listing = subprocess.run([UPOWER, "-d"], capture_output=True, text=True, timeout=15).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    devices = []
+    for block in listing.split("Device: ")[1:]:
+        fields = {}
+        for line in block.splitlines():
+            key, found, value = line.strip().partition(":")
+            if found and value.strip():
+                fields.setdefault(key, value.strip())
+        level = number(fields.get("percentage"))
+        state = fields.get("state")
+        if level is None or state is None:
+            continue
+        main = fields.get("power supply") == "yes"
+        name = fields.get("native-path") if main else fields.get("model") or fields.get("native-path")
+        if name:
+            devices.append({"level": level, "charging": state == "charging", "device": name, "main": main})
+    return devices
+
+
+def sysfs_devices():
+    devices = []
+    for node in sorted(SYSFS.glob("*")):
+        level = number(read(node / "capacity", None))
+        kind = read(node / "type", "")
+        if level is None or not kind:
+            continue
+        devices.append({"level": level, "charging": read(node / "status", "").lower() == "charging", "device": node.name, "main": kind.lower() == "battery"})
+    return devices
+
+
+def read(path, fallback):
+    try:
+        return path.read_text().strip()
+    except OSError:
+        return fallback
+
+
+def read_samples(cutoff):
+    samples = []
+    try:
+        with HISTORY.open() as stream:
+            for line in stream:
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(row.get("ts"), (int, float)) and isinstance(row.get("level"), (int, float)) and row["ts"] >= cutoff:
+                    samples.append(row)
+    except OSError:
+        pass
+    return samples
+
+
+def write_history(samples):
+    HISTORY.parent.mkdir(parents=True, exist_ok=True)
+    temporary = HISTORY.with_suffix(".tmp")
+    temporary.write_text("".join(json.dumps(row, separators=(",", ":")) + "\n" for row in samples))
+    temporary.replace(HISTORY)
+
+
+def charging_sessions(samples):
+    books = {}
+    for row in samples:
+        books.setdefault(row.get("device", ""), []).append(row)
+    sessions = []
+    for name, rows in books.items():
+        rows.sort(key=lambda row: row["ts"])
+        current = None
+        for row in rows:
+            if row.get("charging"):
+                if current is None:
+                    current = {"device": name, "main": bool(row.get("main")), "start": row["ts"], "from": row["level"]}
+                current.update(end=row["ts"], to=row["level"])
+            elif current is not None:
+                sessions.append(finish(current, False))
+                current = None
+        if current is not None:
+            sessions.append(finish(current, True))
+    return sorted(sessions, key=lambda session: session["start"])
+
+
+def finish(session, open_ended):
+    return session | {"delta": session["to"] - session["from"], "open": open_ended}
+
+
+def write_sessions(sessions, now):
+    SESSIONS.parent.mkdir(parents=True, exist_ok=True)
+    temporary = SESSIONS.with_suffix(".tmp")
+    temporary.write_text(json.dumps({"generated": now, "sessions": sessions}, indent=1))
+    temporary.replace(SESSIONS)
+
+
+def main():
+    now = int(time.time())
+    cutoff = now - KEEP_DAYS * 86400
+    samples = read_samples(cutoff)
+    devices = sysfs_devices() if os.environ.get("CHAPMAN_BATTERY_SYSFS") else upower_devices() or sysfs_devices()
+    if devices:
+        for device in devices:
+            samples.append({"ts": now, "level": device["level"], "charging": device["charging"], "device": device["device"], "main": device["main"]})
+        write_history(sorted(samples, key=lambda row: row["ts"]))
+    write_sessions(charging_sessions(samples), now)
+
+
+if __name__ == "__main__":
+    main()

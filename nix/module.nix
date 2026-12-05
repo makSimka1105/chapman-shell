@@ -103,6 +103,30 @@ in
       Install.WantedBy = [ "chapman-shell.service" ];
     };
 
+    systemd.user.services.chapman-battery-history = {
+      Unit = {
+        Description = "Sample the battery level for chapman-shell analytics";
+        PartOf = [ "chapman-shell.service" ];
+      };
+      Service = {
+        Type = "oneshot";
+        ExecStart = "${cfg.package}/share/chapman-shell/bin/chapman-battery-history";
+        Environment = "PATH=/etc/profiles/per-user/%u/bin:%h/.nix-profile/bin:/run/current-system/sw/bin";
+      };
+    };
+
+    systemd.user.timers.chapman-battery-history = {
+      Unit = {
+        Description = "Sample chapman-shell battery history every minute";
+        PartOf = [ "chapman-shell.service" ];
+      };
+      Timer = {
+        OnActiveSec = "0";
+        OnUnitActiveSec = "1min";
+      };
+      Install.WantedBy = [ "chapman-shell.service" ];
+    };
+
     systemd.user.services.chapman-shell-idle = {
       Unit = {
         Description = "Lock chapman-shell after idle, suspend later, and lock before every sleep";

@@ -68,6 +68,10 @@ Section {
                     step: 0.05
                 }
             ]
+        },
+        {
+            title: "Analytics",
+            rows: [{ type: "module", source: "sections/BatteryAnalytics.qml" }]
         }
     ]
 
