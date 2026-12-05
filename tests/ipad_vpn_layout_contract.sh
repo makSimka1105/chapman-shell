@@ -72,6 +72,24 @@ for row in range(top, top + height):
 print(count)
 PY
 }
+ink_bands() {
+    python3 - "$@" <<'PY'
+import subprocess, sys
+path, left, top, width, height, mincount, threshold = sys.argv[1], *[int(value) for value in sys.argv[2:8]]
+raw = subprocess.check_output(["ffmpeg", "-v", "error", "-i", path, "-f", "rawvideo",
+                               "-pix_fmt", "rgb24", "-threads", "1", "-"])
+bands = 0
+inside = False
+for row in range(top, top + height):
+    line = raw[(row * 1920 + left) * 3:(row * 1920 + left + width) * 3]
+    ink = sum(1 for index in range(0, len(line), 3)
+              if line[index] > threshold and line[index + 1] > threshold and line[index + 2] > threshold) >= mincount
+    if ink and not inside:
+        bands += 1
+    inside = ink
+print(bands)
+PY
+}
 pixel() {
     python3 -c '
 import sys, zlib, struct
@@ -141,6 +159,7 @@ cat > "$mockbin/ipad" <<EOF
 printf '%s\n' "\${1:-status}" >> "$work/ipad.log"
 case \${1:-} in
     ""|status)
+        if [[ -f "$work/ipad.delay" ]]; then sleep "\$(cat "$work/ipad.delay")"; fi
         if [[ -f "$work/ipad.connected" ]]; then state=on; sunshine=active; else state=off; sunshine=inactive; fi
         printf '%s  1920x1080@60.000  scale 1.5  right  logical 1280x720  sunshine %s\n' "\$state" "\$sunshine"
         ;;
@@ -179,19 +198,28 @@ for ((i = 0; i < 60; i++)); do [[ -s $work/port ]] && break; sleep 0.1; done
 port=$(<"$work/port")
 [[ $port =~ ^[0-9]+$ ]] || fail "mock clash api did not report a port"
 
-manager_path=$(systemctl --user show-environment | sed -n 's/^PATH=//p')
+declare -A env_present=() env_value=()
+for var in PATH CHAPMAN_CLASH_URL CHAPMAN_VPN_TUN CHAPMAN_IPAD_TOOL; do
+    if line=$(systemctl --user show-environment | grep "^$var="); then
+        env_present[$var]=1
+        env_value[$var]=${line#*=}
+    else
+        env_present[$var]=0
+    fi
+done
 cleanup() {
-    local result=$?
+    local result=$? var
     if ((result)); then
         journalctl --user -u "$unit" -n 30 --no-pager >&2 || true
     fi
     sandbox stop >/dev/null 2>&1 || true
-    if [[ -n $manager_path ]]; then
-        systemctl --user set-environment PATH="$manager_path" >/dev/null 2>&1 || true
-    else
-        systemctl --user unset-environment PATH >/dev/null 2>&1 || true
-    fi
-    systemctl --user unset-environment CHAPMAN_CLASH_URL CHAPMAN_VPN_TUN CHAPMAN_IPAD_TOOL >/dev/null 2>&1 || true
+    for var in PATH CHAPMAN_CLASH_URL CHAPMAN_VPN_TUN CHAPMAN_IPAD_TOOL; do
+        if [[ ${env_present[$var]:-0} == 1 ]]; then
+            systemctl --user set-environment "$var=${env_value[$var]}" >/dev/null 2>&1 || true
+        else
+            systemctl --user unset-environment "$var" >/dev/null 2>&1 || true
+        fi
+    done
     kill "$mock_pid" >/dev/null 2>&1 || true
     rm -rf -- "$work" >/dev/null 2>&1 || true
 }
@@ -247,43 +275,62 @@ calls=$(tail -n 6 "$work/ipad.log" | grep -v '^status$' | paste -sd' ')
 ok "reconnect ran ipad off then ipad on through the existing CLI ($calls)"
 
 echo "== phase 4: layout preset tiles select by click"
-msg '[title="^ipad-vpn-layout-contract$"] floating enable, border none, resize set 560 200, move position 60 500' >/dev/null
 sleep 0.6
 read -r wx wy < <(window_origin ipad-vpn-layout-contract)
-expect layout_state '.layoutPreset == "grid"' "fixture starts on the grid preset"
+expect layout_state '.layoutPreset == "halves"' "fixture starts on the halves preset"
 shot layout-before
 read -r sx sy < <(sandbox ipc ipadVpnLayout point layout3 Strip true)
-read -r gx gy < <(sandbox ipc ipadVpnLayout point layout3 Grid true)
-[[ $sx =~ ^-?[0-9]+$ && $gx =~ ^-?[0-9]+$ ]] || fail "layout preset anchors missing ($sx $sy / $gx $gy)"
-sandbox click "$((wx + sx))" "$((wy + sy))"
+read -r tx ty < <(sandbox ipc ipadVpnLayout point layout3 Tabs true)
+[[ $sx =~ ^-?[0-9]+$ && $tx =~ ^-?[0-9]+$ ]] || fail "layout preset anchors missing ($sx $sy / $tx $ty)"
+sandbox click "$((wx + tx))" "$((wy + ty))"
 sleep 0.4
-expect layout_state '.layoutPreset == "halves"' "clicking the Strip tile selects the halves preset"
+expect layout_state '.layoutPreset == "tabs"' "clicking the Tabs tile selects the tabs preset"
 shot layout-after
 accent=$(hex_rgb "$(layout_state | jq -r '.accent')")
-selected=$(pixel "$shots/layout-after.png" "$((wx + sx))" "$((wy + sy))")
-idle=$(pixel "$shots/layout-after.png" "$((wx + gx))" "$((wy + gy))")
+selected=$(pixel "$shots/layout-after.png" "$((wx + tx))" "$((wy + ty))")
+idle=$(pixel "$shots/layout-after.png" "$((wx + sx))" "$((wy + sy))")
 [[ $selected == "$accent" ]] || fail "selected preset tile is not accent filled (got $selected, want $accent)"
-[[ $idle != "$accent" ]] || fail "the previous preset tile still paints the accent (got $idle)"
-ok "layout preset grid selects one cell: accent at Strip ($selected), idle at Grid ($idle)"
+[[ $idle != "$accent" ]] || fail "the previous halves tile still paints the accent (got $idle)"
+ok "layout halves -> tabs by click: accent at Tabs ($selected), idle at Strip ($idle)"
 
 echo "== phase 5: vpn 2x2 speeds without a server list, 3x3 keeps the list"
 await vpn_status '.state == "running" and (.servers | length) == 11' 30 "vpn daemon reads the mock clash api"
 printf '21000\n' > "$work/tun/statistics/rx_bytes"
 printf '11000\n' > "$work/tun/statistics/tx_bytes"
 await vpn_status '.rx > 1000 and .tx > 1000' 8 "traffic deltas from the tunnelled interface"
-await layout_state '.vpnRows["2x2"] == 0 and .vpnRows["3x3"] >= 5' 20 "2x2 renders no list rows while 3x3 renders the server list"
-expect layout_state '(.vpnVariants["2x2"] | contains("↓")) and (.vpnVariants["2x2"] | contains("B/s"))' "the 2x2 variant reports big rx/tx speeds"
-expect layout_state '(.vpnVariants["3x3"] | contains("↓")) and (.vpnRows["3x3"] >= 5)' "the 3x3 variant reports speeds and the server rows"
+await layout_state '.vpn == "running"' 20 "fixture vpn widgets follow the running daemon"
+sleep 0.6
 read -r bx by bw bh < <(sandbox ipc ipadVpnLayout box vpn2)
+read -r rx ry rw rh < <(sandbox ipc ipadVpnLayout rect vpn2 rxRate)
+read -r ux uy uw uh < <(sandbox ipc ipadVpnLayout rect vpn2 txRate)
+read -r fx fy fw fh < <(sandbox ipc ipadVpnLayout rect vpn2 footer)
+read -r lx ly lw lh < <(sandbox ipc ipadVpnLayout rect vpn3 serverList)
+[[ $rw -gt 0 && $uw -gt 0 && $fw -gt 0 ]] || fail "vpn 2x2 speed labels are not rendered (rx $rw, tx $uw, footer $fw)"
+[[ $lw -gt 0 ]] || fail "vpn 3x3 server list is not rendered ($lw x $lh)"
 shot vpn-speeds
-speed_ink=$(region_ink "$shots/vpn-speeds.png" "$((wx + bx))" "$((wy + by))" "$bw" "$bh" 120)
-[[ $speed_ink -ge 30 ]] || fail "vpn 2x2 body paints no speed text ($speed_ink bright px)"
-ok "vpn 2x2 paints $speed_ink bright px of speeds and reports 0 list rows; 3x3 reports $(layout_state | jq -r '.vpnRows["3x3"]') rows"
+rx_ink=$(region_ink "$shots/vpn-speeds.png" "$((wx + rx))" "$((wy + ry))" "$rw" "$rh" 120)
+tx_ink=$(region_ink "$shots/vpn-speeds.png" "$((wx + ux))" "$((wy + uy))" "$uw" "$uh" 120)
+[[ $rx_ink -ge 20 ]] || fail "vpn 2x2 rx label paints no digits ($rx_ink bright px)"
+[[ $tx_ink -ge 15 ]] || fail "vpn 2x2 tx label paints no digits ($tx_ink bright px)"
+bands2=$(ink_bands "$shots/vpn-speeds.png" "$((wx + bx + 8))" "$((wy + ry))" "$((bw - 16))" "$((fy + fh - ry))" 3 90)
+bands3=$(ink_bands "$shots/vpn-speeds.png" "$((wx + lx))" "$((wy + ly))" "$lw" "$lh" 3 90)
+[[ $bands2 -le 4 ]] || fail "vpn 2x2 body paints list-like text rows ($bands2 bands between the rx label and the footer)"
+[[ $bands3 -ge 5 ]] || fail "vpn 3x3 server list paints no row clusters ($bands3 bands)"
+ok "vpn 2x2 rx/tx label ink $rx_ink/$tx_ink px with $bands2 body text bands and no server rows; 3x3 list renders $bands3 row clusters"
 
 echo "== phase 6: demo fixtures stay independent of the live mock state"
 demo_state() { sandbox ipc ipadVpnLayout demo; }
 baseline=$(demo_state)
-[[ $(jq -r 'length' <<<"$baseline") == 3 ]] || fail "demo fixtures missing for ipad, layout or vpnbon: $baseline"
+jq -e '
+    length == 3 and all(.[]; length == 4) and
+    .[0][2].value == "Connected" and
+    .[0][3].grid.rows == 4 and (.[0][3].cells | length) == 8 and
+    (.[1][2].capsules | length) == 2 and
+    .[1][3].grid.rows == 2 and ([.[1][3].cells[].tone] | index("accent")) != null and
+    .[2][2].value == "On" and
+    .[2][3].grid.rows == 3 and (.[2][3].cells | length) == 6
+' >/dev/null <<<"$baseline" || fail "demo fixture structure is wrong (four sizes per kind, ipad 4x2, layout 2x2 with one accent, vpn 3-row list): $baseline"
+ok "demo fixtures carry four sizes per kind and the expected inner grid/capsule structure"
 sheet chapman/vpnbon
 shot demo-vpn-running
 printf 'inactive\n' > "$work/vpn"
@@ -304,18 +351,36 @@ shot demo-ipad-off
 [[ $(demo_state) == "$baseline" ]] || fail "ipad demo fixtures changed with the live mock state"
 ok "ipad demo fixtures unchanged while the live mock screen goes off"
 
+sandbox ipc ipadVpnLayout setPreset halves >/dev/null
+await layout_state '.layoutPreset == "halves"' 5 "fixture preset back on halves for the independence check"
 sheet chapman/layout
-shot demo-layout-grid
+shot demo-layout-halves
 close_sheet
 sandbox ipc ipadVpnLayout setPreset tabs >/dev/null
 await layout_state '.layoutPreset == "tabs"' 5 "fixture preset moved to tabs for the independence check"
 sheet chapman/layout
 shot demo-layout-tabs
 [[ $(demo_state) == "$baseline" ]] || fail "layout demo fixtures changed with the selected preset"
-ok "layout demo fixtures unchanged while the fixture preset changes from grid to tabs"
+ok "layout demo fixtures unchanged while the fixture preset goes halves -> tabs"
 close_sheet
 
-echo "== phase 7: qml errors"
+echo "== phase 7: teardown stops in-flight polls and their exit callbacks"
+printf '3\n' > "$work/ipad.delay"
+before=$(wc -l < "$work/ipad.log")
+started=0
+for ((i = 0; i < 80; i++)); do
+    if [[ $(wc -l < "$work/ipad.log") -gt $before ]]; then started=1; break; fi
+    sleep 0.1
+done
+[[ $started == 1 ]] || fail "no ipad status poll started within 8s while the slow knob was set"
+printf '%s\n' '{"modules": {"chapman/ipad": {"enabled": false}}}' > "$root/home/.local/state/chapman-shell/config/settings.json"
+await ipad_status '(.known | not)' 10 "module teardown clears the ipad state while a slow status is in flight"
+sleep 4
+rm -f "$work/ipad.delay"
+expect ipad_status '(.known | not) and (.output | not) and (.connected | not) and (.state == "Unknown")' "the late status result did not repopulate state after teardown"
+ok "a status completing after teardown left the ipad state cleared"
+
+echo "== phase 8: qml errors"
 sleep 1
 errs=$(journalctl --user -u "$unit" --since "$marker" --no-pager 2>/dev/null \
     | grep -E "ReferenceError|TypeError|is not defined|Cannot read|Cannot assign to non-existent property|Unable to assign|(WARN scene|ERROR).*(chapman-ipad|Ipad|layout/Widget|Vpn2x2|Vpn3x3|Vpnbon|Fixture)" || true)

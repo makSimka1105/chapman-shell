@@ -17,6 +17,9 @@ Singleton {
     property bool busy: false
     property bool switching: false
     property bool reconnecting: false
+    property int generation: 0
+    property int statusToken: -1
+    property int actionToken: -1
     property string mode: ""
     property string scale: ""
     property string side: ""
@@ -30,7 +33,9 @@ Singleton {
     readonly property string sunshineWord: !known ? "unknown" : sunshineActive ? "active" : "inactive"
     readonly property string outputText: !known || !outputOn ? "-" : mode + " " + scale + "x " + side + " " + logical
 
-    function applyStatus(code, text) {
+    function applyStatus(code, text, token) {
+        if (!hosted || token !== generation)
+            return;
         const match = code === 0 ? /^(\S+)\s+(\S+)\s+scale\s+(\S+)\s+(\S+)\s+logical\s+(\S+)\s+sunshine\s+(\S+)/.exec(text.trim()) : null;
         if (match === null) {
             known = false;
@@ -52,22 +57,27 @@ Singleton {
     }
 
     function refresh() {
-        if (!status.running)
-            status.running = true;
+        if (!hosted || status.running)
+            return;
+        statusToken = generation;
+        status.running = true;
     }
 
     function startAction(command) {
-        if (busy)
+        if (busy || !hosted)
             return false;
         busy = true;
         switching = true;
         guard.restart();
+        actionToken = generation;
         action.command = command;
         action.running = true;
         return true;
     }
 
     function toggle() {
+        if (!hosted)
+            return "rejected";
         if (busy)
             return "busy";
         reconnecting = false;
@@ -75,6 +85,8 @@ Singleton {
     }
 
     function reconnect() {
+        if (!hosted)
+            return "rejected";
         if (busy)
             return "busy";
         reconnecting = true;
@@ -127,6 +139,9 @@ Singleton {
     }
 
     function clear() {
+        generation += 1;
+        status.running = false;
+        action.running = false;
         known = false;
         outputOn = false;
         sunshineActive = false;
@@ -160,12 +175,14 @@ Singleton {
         stdout: StdioCollector {
             id: statusOut
         }
-        onExited: code => root.applyStatus(code, statusOut.text)
+        onExited: code => root.applyStatus(code, statusOut.text, statusToken)
     }
 
     Process {
         id: action
         onExited: code => {
+            if (!root.hosted || actionToken !== root.generation)
+                return;
             if (root.reconnecting && code === 0 && action.command[1] === "off") {
                 action.command = [root.tool, "on"];
                 action.running = true;

@@ -91,6 +91,7 @@ Rectangle {
             ListView {
                 id: list
 
+                objectName: "serverList"
                 anchors.fill: parent
                 visible: hintLabel.text === ""
                 clip: true

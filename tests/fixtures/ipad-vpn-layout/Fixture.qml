@@ -9,14 +9,14 @@ FloatingWindow {
 
     title: "ipad-vpn-layout-contract"
     visible: true
-    implicitWidth: 560
-    implicitHeight: 200
+    implicitWidth: 1920
+    implicitHeight: 1080
     color: Theme.body
 
     QtObject {
         id: layoutFixture
 
-        property string preset: "grid"
+        property string preset: "halves"
         property var presets: Tiling.presets
 
         function choose(id) {
@@ -26,7 +26,7 @@ FloatingWindow {
 
     Row {
         x: 10
-        y: 10
+        y: 340
         spacing: 10
 
         Loader {
@@ -93,6 +93,19 @@ FloatingWindow {
         return null;
     }
 
+    function findName(item, name) {
+        if (!item)
+            return null;
+        if (item.objectName === name && item.visible)
+            return item;
+        for (const child of item.children) {
+            const found = findName(child, name);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
     IpcHandler {
         target: "ipadVpnLayout"
 
@@ -126,6 +139,14 @@ FloatingWindow {
                 return "0 0 0 0";
             const pos = widget.mapToItem(root.contentItem, 0, 0);
             return [Math.round(pos.x), Math.round(pos.y), Math.round(widget.width), Math.round(widget.height)].join(" ");
+        }
+
+        function rect(tile: string, name: string): string {
+            const item = root.findName(root.tiles()[tile], name);
+            if (!item)
+                return "0 0 0 0";
+            const pos = item.mapToItem(root.contentItem, 0, 0);
+            return [Math.round(pos.x), Math.round(pos.y), Math.round(item.width), Math.round(item.height)].join(" ");
         }
 
         function demo(): string {

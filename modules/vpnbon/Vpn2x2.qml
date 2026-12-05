@@ -82,6 +82,7 @@ Rectangle {
                 spacing: 0
 
                 Label {
+                    objectName: "rxRate"
                     width: parent.width
                     text: "↓ " + Vpnbon.formatRate(Vpnbon.rxRate)
                     color: Theme.text
@@ -91,6 +92,7 @@ Rectangle {
                 }
 
                 Label {
+                    objectName: "txRate"
                     width: parent.width
                     text: "↑ " + Vpnbon.formatRate(Vpnbon.txRate)
                     color: Theme.textDim
@@ -114,6 +116,7 @@ Rectangle {
         Label {
             id: footer
 
+            objectName: "footer"
             width: parent.width
             text: Vpnbon.serverLabel
             color: Theme.textDim
