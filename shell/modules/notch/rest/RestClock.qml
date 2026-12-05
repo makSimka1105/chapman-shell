@@ -11,7 +11,9 @@ Label {
     readonly property var formats: ({
             time: "HH:mm",
             seconds: "HH:mm:ss",
-            date: "ddd d MMM"
+            date: "ddd d MMM",
+            "with-date": "HH:mm d MMM",
+            "without-date": "HH:mm"
         })
 
     text: Qt.formatDateTime(clock.date, formats[variant] ?? formats.time)

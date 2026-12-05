@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import "../modules/home/demo.js" as HomeDemo
+import "../modules/home" as Home
 import "../modules/notch/demo.js" as NotchDemo
 
 Singleton {
@@ -23,6 +24,8 @@ Singleton {
             layout: NotchDemo.layout,
             settings: HomeDemo.settings
         })
+    readonly property Home.HomeDemo demoViews: Home.HomeDemo {}
+
     readonly property var categories: ["Clock", "Battery", "Network", "Media", "System", "Island"]
     readonly property var icons: ["󰥔", "󰁹", "󰖩", "󰝚", "󰒓", "󰍜"]
     function kind(id, title, description, category, sizes, restVariant, states = []) {
@@ -31,7 +34,7 @@ Singleton {
     readonly property var buttons: ["1x1", "2x1", "2x2"]
     readonly property var largeModules: ["chapman/awake", "chapman/dnd", "chapman/lid", "chapman/tiling", "chapman/ipad", "chapman/layout", "chapman/vpnbon"]
     readonly property var kinds: [
-        kind("clock", "Clock", "Current time", "Clock", ["1x1", "1x2", "2x1"], ["time", "seconds", "date"]),
+        kind("clock", "Clock", "Current time", "Clock", ["1x1", "1x2", "2x1", "2x2", "2x1:without-date", "2x2:without-date"], ["time", "seconds", "date", "with-date", "without-date"]),
         kind("calendarClock", "Clock with date", "Time and weekday", "Clock", ["2x2"], []),
         kind("calendar", "Calendar", "Today date", "Clock", ["2x2"], []),
         kind("battery", "Device charge", "Laptop, earbuds and case battery", "Battery", ["1x1", "2x1", "4x1", "2x2", "3x3"], ["icon", "both", "percent", "ring"], ["charging", "low"]),
@@ -39,13 +42,13 @@ Singleton {
         kind("wifi", "Wi-Fi", "Connection and network name", "Network", buttons, ["icon"], ["connected", "disconnected"]),
         kind("bluetooth", "Bluetooth", "Connected devices", "Network", buttons, ["icon"], ["connected", "disconnected"]),
         kind("media", "Media player", "Cover art and current track", "Media", buttons.concat(["4x2"]), ["icon"], ["playing", "paused"]),
-        kind("notifications", "Notifications", "Recent events", "System", buttons, ["icon"], ["dnd"]),
+        kind("notifications", "Notifications", "Recent events", "System", buttons.concat(["3x3"]), ["icon"], ["dnd"]),
         kind("usage", "Limits", "Service usage", "Island", buttons.concat(["3x3"]), []),
         kind("workspaces", "Workspaces", "Workspaces of the active output", "Island", [], ["dots", "numbers"]),
         kind("equalizer", "Equalizer", "Sound level", "Media", [], [""]),
         kind("layout", "Layout", "Keyboard language", "System", [], ["code"]),
-        kind("settings", "Settings", "Open shell settings", "System", buttons, [])
-    ].concat(ModuleService.list.filter(entry => ModuleService.widget(entry.id)).map(entry => kind(entry.id, entry.name, "Shell module", "System", largeModules.includes(entry.id) ? buttons.concat(["3x3"]) : buttons, [""])))
+        kind("settings", "Settings", "Open shell settings", "System", buttons.concat(["3x3"]), [])
+    ].concat(ModuleService.list.filter(entry => ModuleService.widget(entry.id)).map(entry => kind(entry.id, entry.name, "Shell module", "System", entry.id === "chapman/calendar" ? buttons.concat(["2x1:week", "2x2:agenda", "3x3"]) : largeModules.includes(entry.id) ? buttons.concat(["3x3"]) : buttons, [""])))
 
     function homeComponent(id, span, rows, components) {
         if (!supports(id, true)) return null;
@@ -81,12 +84,14 @@ Singleton {
 
     function find(id) { return kinds.find(entry => entry.id === id); }
 
-    function demoState(id, variant) {
+    function demoState(id, variant, rest) {
         const provider = root.demoProviders[id];
-        if (provider !== undefined)
-            return provider(variant);
-        const module = ModuleService.demo(id);
-        const state = module === null || module === undefined ? null : module.demoState(variant);
+        const module = provider === undefined ? ModuleService.demo(id) : null;
+        const restClock = id === "clock" && rest ? NotchDemo.clock(variant) : null;
+        const state = restClock ?? (provider !== undefined ? provider(variant) : module?.demoState(variant) ?? null);
+        const component = provider !== undefined ? demoViews.demoComponent(id, variant, rest) : module?.demoComponent?.(variant);
+        if (component)
+            return { component, fixture: state };
         if (state !== null)
             return state;
         const kind = find(id);

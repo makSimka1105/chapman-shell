@@ -70,6 +70,8 @@ Singleton {
         const items = IslandConfig.homeItems.slice();
         const index = payload.from === "grid" ? payload.index : items.length;
         items[index] = Object.assign({}, items[index], {id:payload.kind,col:x,row:y,span:w,rowSpan:h,enabled:true});
+        if (payload.from === "catalog" && payload.variant)
+            items[index].variant = payload.variant;
         const model = grid.model;
         const target = {col:x,row:y,cols:w,rows:h};
         const others = model.occupancyFor(items).filter(tile => tile.index !== index);

@@ -26,8 +26,9 @@ FloatingWindow {
                 continue;
             if (!restMode)
                 for (const size of kind.sizes) {
-                    const dims = size.split("x").map(Number);
-                    result.push({ kind: kind, size: size, span: dims[0], rowSpan: dims[1], variant: "", rest: false });
+                    const [dimensions, variant = ""] = size.split(":");
+                    const dims = dimensions.split("x").map(Number);
+                    result.push({ kind: kind, size: size, span: dims[0], rowSpan: dims[1], variant: variant, rest: false });
                 }
             else
                 for (const variant of kind.restVariant)
@@ -75,13 +76,17 @@ FloatingWindow {
             const size = variant || entry.sizes[0];
             if (!entry.sizes.includes(size))
                 return;
-            const [w, h] = size.split("x").map(Number);
+            const [dimensions, homeVariant] = size.split(":");
+            const [w, h] = dimensions.split("x").map(Number);
             const cell = IslandConfig.layout.freeCell(w, h, -1);
             if (!cell) {
                 message = "No space";
                 return;
             }
-            IslandConfig.saveLayout(IslandConfig.layout.withItems([...IslandConfig.homeItems, { id, enabled: true, col: cell.col, row: cell.row, span: w, rowSpan: h }]));
+            const item = { id, enabled: true, col: cell.col, row: cell.row, span: w, rowSpan: h };
+            if (homeVariant)
+                item.variant = homeVariant;
+            IslandConfig.saveLayout(IslandConfig.layout.withItems([...IslandConfig.homeItems, item]));
         } else {
             if (!["left", "center", "right"].includes(target))
                 return;

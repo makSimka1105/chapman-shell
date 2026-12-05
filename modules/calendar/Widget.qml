@@ -1,13 +1,26 @@
 import QtQuick
+import Quickshell
 
 Item {
     id: root
 
     property string tileSize: "1x1"
+    property string variant: ""
+    readonly property string extraVariant: tileSize === "3x3" ? "year" : tileSize === "2x1" && variant === "week" ? "week" : tileSize === "2x2" && variant === "agenda" ? "agenda" : ""
 
     Loader {
         anchors.fill: parent
-        sourceComponent: root.tileSize === "2x2" ? square : root.tileSize === "2x1" ? wide : icon
+        sourceComponent: root.extraVariant !== "" ? extra : root.tileSize === "2x2" ? square : root.tileSize === "2x1" ? wide : icon
+    }
+
+    Component {
+        id: extra
+
+        CalendarExtra {
+            fixture: ({ date: today.date, variant: root.extraVariant })
+
+            SystemClock { id: today; precision: SystemClock.Minutes }
+        }
     }
 
     Component {

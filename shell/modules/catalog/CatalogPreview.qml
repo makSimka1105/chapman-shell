@@ -12,7 +12,7 @@ Item {
     readonly property real cellWidth: IslandConfig.data.home.cell?.width ?? 58
     readonly property real cellHeight: IslandConfig.data.home.cell?.height ?? 46
     readonly property real gap: IslandConfig.data.home.gap
-    readonly property var state: root.item ? WidgetCatalog.demoState(root.item.kind.id, root.rest ? root.item.variant : root.item.size) : null
+    readonly property var state: root.item ? WidgetCatalog.demoState(root.item.kind.id, root.rest ? root.item.variant : root.item.size, root.rest) : null
 
     signal clicked
 

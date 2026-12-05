@@ -36,9 +36,10 @@ function clock(variant) {
         return { value: "14:35:08", tone: "text" };
     if (variant === "date")
         return { value: "Mon 5 Dec", tone: "text" };
-    if (variant === "1x2")
-        return { value: "14:35", label: "Mon 5 Dec", tone: "text" };
-    return { value: "14:35", tone: "text" };
+    if (variant === "time")
+        return { value: "14:35", tone: "text" };
+    const [size, flag] = variant.split(":");
+    return { date: new Date(2026, 11, 5, 14, 35), size, withDate: flag !== "without-date" };
 }
 
 function calendarClock(variant) {
@@ -60,9 +61,27 @@ function bluetooth(variant) {
 }
 
 function notifications(variant) {
+    if (variant === "2x2" || variant === "3x3") {
+        return { size: variant, entries: [
+            { glyph: "󰍨", title: "Signal", body: "Mira sent a message\nMeet by the station?", urgency: "normal" },
+            { glyph: "󰇮", title: "Mail", body: "The weekly report is ready\nThree updates to review", urgency: "low" },
+            { glyph: "󰀪", title: "Backups", body: "The backup did not finish\nReconnect the drive", urgency: "critical" }
+        ] };
+    }
     return { glyph: "󰂚", value: "2", label: "Signal, Mail", tone: "accent" };
 }
 
+const settingsLinks = [
+    { section: "wifi", glyph: "󰤨", label: "Wi-Fi" },
+    { section: "bluetooth", glyph: "󰂯", label: "Bluetooth" },
+    { section: "displays", glyph: "󰍹", label: "Displays" },
+    { section: "sound", glyph: "󰕾", label: "Sound" },
+    { section: "battery", glyph: "󰁹", label: "Battery" },
+    { section: "appearance", glyph: "󰏘", label: "Appearance" }
+];
+
 function settings(variant) {
+    if (variant === "2x2" || variant === "3x3")
+        return { size: variant, links: settingsLinks };
     return { glyph: "󰒓", value: "Settings", tone: "dim" };
 }

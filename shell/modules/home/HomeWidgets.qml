@@ -1,8 +1,11 @@
 import QtQuick
 import Quickshell
+import Quickshell.Services.Notifications
 import qs.core
 import qs.services
 import qs.widgets
+import "demo.js" as Demo
+import "system" as System
 
 Item {
     id: root
@@ -24,6 +27,12 @@ Item {
     function component(id, span, rowSpan) {
         if (id === "battery" && span >= 3 && rowSpan >= 3)
             return batteryGrid;
+        if (span >= 2 && rowSpan >= 2) {
+            if (id === "notifications")
+                return notificationsList;
+            if (id === "settings")
+                return settingsLinks;
+        }
         return WidgetCatalog.homeComponent(id, span, rowSpan, map);
     }
 
@@ -52,7 +61,15 @@ Item {
                     if ("kind" in item)
                         item.kind = Qt.binding(() => content.tileData.id);
                     if ("tileSize" in item)
-                        item.tileSize = Qt.binding(() => (content.tileData.span ?? 1) < 2 ? "1x1" : (content.tileData.rowSpan ?? 1) < 2 ? "2x1" : "2x2");
+                        item.tileSize = Qt.binding(() => {
+                            const span = content.tileData.span ?? 1;
+                            const rows = content.tileData.rowSpan ?? 1;
+                            if (["clock", "settings", "notifications", "chapman/calendar"].includes(content.tileData.id))
+                                return span >= 3 && rows >= 3 ? "3x3" : Math.min(span, 2) + "x" + Math.min(rows, 2);
+                            return span < 2 ? "1x1" : rows < 2 ? "2x1" : "2x2";
+                        });
+                    if ("variant" in item)
+                        item.variant = Qt.binding(() => content.tileData.variant ?? "");
                     if (loader.item.moduleId !== undefined)
                         loader.item.moduleId = content.tileData.id;
                     if (loader.item.moduleData !== undefined)
@@ -160,6 +177,30 @@ Item {
             glyphColor: Theme.accent
             captionColor: Theme.text
             onClicked: root.pageRequested("usage")
+        }
+    }
+
+    Component {
+        id: notificationsList
+
+        System.NotificationsTile {
+            fixture: ({ entries: Notifications.history.slice(-3).reverse().map(notification => ({
+                icon: notification.appIcon ? Quickshell.iconPath(notification.appIcon, true) : "",
+                glyph: (notification.appName || notification.summary || "?").charAt(0).toUpperCase(),
+                title: notification.summary || notification.appName || "Notification",
+                body: (notification.body || "").replace(/<[^>]*>/g, ""),
+                urgency: notification.urgency === NotificationUrgency.Critical ? "critical" : notification.urgency === NotificationUrgency.Low ? "low" : "normal"
+            })) })
+        }
+    }
+
+    Component {
+        id: settingsLinks
+
+        System.SettingsLinksTile {
+            fixture: ({ links: Demo.settingsLinks })
+            interactive: true
+            onSectionRequested: section => Spawn.run(["qs", "-p", Quickshell.shellDir, "ipc", "call", "settings", "open", section])
         }
     }
 

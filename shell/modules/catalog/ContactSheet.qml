@@ -66,7 +66,7 @@ FloatingWindow {
                     function tallest(sizes) {
                         let best = 0;
                         for (const size of sizes) {
-                            const dims = size.split("x").map(Number);
+                            const dims = size.split(":")[0].split("x").map(Number);
                             best = Math.max(best, dims[1] * (root.cellHeight + root.gap) - root.gap);
                         }
                         return best;
@@ -84,7 +84,7 @@ FloatingWindow {
                             Item {
                                 required property var modelData
 
-                                readonly property var dims: modelData.split("x").map(Number)
+                                readonly property var dims: modelData.split(":")[0].split("x").map(Number)
 
                                 width: dims[0] * (root.cellWidth + root.gap) - root.gap
                                 height: sizesRow.height
@@ -93,7 +93,7 @@ FloatingWindow {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: parent.dims[0] * (root.cellWidth + root.gap) - root.gap
                                     height: parent.dims[1] * (root.cellHeight + root.gap) - root.gap
-                                    item: ({ kind: kindBlock.modelData, size: modelData, span: parent.dims[0], rowSpan: parent.dims[1], variant: "", rest: false })
+                                    item: ({ kind: kindBlock.modelData, size: modelData, span: parent.dims[0], rowSpan: parent.dims[1], variant: modelData.split(":")[1] ?? "", rest: false })
                                     interactive: false
                                 }
                             }

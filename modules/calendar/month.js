@@ -18,6 +18,10 @@ function cells(year, month) {
     return result;
 }
 
+function shift(date, days) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+
 function weekdays() {
     const names = [];
     for (let offset = 0; offset < 7; offset++)

@@ -8,6 +8,14 @@ Item {
 
     property var state: null
 
+    Loader {
+        id: custom
+
+        anchors.fill: parent
+        sourceComponent: root.state?.component ?? null
+        onLoaded: item.fixture = Qt.binding(() => root.state.fixture)
+    }
+
     readonly property var rings: root.state?.rings ?? []
     readonly property var bars: root.state?.bars ?? []
     readonly property var levels: root.state?.levels ?? []
@@ -16,7 +24,7 @@ Item {
     readonly property var header: root.state?.header ?? []
     readonly property var cells: root.state?.cells ?? []
     readonly property bool cover: root.state?.cover ?? false
-    readonly property bool card: root.rings.length === 0 && root.bars.length === 0 && root.levels.length === 0 && root.capsules.length === 0 && root.grid === null
+    readonly property bool card: custom.sourceComponent === null && root.rings.length === 0 && root.bars.length === 0 && root.levels.length === 0 && root.capsules.length === 0 && root.grid === null
     readonly property real ringSize: Math.min(46, (root.width - 8) / Math.max(1, root.rings.length) - 6, root.height - 8)
     readonly property int gridRows: root.grid?.rows ?? 0
     readonly property int gridColumns: root.grid?.columns ?? 0

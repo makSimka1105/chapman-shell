@@ -356,7 +356,7 @@ rect=$(window_rect chapman-contact-sheet) || fail "contact sheet is not mapped"
 read -r wx wy cx1 cy1 <<<"$rect"
 block=$(span "$shots/calendar-sheet.png" 0 $((wy + 15)) 400 $((wy + 32)))
 [[ "$(jq -r '.found' <<<"$block")" == "true" ]] || fail "catalog sheet has no calendar block, the module never registered: $block"
-row_top=$((wy + 35))
+row_top=$((wy + 35 + (CELL_HEIGHT + CELL_GAP) / 2))
 row_bottom=$((row_top + 2 * (CELL_HEIGHT + CELL_GAP) - CELL_GAP))
 day_x=$(tile_x "1x1 2x1 2x2" 1x1)
 mini_x=$(tile_x "1x1 2x1 2x2" 2x1)

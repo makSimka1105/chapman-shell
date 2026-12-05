@@ -30,7 +30,16 @@ QtObject {
         return dates.map(day => day === 0 ? ({}) : ({ tone: tone(day, false), text: String(day), ring: day === month.day, dot: day === month.event, dotTone: "warning" }));
     }
 
+    property Component extra: Component { CalendarExtra {} }
+    readonly property var extraVariants: ({ "2x1:week": "week", "2x2:agenda": "agenda", "3x3": "year" })
+
+    function demoComponent(variant) {
+        return extraVariants[variant] ? extra : null;
+    }
+
     function demoState(variant) {
+        if (extraVariants[variant])
+            return { variant: extraVariants[variant], date: new Date(month.year, month.month, month.day), events: ["Design review", "Train to Espoo", "Team lunch"] };
         if (variant === "2x1")
             return { grid: { rows: rows, columns: 7, bar: true }, cells: bars() };
         if (variant === "2x2")

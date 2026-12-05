@@ -1,3 +1,9 @@
+function clock(variant) {
+    if (variant === "with-date" || variant === "without-date")
+        return { date: new Date(2026, 11, 5, 14, 35), withDate: variant === "with-date", rest: true };
+    return null;
+}
+
 function status(variant) {
     return { rings: [{ glyph: "󰤨", level: 0.41, tone: "accent" }] };
 }

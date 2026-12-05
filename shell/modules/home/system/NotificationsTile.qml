@@ -1,90 +1,103 @@
 import QtQuick
-import Quickshell
 import qs.core
 import qs.services
 import qs.widgets
 
-SystemTile {
+Item {
     id: root
 
-    icon: Notifications.history.length === 0 ? "󰂋" : "󰂊"
-    iconColor: Notifications.history.length === 0 ? Theme.textDim : Theme.accent
-    pulseKey: Notifications.history.length
-    value: ""
+    property string tileSize: "2x2"
+    property var fixture: ({})
+    readonly property bool large: (fixture.size ?? tileSize) === "3x3"
+    readonly property var entries: (fixture.entries ?? []).slice(0, large ? 3 : 2)
 
-    readonly property var recent: Notifications.history.slice(-3).reverse()
+    Label {
+        visible: root.entries.length === 0
+        anchors.centerIn: parent
+        width: parent.width - 16
+        horizontalAlignment: Text.AlignHCenter
+        text: "No notifications"
+        color: Theme.textDim
+        font.pixelSize: Tokens.fontCaption
+    }
 
     Column {
         anchors.fill: parent
-        spacing: Tokens.spacingCompact
-
-        Row {
-            width: root.value !== "" ? Math.max(24, parent.width - 32) : parent.width
-            spacing: Tokens.spacingSmall
-
-            Glyph {
-                anchors.verticalCenter: parent.verticalCenter
-                text: Notifications.history.length === 0 ? "󰂛" : "󰂚"
-                color: Notifications.history.length === 0 ? Theme.textDim : Theme.accent
-                font.pixelSize: root.compact ? Tokens.fontIcon : Tokens.fontSubtitle
-            }
-
-            Label {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: !root.compact
-                width: parent.width - 22
-                elide: Text.ElideRight
-                text: String(Notifications.history.length)
-                font.pixelSize: Tokens.fontBody
-                font.weight: Font.DemiBold
-            }
-
-            Label {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: root.large && Notifications.dnd
-                text: "DND"
-                color: Theme.accent
-                font.pixelSize: Tokens.fontCaption
-            }
-        }
+        anchors.margins: 8
 
         Repeater {
-            model: root.large ? root.recent : []
+            model: root.entries
 
-            Label {
+            Item {
+                id: entry
+                required property int index
                 required property var modelData
+                readonly property color tint: modelData.urgency === "critical" ? Theme.warning : modelData.urgency === "low" ? Theme.textDim : Theme.accent
 
                 width: parent.width
-                text: modelData.summary || ""
-                color: Theme.text
-                elide: Text.ElideRight
-                font.pixelSize: Tokens.fontCaption
-            }
-        }
+                height: parent.height / (root.large ? 3 : 2)
 
-        Row {
-            visible: root.large
-            width: parent.width
-            spacing: Tokens.spacingSmall
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 23
+                    height: width
+                    radius: Tokens.radiusChip
+                    color: Qt.alpha(entry.tint, 0.16)
 
-            Rectangle {
-                width: Math.max(46, (parent.width - parent.spacing) / 2)
-                height: 22
-                radius: 11
-                color: Theme.fill
+                    Image {
+                        id: appIcon
 
-                Label { anchors.centerIn: parent; text: Notifications.dnd ? "DND on" : "DND"; color: Theme.onFill; font.pixelSize: Tokens.fontCaption }
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Notifications.toggleDnd() }
-            }
+                        anchors.centerIn: parent
+                        width: 17
+                        height: width
+                        source: entry.modelData.icon ?? ""
+                        fillMode: Image.PreserveAspectFit
+                    }
 
-            Rectangle {
-                width: Math.max(46, (parent.width - parent.spacing) / 2)
-                height: 22
-                radius: 11
-                color: Theme.fill
+                    Glyph {
+                        anchors.centerIn: parent
+                        visible: appIcon.status !== Image.Ready
+                        text: entry.modelData.glyph ?? ""
+                        color: entry.tint
+                        font.pixelSize: Tokens.fontCaption
+                    }
+                }
 
-                Label { anchors.centerIn: parent; text: "Clear"; color: Theme.onFill; font.pixelSize: Tokens.fontCaption }
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Notifications.clear() }
+                Column {
+                    anchors.left: parent.left
+                    anchors.leftMargin: 29
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 1
+
+                    Label {
+                        width: parent.width
+                        text: entry.modelData.title
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        font.pixelSize: Tokens.fontCaption
+                        font.weight: Font.DemiBold
+                    }
+
+                    Label {
+                        width: parent.width
+                        text: root.large ? entry.modelData.body : entry.modelData.body.split("\n")[0]
+                        textFormat: Text.PlainText
+                        color: Theme.textDim
+                        wrapMode: root.large ? Text.Wrap : Text.NoWrap
+                        maximumLineCount: root.large ? 2 : 1
+                        elide: Text.ElideRight
+                        font.pixelSize: Tokens.fontMicro
+                    }
+                }
+
+                Rectangle {
+                    visible: index < root.entries.length - 1
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    height: 1
+                    color: Theme.faint
+                }
             }
         }
     }
