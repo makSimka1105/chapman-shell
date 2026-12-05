@@ -35,7 +35,7 @@ Singleton {
     readonly property string serverLabel: state === "running" ? (current || "-") : state === "starting" ? "Starting" : state === "degraded" ? "No API" : "Off"
     readonly property string trafficText: "↓ " + formatRate(rxRate) + " ↑ " + formatRate(txRate)
     readonly property bool busy: state === "starting" || switching
-    readonly property string hint: state === "starting" ? "api warming up, up to 20s" : state === "degraded" ? "no API" : ""
+    readonly property string hint: state === "starting" ? "api warming up, up to " + Math.round(startupBudget / 1000) + "s" : state === "degraded" ? "no API" : ""
 
     function formatRate(bytes) {
         const units = ["B/s", "KB/s", "MB/s", "GB/s"];
@@ -82,6 +82,7 @@ Singleton {
     function clear() {
         apiReachable = false;
         switching = false;
+        switchGuard.stop();
         current = "";
         servers = [];
         exitIp = "";
@@ -134,7 +135,10 @@ Singleton {
     function select(name) {
         if (!canSelect(name))
             return "rejected";
+        if (switcher.running)
+            return "busy";
         switching = true;
+        switchGuard.restart();
         switcher.command = ["curl", "--silent", "--max-time", "2", "--request", "PUT", "--data", JSON.stringify({ name: name }), apiBase + "/proxies/proxy"];
         switcher.running = true;
         return "sent";
@@ -222,6 +226,13 @@ Singleton {
         clear();
     }
 
+    Timer {
+        id: switchGuard
+
+        interval: 3000
+        onTriggered: root.switching = false
+    }
+
     Process {
         id: probe
         command: ["systemctl", "is-active", "vpn"]
@@ -240,6 +251,7 @@ Singleton {
     Process {
         id: switcher
         onExited: code => {
+            switchGuard.stop();
             root.switching = false;
             if (code !== 0 || !root.active)
                 return;

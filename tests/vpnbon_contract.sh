@@ -92,6 +92,8 @@ expect() {
 mode() { printf '{"mode": "%s"}\n' "$1" > "$work/control.json"; }
 put_delay() { printf '{"mode": "up", "putDelay": %s}\n' "$1" > "$work/control.json"; }
 put_reject() { printf '{"mode": "up", "putDelay": %s, "rejectPut": true}\n' "$1" > "$work/control.json"; }
+frame() { python3 tests/fixtures/vpnbon-frame-diff.py "$@"; }
+glyph_slots="817,36,838,57 873,46,892,65 1002,40,1016,54"
 unit() { printf '%s\n' "$1" > "$work/systemd"; }
 requests() { grep -c "^$1" "$work/requests.log" 2>/dev/null || true; }
 settings_json() { printf '%s\n' "$1" > "$root/home/.local/state/chapman-shell/config/settings.json"; }
@@ -148,6 +150,8 @@ expect '.variants["1x1"] == "On"' "1x1 variant rendered the on glyph caption"
 expect '.variants["2x1"] == "de-4"' "2x1 variant rendered the selected server name"
 expect '.variants["2x2"] | startswith("On 11")' "2x2 variant rendered state and server count"
 expect '.busy == false and .indicators["1x1"] == -1 and .indicators["2x1"] == -1 and .indicators["2x2"] == -1' "no indicator animates while running"
+frame same "$shots/01-running.png" "$shots/01-running-b.png" || fail "calm running frames differ"
+ok "running frames are pixel identical, no ring in the calm state"
 [[ "$(requests "GET /proxies")" -ge 1 ]] || fail "daemon never polled the clash api"
 ok "daemon polled /proxies ($(requests "GET /proxies") requests)"
 
@@ -188,6 +192,8 @@ expect '.indicators["1x1"] == -1 and .indicators["2x1"] == -1 and .indicators["2
 sandbox shot "$shots/02-off.png"
 sleep 0.4
 sandbox shot "$shots/02-off-b.png"
+frame same "$shots/02-off.png" "$shots/02-off-b.png" || fail "off frames differ"
+ok "off frames are pixel identical, no ring in the off state"
 before=$(requests "GET /proxies")
 sleep 4
 [[ "$(requests "GET /proxies")" == "$before" ]] || fail "clash api polled while the unit is off"
@@ -213,41 +219,43 @@ ok "1x1 indicator advanced while starting (phase $phase -> $now)"
 sandbox shot "$shots/03-starting-a.png"
 sleep 0.3
 sandbox shot "$shots/03-starting-b.png"
+frame anim "$shots/03-starting-a.png" "$shots/03-starting-b.png" $glyph_slots || fail "starting frames animate outside the glyph slots"
+ok "starting frames differ only inside the three glyph slots"
 ok "starting shown while the api is inside the 20s budget"
 
 echo "== phase 9: degraded shape past the budget"
 wait_for '.state == "degraded"' 30 "api still dead after the 20s budget"
 expect '.variants["1x1"] == "Degraded" and .variants["2x1"] == "No API"' "degraded state rendered"
-expect '.hint == "no API" and .indicators["1x1"] == -1' "degraded states no api and stops the indicator"
+expect '.hint == "no API" and .indicators["1x1"] == -1 and .indicators["2x1"] == -1 and .indicators["2x2"] == -1' "degraded states no api and stops every indicator"
 sandbox shot "$shots/04-degraded.png"
+sleep 0.4
+sandbox shot "$shots/04-degraded-b.png"
+frame same "$shots/04-degraded.png" "$shots/04-degraded-b.png" || fail "degraded frames differ"
+ok "degraded frames are pixel identical, no ring past the budget"
 ok "degraded shown after the startup budget ran out"
 
 echo "== phase 10: recovery"
 mode up
 wait_for '.state == "running" and .now == "de-3"' 15 "api recovery returns to running"
-expect '.variants["1x1"] == "On" and .indicators["1x1"] == -1' "1x1 variant returned to on without the indicator"
+expect '.variants["1x1"] == "On" and .indicators["1x1"] == -1 and .indicators["2x1"] == -1 and .indicators["2x2"] == -1' "1x1 variant returned to on without any indicator"
 ok "recovery from degraded back to running"
 
 echo "== phase 11: switch in flight"
-put_delay 1.9
+put_delay 1.3
 [[ "$(sandbox ipc vpnbon select nl-1)" == "sent" ]] || fail "known tag was not sent while the api answers slowly"
 wait_for '.switching == true and .busy == true' 3 "switching flag set while the PUT is in flight"
 sandbox shot "$shots/05-switching-a.png"
 sandbox shot "$shots/05-switching-b.png"
-expect '.variants["2x1"] == "Connecting…"' "2x1 names the switch in flight"
-wait_for '.indicators["1x1"] >= 0 and .indicators["2x1"] >= 0 and .indicators["2x2"] >= 0' 5 "indicators running while the switch is in flight"
+expect '.variants["2x1"] == "Connecting…" and .indicators["1x1"] >= 0 and .indicators["2x1"] >= 0 and .indicators["2x2"] >= 0' "2x1 names the switch in flight and every variant runs its indicator"
 ok "switch in flight animates every variant"
-phase=$(status | jq -r '.indicators["2x2"]')
-moved=0
-for ((i = 0; i < 10; i++)); do
-    now=$(status | jq -r '.indicators["2x2"]')
-    if [[ $now != "$phase" ]]; then moved=1; break; fi
-    sleep 0.1
-done
-[[ $moved == 1 ]] || fail "2x2 indicator did not advance during the switch (phase stuck at $phase)"
-ok "2x2 indicator advanced during the switch (phase $phase -> $now)"
+before=$(requests "PUT ")
+[[ "$(sandbox ipc vpnbon select de-3)" == "busy" ]] || fail "a second switch during a PUT was not refused"
+[[ "$(requests "PUT ")" == "$before" ]] || fail "a refused second switch still sent a PUT"
+ok "second switch refused as busy while the first PUT is still running"
+frame anim "$shots/05-switching-a.png" "$shots/05-switching-b.png" $glyph_slots || fail "switching frames animate outside the glyph slots"
+ok "switching frames differ only inside the three glyph slots"
 wait_for '.switching == false and .now == "nl-1"' 10 "switch completes and the reply lands"
-expect '.busy == false and .indicators["1x1"] == -1' "indicator stops once the switch landed"
+expect '.busy == false and .indicators["1x1"] == -1 and .indicators["2x1"] == -1 and .indicators["2x2"] == -1' "every indicator stops once the switch landed"
 ok "switching flag cleared after the PUT returned"
 put_delay 0
 
@@ -256,7 +264,7 @@ put_reject 1.2
 [[ "$(sandbox ipc vpnbon select de-2)" == "sent" ]] || fail "known tag was not sent while the api rejects the PUT"
 wait_for '.switching == true' 3 "switching flag set before the PUT is rejected"
 wait_for '.switching == false and .busy == false' 8 "rejected PUT clears the switching flag"
-expect '.now == "nl-1" and .variants["2x1"] == "nl-1"' "rejected switch keeps the server and drops the connecting caption"
+expect '.now == "nl-1" and .variants["2x1"] == "nl-1" and .indicators["1x1"] == -1 and .indicators["2x1"] == -1 and .indicators["2x2"] == -1' "rejected switch keeps the server, drops the caption and every indicator"
 ok "switching flag cleared after a rejected PUT, server unchanged"
 put_delay 0
 
