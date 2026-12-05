@@ -19,9 +19,14 @@ Item {
     width: rest ? 56 : (item.span ?? 1) * (cellWidth + gap) - gap
     height: rest ? 36 : (item.rowSpan ?? 1) * (cellHeight + gap) - gap
 
-    CatalogDemo {
+    Item {
         anchors.fill: parent
-        state: root.state
+        clip: true
+
+        CatalogDemo {
+            anchors.fill: parent
+            state: root.state
+        }
     }
 
     WidgetDragHandler {

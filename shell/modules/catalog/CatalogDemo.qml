@@ -230,9 +230,12 @@ Item {
 
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width
                 spacing: Tokens.spacingTight
 
                 Rectangle {
+                    id: dotMark
+
                     anchors.verticalCenter: parent.verticalCenter
                     visible: root.state?.dot ?? false
                     width: 6
@@ -243,6 +246,8 @@ Item {
 
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
+                    width: Math.max(0, parent.width - (dotMark.visible ? dotMark.width + Tokens.spacingTight : 0))
+                    horizontalAlignment: Text.AlignHCenter
                     visible: text !== ""
                     elide: Text.ElideRight
                     text: root.state?.value ?? ""

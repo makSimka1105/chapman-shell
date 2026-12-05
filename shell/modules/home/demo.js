@@ -27,7 +27,7 @@ function usage(variant) {
 }
 
 function media(variant) {
-    if (variant === "1x1")
+    if (variant === "1x1" || variant === "icon")
         return { glyph: "󰝚", tone: "accent" };
     return { cover: true, value: "Midnight City", label: "M83", tone: "accent" };
 }

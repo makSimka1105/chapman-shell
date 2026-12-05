@@ -115,12 +115,8 @@ Singleton {
         const widget = loadSurface(id, dir, manifest.surfaces.widget);
         if (widget === undefined)
             return;
-        const demo = loadSurface(id, dir, manifest.surfaces.demo);
-        if (demo === undefined) {
-            if (widget !== null)
-                widget.destroy();
-            return;
-        }
+        const demoSurface = loadSurface(id, dir, manifest.surfaces.demo);
+        const demo = demoSurface === undefined ? null : demoSurface;
         const settingsSurface = manifest.surfaces.settings;
         const settings = loadSurface(id, dir, settingsSurface ? settingsSurface.component : undefined);
         if (settings === undefined) {
@@ -141,6 +137,8 @@ Singleton {
             return;
         }
         register(manifest, dir, widget, demo, settings, settingsSurface, daemon);
+        if (demoSurface === undefined)
+            fail(id, "demo surface could not be loaded, widget kept");
     }
 
     function register(manifest, dir, widget, demo, settings, settingsSurface, daemon) {
@@ -167,6 +165,8 @@ Singleton {
             delete rest[manifest.id];
             errors = rest;
         }
+        if (demo !== null && next[manifest.id].demo === null)
+            fail(manifest.id, "demo surface could not be created");
     }
 
     function syncDaemons() {
