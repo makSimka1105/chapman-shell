@@ -15,6 +15,7 @@ Singleton {
 
     property bool hosted: false
     property bool active: false
+    property bool switching: false
     property bool apiReachable: false
     property double activeSince: 0
     property double clock: Date.now()
@@ -27,11 +28,14 @@ Singleton {
     property real txRate: 0
     property var samples: ({})
     property var variants: ({})
+    property var indicators: ({})
 
     readonly property string state: !active ? "off" : apiReachable ? "running" : (clock - activeSince < startupBudget ? "starting" : "degraded")
     readonly property string stateWord: state === "running" ? "On" : state === "starting" ? "Starting" : state === "degraded" ? "Degraded" : "Off"
     readonly property string serverLabel: state === "running" ? (current || "-") : state === "starting" ? "Starting" : state === "degraded" ? "No API" : "Off"
     readonly property string trafficText: "↓ " + formatRate(rxRate) + " ↑ " + formatRate(txRate)
+    readonly property bool busy: state === "starting" || switching
+    readonly property string hint: state === "starting" ? "api warming up, up to 20s" : state === "degraded" ? "no API" : ""
 
     function formatRate(bytes) {
         const units = ["B/s", "KB/s", "MB/s", "GB/s"];
@@ -77,6 +81,7 @@ Singleton {
 
     function clear() {
         apiReachable = false;
+        switching = false;
         current = "";
         servers = [];
         exitIp = "";
@@ -129,6 +134,7 @@ Singleton {
     function select(name) {
         if (!canSelect(name))
             return "rejected";
+        switching = true;
         switcher.command = ["curl", "--silent", "--max-time", "2", "--request", "PUT", "--data", JSON.stringify({ name: name }), apiBase + "/proxies/proxy"];
         switcher.running = true;
         return "sent";
@@ -174,6 +180,12 @@ Singleton {
         variants = Object.assign({}, variants, { [size]: text });
     }
 
+    function reportIndicator(size, phase) {
+        if (indicators[size] === phase)
+            return;
+        indicators = Object.assign({}, indicators, { [size]: phase });
+    }
+
     function snapshot() {
         return {
             state: state,
@@ -185,7 +197,11 @@ Singleton {
             rx: Math.round(rxRate),
             tx: Math.round(txRate),
             exitIp: exitIp,
-            variants: variants
+            hint: hint,
+            switching: switching,
+            busy: busy,
+            variants: variants,
+            indicators: indicators
         };
     }
 
@@ -224,6 +240,7 @@ Singleton {
     Process {
         id: switcher
         onExited: code => {
+            root.switching = false;
             if (code !== 0 || !root.active)
                 return;
             root.lastPoll = 0;

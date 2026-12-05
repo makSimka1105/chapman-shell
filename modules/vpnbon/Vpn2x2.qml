@@ -10,7 +10,7 @@ Rectangle {
     readonly property color tint: Vpnbon.state === "running" ? Theme.accent : Vpnbon.state === "off" ? Theme.textDim : Theme.warning
 
     radius: Tokens.radiusRow
-    color: Theme.card
+    color: Vpnbon.state === "degraded" ? Qt.alpha(Theme.warning, 0.1) : Theme.card
 
     Column {
         anchors.fill: parent
@@ -24,11 +24,25 @@ Rectangle {
             height: Tokens.fontCaption + Tokens.spacingHairline
 
             Glyph {
+                id: mark
+
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: Vpnbon.glyph
-                color: root.tint
+                color: Vpnbon.busy ? "transparent" : root.tint
                 font.pixelSize: Tokens.fontCaption
+            }
+
+            Indicator {
+                id: spinner
+
+                anchors.centerIn: mark
+                width: Tokens.fontCaption
+                height: Tokens.fontCaption
+                color: root.tint
+                running: Vpnbon.busy
+
+                onPhaseChanged: Vpnbon.reportIndicator("2x2", phase)
             }
 
             Label {
@@ -45,6 +59,7 @@ Rectangle {
 
             Label {
                 id: exitLabel
+
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 text: Vpnbon.exitIp
@@ -54,53 +69,73 @@ Rectangle {
             }
         }
 
-        ListView {
-            id: list
+        Item {
+            id: body
 
             width: parent.width
             height: parent.height - header.height - footer.height - 2 * Tokens.spacingHairline
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            model: Vpnbon.servers
 
-            delegate: Rectangle {
-                id: entry
+            Label {
+                id: hintLabel
 
-                required property var modelData
+                anchors.fill: parent
+                text: Vpnbon.hint
+                visible: text !== ""
+                color: root.tint
+                wrapMode: Text.WordWrap
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                font.pixelSize: Tokens.fontMicro
+            }
 
-                width: list.width
-                height: Tokens.fontBody + Tokens.spacingTight
-                radius: Tokens.radiusThin
-                color: area.containsMouse ? Qt.alpha(Theme.text, 0.08) : "transparent"
+            ListView {
+                id: list
 
-                Label {
-                    anchors.left: parent.left
-                    anchors.leftMargin: Tokens.spacingTight
-                    anchors.right: delay.left
-                    anchors.rightMargin: Tokens.spacingTight
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: entry.modelData.name
-                    color: entry.modelData.name === Vpnbon.current ? Theme.accent : Theme.textDim
-                    elide: Text.ElideRight
-                    font.pixelSize: Tokens.fontMicro
-                }
+                anchors.fill: parent
+                visible: hintLabel.text === ""
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                model: Vpnbon.servers
 
-                Label {
-                    id: delay
-                    anchors.right: parent.right
-                    anchors.rightMargin: Tokens.spacingTight
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: entry.modelData.delay >= 0 ? entry.modelData.delay + " ms" : "-"
-                    color: Theme.faint
-                    font.pixelSize: Tokens.fontMicro
-                }
+                delegate: Rectangle {
+                    id: entry
 
-                MouseArea {
-                    id: area
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: Vpnbon.select(entry.modelData.name)
+                    required property var modelData
+
+                    width: list.width
+                    height: Tokens.fontBody + Tokens.spacingTight
+                    radius: Tokens.radiusThin
+                    color: area.containsMouse ? Qt.alpha(Theme.text, 0.08) : "transparent"
+
+                    Label {
+                        anchors.left: parent.left
+                        anchors.leftMargin: Tokens.spacingTight
+                        anchors.right: delay.left
+                        anchors.rightMargin: Tokens.spacingTight
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: entry.modelData.name
+                        color: entry.modelData.name === Vpnbon.current ? Theme.accent : Theme.textDim
+                        elide: Text.ElideRight
+                        font.pixelSize: Tokens.fontMicro
+                    }
+
+                    Label {
+                        id: delay
+                        anchors.right: parent.right
+                        anchors.rightMargin: Tokens.spacingTight
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: entry.modelData.delay >= 0 ? entry.modelData.delay + " ms" : "-"
+                        color: Theme.faint
+                        font.pixelSize: Tokens.fontMicro
+                    }
+
+                    MouseArea {
+                        id: area
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Vpnbon.select(entry.modelData.name)
+                    }
                 }
             }
         }
@@ -116,7 +151,10 @@ Rectangle {
         }
     }
 
-    Component.onCompleted: Vpnbon.reportVariant("2x2", Vpnbon.stateWord + " " + Vpnbon.servers.length)
+    Component.onCompleted: {
+        Vpnbon.reportVariant("2x2", Vpnbon.stateWord + " " + Vpnbon.servers.length);
+        Vpnbon.reportIndicator("2x2", spinner.phase);
+    }
 
     Connections {
         target: Vpnbon

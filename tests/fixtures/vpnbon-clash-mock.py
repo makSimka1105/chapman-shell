@@ -2,6 +2,7 @@
 import json
 import os
 import sys
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 control_path, log_path = sys.argv[1], sys.argv[2]
@@ -16,6 +17,17 @@ def control():
             return json.load(file)
     except (OSError, ValueError):
         return {"mode": "up"}
+
+
+def put_delay():
+    try:
+        return max(0.0, float(control().get("putDelay", 0)))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def reject_put():
+    return control().get("rejectPut") is True
 
 
 def log(line):
@@ -55,7 +67,8 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length") or 0)
         body = self.rfile.read(length).decode()
         log("PUT " + self.path + " " + body)
-        if control().get("mode") == "down":
+        time.sleep(put_delay())
+        if reject_put() or control().get("mode") == "down":
             self.reply(503, "", "text/plain")
             return
         if self.path != "/proxies/proxy":

@@ -8,9 +8,10 @@ Rectangle {
     id: root
 
     readonly property color tint: Vpnbon.state === "running" ? Theme.accent : Vpnbon.state === "off" ? Theme.textDim : Theme.warning
+    readonly property string headline: Vpnbon.switching ? "Connecting…" : Vpnbon.serverLabel
 
     radius: Tokens.radiusRow
-    color: Theme.card
+    color: Vpnbon.state === "degraded" ? Qt.alpha(Theme.warning, 0.1) : Theme.card
 
     Row {
         anchors.fill: parent
@@ -18,11 +19,31 @@ Rectangle {
         anchors.rightMargin: Tokens.marginInner
         spacing: Tokens.marginInner
 
-        Glyph {
+        Item {
+            id: mark
+
             anchors.verticalCenter: parent.verticalCenter
-            text: Vpnbon.glyph
-            color: root.tint
-            font.pixelSize: Tokens.fontSubtitle
+            width: Tokens.fontSubtitle
+            height: Tokens.fontSubtitle
+
+            Glyph {
+                anchors.centerIn: parent
+                text: Vpnbon.glyph
+                color: Vpnbon.busy ? "transparent" : root.tint
+                font.pixelSize: Tokens.fontSubtitle
+            }
+
+            Indicator {
+                id: spinner
+
+                anchors.centerIn: parent
+                width: Tokens.fontSubtitle
+                height: Tokens.fontSubtitle
+                color: root.tint
+                running: Vpnbon.busy
+
+                onPhaseChanged: Vpnbon.reportIndicator("2x1", phase)
+            }
         }
 
         Column {
@@ -41,7 +62,7 @@ Rectangle {
 
             Label {
                 width: parent.width
-                text: Vpnbon.serverLabel
+                text: root.headline
                 color: Theme.textDim
                 elide: Text.ElideRight
                 font.pixelSize: Tokens.fontCaption
@@ -49,13 +70,10 @@ Rectangle {
         }
     }
 
-    Component.onCompleted: Vpnbon.reportVariant("2x1", Vpnbon.serverLabel)
+    onHeadlineChanged: Vpnbon.reportVariant("2x1", headline)
 
-    Connections {
-        target: Vpnbon
-
-        function onServerLabelChanged() {
-            Vpnbon.reportVariant("2x1", Vpnbon.serverLabel);
-        }
+    Component.onCompleted: {
+        Vpnbon.reportVariant("2x1", headline);
+        Vpnbon.reportIndicator("2x1", spinner.phase);
     }
 }

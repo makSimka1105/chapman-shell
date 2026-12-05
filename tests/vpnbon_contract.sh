@@ -12,11 +12,11 @@ set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
 cd "$repo"
-export CHAPMAN_SANDBOX_ID=${CHAPMAN_SANDBOX_ID:-vpnbon-r5}
+export CHAPMAN_SANDBOX_ID=${CHAPMAN_SANDBOX_ID:-vpnbon-r7}
 sandbox() { bin/chapman-sandbox "$@"; }
 root=${XDG_RUNTIME_DIR:?}/chapman-sandbox-$CHAPMAN_SANDBOX_ID
 cfg=$root/home/.local/state/chapman-shell/config/island.json
-shots=shots/vpnbon-r5
+shots=shots/vpnbon-r7
 mkdir -p "$shots"
 
 OK_COUNT=0
@@ -90,6 +90,8 @@ expect() {
     ok "$2"
 }
 mode() { printf '{"mode": "%s"}\n' "$1" > "$work/control.json"; }
+put_delay() { printf '{"mode": "up", "putDelay": %s}\n' "$1" > "$work/control.json"; }
+put_reject() { printf '{"mode": "up", "putDelay": %s, "rejectPut": true}\n' "$1" > "$work/control.json"; }
 unit() { printf '%s\n' "$1" > "$work/systemd"; }
 requests() { grep -c "^$1" "$work/requests.log" 2>/dev/null || true; }
 settings_json() { printf '%s\n' "$1" > "$root/home/.local/state/chapman-shell/config/settings.json"; }
@@ -140,9 +142,12 @@ expect '.now == "de-4" and (.servers | length) == 11' "proxy.now and proxy.all p
 expect '(.delays | map(select(. >= 40)) | length) == 10' "history delays read from the api, no probes issued"
 expect '(.delays | map(select(. < 0)) | length) == 1' "a tag without history reports no delay"
 sandbox shot "$shots/01-running.png"
+sleep 0.4
+sandbox shot "$shots/01-running-b.png"
 expect '.variants["1x1"] == "On"' "1x1 variant rendered the on glyph caption"
 expect '.variants["2x1"] == "de-4"' "2x1 variant rendered the selected server name"
 expect '.variants["2x2"] | startswith("On 11")' "2x2 variant rendered state and server count"
+expect '.busy == false and .indicators["1x1"] == -1 and .indicators["2x1"] == -1 and .indicators["2x2"] == -1' "no indicator animates while running"
 [[ "$(requests "GET /proxies")" -ge 1 ]] || fail "daemon never polled the clash api"
 ok "daemon polled /proxies ($(requests "GET /proxies") requests)"
 
@@ -179,7 +184,10 @@ unit inactive
 wait_for '.state == "off"' 8 "daemon reports off for an inactive unit"
 expect '.active == false and (.servers | length) == 0 and .now == ""' "off clears servers and the current tag"
 expect '.variants["1x1"] == "Off" and .variants["2x1"] == "Off"' "1x1 and 2x1 variants rendered off"
+expect '.indicators["1x1"] == -1 and .indicators["2x1"] == -1 and .indicators["2x2"] == -1' "no indicator animates while off"
 sandbox shot "$shots/02-off.png"
+sleep 0.4
+sandbox shot "$shots/02-off-b.png"
 before=$(requests "GET /proxies")
 sleep 4
 [[ "$(requests "GET /proxies")" == "$before" ]] || fail "clash api polled while the unit is off"
@@ -190,22 +198,69 @@ mode down
 unit active
 wait_for '.state == "starting"' 10 "active unit with a dead api reports starting"
 expect '.variants["1x1"] == "Starting" and .variants["2x1"] == "Starting"' "starting state rendered in both variants"
-sandbox shot "$shots/03-starting.png"
+expect '.hint == "api warming up, up to 20s"' "starting hint states the api warm up budget"
+wait_for '.indicators["1x1"] >= 0 and .indicators["2x1"] >= 0 and .indicators["2x2"] >= 0' 10 "indicators running in every variant while starting"
+ok "all three variants run their indicator while starting"
+phase=$(status | jq -r '.indicators["1x1"]')
+moved=0
+for ((i = 0; i < 15; i++)); do
+    now=$(status | jq -r '.indicators["1x1"]')
+    if [[ $now != "$phase" ]]; then moved=1; break; fi
+    sleep 0.1
+done
+[[ $moved == 1 ]] || fail "1x1 indicator did not advance while starting (phase stuck at $phase)"
+ok "1x1 indicator advanced while starting (phase $phase -> $now)"
+sandbox shot "$shots/03-starting-a.png"
+sleep 0.3
+sandbox shot "$shots/03-starting-b.png"
 ok "starting shown while the api is inside the 20s budget"
 
 echo "== phase 9: degraded shape past the budget"
 wait_for '.state == "degraded"' 30 "api still dead after the 20s budget"
 expect '.variants["1x1"] == "Degraded" and .variants["2x1"] == "No API"' "degraded state rendered"
+expect '.hint == "no API" and .indicators["1x1"] == -1' "degraded states no api and stops the indicator"
 sandbox shot "$shots/04-degraded.png"
 ok "degraded shown after the startup budget ran out"
 
 echo "== phase 10: recovery"
 mode up
 wait_for '.state == "running" and .now == "de-3"' 15 "api recovery returns to running"
-expect '.variants["1x1"] == "On"' "1x1 variant returned to on"
+expect '.variants["1x1"] == "On" and .indicators["1x1"] == -1' "1x1 variant returned to on without the indicator"
 ok "recovery from degraded back to running"
 
-echo "== phase 11: layout and per-variant render report"
+echo "== phase 11: switch in flight"
+put_delay 1.9
+[[ "$(sandbox ipc vpnbon select nl-1)" == "sent" ]] || fail "known tag was not sent while the api answers slowly"
+wait_for '.switching == true and .busy == true' 3 "switching flag set while the PUT is in flight"
+sandbox shot "$shots/05-switching-a.png"
+sandbox shot "$shots/05-switching-b.png"
+expect '.variants["2x1"] == "Connecting…"' "2x1 names the switch in flight"
+wait_for '.indicators["1x1"] >= 0 and .indicators["2x1"] >= 0 and .indicators["2x2"] >= 0' 5 "indicators running while the switch is in flight"
+ok "switch in flight animates every variant"
+phase=$(status | jq -r '.indicators["2x2"]')
+moved=0
+for ((i = 0; i < 10; i++)); do
+    now=$(status | jq -r '.indicators["2x2"]')
+    if [[ $now != "$phase" ]]; then moved=1; break; fi
+    sleep 0.1
+done
+[[ $moved == 1 ]] || fail "2x2 indicator did not advance during the switch (phase stuck at $phase)"
+ok "2x2 indicator advanced during the switch (phase $phase -> $now)"
+wait_for '.switching == false and .now == "nl-1"' 10 "switch completes and the reply lands"
+expect '.busy == false and .indicators["1x1"] == -1' "indicator stops once the switch landed"
+ok "switching flag cleared after the PUT returned"
+put_delay 0
+
+echo "== phase 12: rejected switch clears the flag"
+put_reject 1.2
+[[ "$(sandbox ipc vpnbon select de-2)" == "sent" ]] || fail "known tag was not sent while the api rejects the PUT"
+wait_for '.switching == true' 3 "switching flag set before the PUT is rejected"
+wait_for '.switching == false and .busy == false' 8 "rejected PUT clears the switching flag"
+expect '.now == "nl-1" and .variants["2x1"] == "nl-1"' "rejected switch keeps the server and drops the connecting caption"
+ok "switching flag cleared after a rejected PUT, server unchanged"
+put_delay 0
+
+echo "== phase 13: layout and per-variant render report"
 expect '.variants | keys == ["1x1", "2x1", "2x2"]' "all three variants rendered"
 tiles=$(sandbox ipc island state | jq '[.tiles[]? | select(.id == "chapman/vpnbon")] | length' 2>/dev/null || true)
 [[ $tiles == 3 ]] || fail "expected three vpnbon tiles in the layout, got ${tiles:-none}"
@@ -216,10 +271,10 @@ if grep -Eq '^(--user )?(start|stop) vpn$' "$work/systemd.log"; then
 fi
 ok "liveness probed with systemctl is-active vpn, no start or stop executed in either scope"
 
-echo "== phase 12: qml errors"
+echo "== phase 14: qml errors"
 sleep 1
 errs=$(journalctl --user -u "chapman-sandbox-$CHAPMAN_SANDBOX_ID.service" --since "$marker" --no-pager 2>/dev/null \
-    | grep -E "ReferenceError|TypeError|is not defined|Cannot read|Cannot assign to non-existent property|Unable to assign|(WARN scene|ERROR).*(modules/vpnbon|Vpnbon|Vpn1x1|Vpn2x1|Vpn2x2)" || true)
+    | grep -E "ReferenceError|TypeError|is not defined|Cannot read|Cannot assign to non-existent property|Unable to assign|(WARN scene|ERROR).*(modules/vpnbon|Vpnbon|Vpn1x1|Vpn2x1|Vpn2x2|Indicator)" || true)
 [[ -z $errs ]] || fail "QML errors during the module run: $errs"
 ok "no QML errors or vpnbon scene warnings in the sandbox journal"
 
