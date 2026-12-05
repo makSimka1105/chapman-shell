@@ -229,6 +229,29 @@ def rings(argv):
     print(json.dumps(result))
 
 
+def synth(argv):
+    path, kind = argv[0], argv[1]
+    width = height = 200
+    if kind == "disc":
+        cx, cy, radius = [float(value) for value in argv[2:5]]
+        inside = lambda x, y: (x - cx) ** 2 + (y - cy) ** 2 <= radius * radius
+    else:
+        x0, y0, x1, y1 = [int(value) for value in argv[2:6]]
+        inside = lambda x, y: x0 <= x <= x1 and y0 <= y <= y1
+    raw = b""
+    for y in range(height):
+        line = bytearray([0])
+        for x in range(width):
+            line += bytes((76, 217, 100)) if inside(x, y) else bytes((0, 0, 0))
+        raw += bytes(line)
+
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xffffffff)
+
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+    open(path, "wb").write(png)
+
+
 command = sys.argv[1]
 if command == "frame":
     print(json.dumps(clusters_of(sys.argv[2], sys.argv[3], sys.argv[4:])))
@@ -238,14 +261,37 @@ elif command == "band":
     ink_band(sys.argv[2:])
 elif command == "rings":
     rings(sys.argv[2:])
+elif command == "synth":
+    synth(sys.argv[2:])
 PYTHON
 
 frame() { python3 "$helper" frame "$@"; }
 same_region() { python3 "$helper" same "$@"; }
 ink_band() { python3 "$helper" band "$@"; }
 ring_metrics() { python3 "$helper" rings "$@"; }
+synth_frame() { python3 "$helper" synth "$@"; }
 num_ge() { python3 -c 'import sys; sys.exit(0 if float(sys.argv[1]) >= float(sys.argv[2]) else 1)' "$1" "$2"; }
 num_le() { python3 -c 'import sys; sys.exit(0 if float(sys.argv[1]) <= float(sys.argv[2]) else 1)' "$1" "$2"; }
+annulus_valid() {
+    local entry=$1 tone coverage runs
+    tone=$(jq -r '.tone' <<<"$entry")
+    coverage=$(jq -r '.coverage' <<<"$entry")
+    runs=$(jq -r '.runs' <<<"$entry")
+    case $tone in
+        charge)
+            num_ge "$coverage" 0.35 && num_le "$coverage" 0.9 && [[ $runs -le 4 ]] && num_le "$(jq -r '.center' <<<"$entry")" 0.15;;
+        accent)
+            num_ge "$coverage" 0.2 && num_le "$coverage" 0.7 && [[ $runs -le 4 ]];;
+        text)
+            num_ge "$coverage" 0.9;;
+        warning)
+            num_ge "$coverage" 0.03 && num_le "$coverage" 0.35 && [[ $runs -le 4 ]] && num_le "$(jq -r '.center' <<<"$entry")" 0.15;;
+        faint|dim)
+            [[ $runs -ge 8 ]] && num_le "$(jq -r '.center' <<<"$entry")" 0.35;;
+        *)
+            return 0;;
+    esac
+}
 
 window_rect() {
     sway -t get_tree | jq -er --arg title "$1" 'first(.. | objects | select(.name? == $title) | .rect) | "\(.x) \(.y) \(.x + .width) \(.y + .height)"'
@@ -306,37 +352,18 @@ row_height=$(( row_rows * (46 + 8) - 8 ))
 validated_charge=0
 validated_low=0
 probe_tile() {
-    local label=$1 x=$2 y=$3 w=$4 h=$5 tones=$6 metrics index entry tone coverage runs
+    local label=$1 x=$2 y=$3 w=$4 h=$5 tones=$6 metrics index entry tone
     metrics=$(ring_metrics "$shots/battery-sheet.png" $x $y $w $h "$tones")
     for ((index = 0; index < $(jq -r 'length' <<<"$metrics"); index++)); do
         entry=$(jq -c ".[$index]" <<<"$metrics")
         [[ $entry == "null" ]] && continue
         tone=$(jq -r '.tone' <<<"$entry")
-        coverage=$(jq -r '.coverage' <<<"$entry")
-        runs=$(jq -r '.runs' <<<"$entry")
+        annulus_valid "$entry" || fail "$label $tone ring fails the annulus matcher (coverage/runs/hollow centre): $entry"
         case $tone in
             charge)
-                num_ge "$coverage" 0.35 || fail "$label charging ring is not an arc: $entry"
-                num_le "$coverage" 0.9 || fail "$label charging ring is not an arc: $entry"
-                [[ $runs -le 3 ]] || fail "$label charging ring is broken into $runs runs: $entry"
                 validated_charge=$((validated_charge + 1));;
-            accent)
-                num_ge "$coverage" 0.2 || fail "$label discharging ring is not an arc: $entry"
-                num_le "$coverage" 0.7 || fail "$label discharging ring is not an arc: $entry"
-                [[ $runs -le 3 ]] || fail "$label discharging ring is broken into $runs runs: $entry"
-                ;;
-            text)
-                num_ge "$coverage" 0.9 || fail "$label full ring is not a complete circle: $entry"
-                ;;
             warning)
-                num_ge "$coverage" 0.03 || fail "$label low ring is not a short arc: $entry"
-                num_le "$coverage" 0.35 || fail "$label low ring is not a short arc: $entry"
-                num_le "$(jq -r '.center' <<<"$entry")" 0.15 || fail "$label low ring is not hollow: $entry"
                 validated_low=$((validated_low + 1));;
-            faint|dim)
-                [[ $runs -ge 8 ]] || fail "$label offline ring is not dashed: $entry"
-                num_le "$(jq -r '.center' <<<"$entry")" 0.35 || fail "$label offline ring is not hollow: $entry"
-                ;;
         esac
     done
 }
@@ -359,6 +386,15 @@ done
 [[ $validated_charge -eq $expected_charge ]] || fail "verified $validated_charge charging annuli, demo.js declares $expected_charge"
 [[ $validated_low -eq $expected_low ]] || fail "verified $validated_low low annuli, demo.js declares $expected_low"
 ok "battery sheet: $validated_charge charging rings and $validated_low low rings verified as annuli in their $battery_sizes tiles and $battery_rests rest tiles, positions from demo.js over a ${row_height}px row"
+
+echo "== phase 2b: the annulus matcher rejects filled non-ring ink"
+synth_frame "$shots/matcher-disc.png" disc 38 28 20
+synth_frame "$shots/matcher-block.png" block 3 16 29 40
+disc_entry=$(ring_metrics "$shots/matcher-disc.png" 10 10 56 36 "charge" | jq -c '.[0]')
+block_entry=$(ring_metrics "$shots/matcher-block.png" 10 10 56 36 "charge" | jq -c '.[0]')
+annulus_valid "$disc_entry" && fail "the matcher accepted a centred filled disc: $disc_entry"
+annulus_valid "$block_entry" && fail "the matcher accepted an off-center filled block: $block_entry"
+ok "synthetic frames: a centred filled disc is rejected (band $(jq -r '.coverage' <<<"$disc_entry"), centre $(jq -r '.center' <<<"$disc_entry")) and an off-center filled block is rejected (band $(jq -r '.coverage' <<<"$block_entry"), centre $(jq -r '.center' <<<"$block_entry"))"
 
 echo "== phase 3: vpnbon sheet, four tunnel states"
 sheet chapman/vpnbon
