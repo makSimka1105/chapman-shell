@@ -14,12 +14,13 @@ Rectangle {
     signal clicked
 
     property string tileSize: "1x1"
+    property bool bg: true
     readonly property string displayName: ("moduleId" in root ? ModuleService.entries[root.moduleId]?.name : null) ?? caption
 
     width: 58
     height: 46
     radius: Tokens.radiusRow
-    color: hover.hovered ? Qt.alpha(Theme.text, TileMotion.hoverOverlay) : Theme.card
+    color: hover.hovered ? Qt.alpha(Theme.text, TileMotion.hoverOverlay) : (root.bg ? Theme.card : "transparent")
     scale: pointer.pressed ? TileMotion.pressScale : hover.hovered ? TileMotion.hoverScale : 1
     transformOrigin: Item.Center
 

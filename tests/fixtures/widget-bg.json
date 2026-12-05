@@ -1,0 +1,10 @@
+{
+  "home": {
+    "columns": 4,
+    "rows": 2,
+    "items": [
+      {"id": "settings", "col": 0, "row": 0, "span": 1, "rowSpan": 1, "enabled": true},
+      {"id": "settings", "col": 1, "row": 0, "span": 1, "rowSpan": 1, "enabled": true, "bg": false}
+    ]
+  }
+}

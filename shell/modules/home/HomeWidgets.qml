@@ -68,6 +68,8 @@ Item {
                                 return span >= 3 && rows >= 3 ? "3x3" : Math.min(span, 2) + "x" + Math.min(rows, 2);
                             return span < 2 ? "1x1" : rows < 2 ? "2x1" : "2x2";
                         });
+                    if ("bg" in item)
+                        item.bg = Qt.binding(() => content.tileData.bg !== false);
                     if ("variant" in item)
                         item.variant = Qt.binding(() => content.tileData.variant ?? "");
                     if (loader.item.moduleId !== undefined)

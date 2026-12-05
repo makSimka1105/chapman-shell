@@ -68,7 +68,7 @@ function notifications(variant) {
             { glyph: "󰀪", title: "Backups", body: "The backup did not finish\nReconnect the drive", urgency: "critical" }
         ] };
     }
-    return { glyph: "󰂚", value: "2", label: "Signal, Mail", tone: "accent" };
+    return { glyph: "󰂚", value: "2", label: "Signal, Mail", tone: "accent", bg: variant !== "2x1" };
 }
 
 const settingsLinks = [
@@ -83,5 +83,5 @@ const settingsLinks = [
 function settings(variant) {
     if (variant === "2x2" || variant === "3x3")
         return { size: variant, links: settingsLinks };
-    return { glyph: "󰒓", value: "Settings", tone: "dim" };
+    return { glyph: "󰒓", value: "Settings", tone: "dim", bg: variant !== "2x1" };
 }

@@ -154,8 +154,11 @@ Section {
                 type: "actions",
                 title: root.tileName(tile.id),
                 subtitle: "Size " + (tile.span ?? 1) + "x" + (tile.rowSpan ?? 1) + " cells",
-                searchText: (root.tileName(tile.id) + " " + tile.id + " tile widget remove island").toLowerCase(),
-                actions: [{ glyph: "󰆴", label: "Remove", run: () => root.removeTile(index) }]
+                searchText: (root.tileName(tile.id) + " " + tile.id + " tile widget background remove island").toLowerCase(),
+                actions: [
+                    { label: tile.bg === false ? "Show background" : "Hide background", run: () => root.toggleTileBackground(index) },
+                    { glyph: "󰆴", label: "Remove", run: () => root.removeTile(index) }
+                ]
             }))
 
 
@@ -204,6 +207,10 @@ Section {
             return root.widgetNames[id];
         const entry = ModuleService.list.find(candidate => candidate.id === id);
         return entry ? entry.name : id;
+    }
+
+    function toggleTileBackground(index) {
+        IslandConfig.setHomeItems(IslandConfig.homeItems.map((tile, i) => i === index ? Object.assign({}, tile, { bg: tile.bg === false }) : tile));
     }
 
     function removeTile(index) {

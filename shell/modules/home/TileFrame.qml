@@ -7,6 +7,7 @@ Rectangle {
     id: root
 
     property string tileSize: "1x1"
+    property bool bg: true
     property string icon: ""
     property string value: ""
     property color iconColor: Theme.text
@@ -20,7 +21,7 @@ Rectangle {
 
     clip: true
     radius: Tokens.radiusRow
-    color: Theme.card
+    color: root.bg ? Theme.card : "transparent"
     scale: press.pressed ? 0.9 : 1
 
     Behavior on scale {

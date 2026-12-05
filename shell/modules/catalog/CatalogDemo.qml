@@ -71,7 +71,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        visible: root.card
+        visible: root.card && root.state?.bg !== false
         radius: Tokens.radiusRow
         color: Theme.card
     }
