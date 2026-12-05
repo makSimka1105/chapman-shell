@@ -29,6 +29,7 @@ Singleton {
         return { id, title, description, category, sizes, restVariant, states };
     }
     readonly property var buttons: ["1x1", "2x1", "2x2"]
+    readonly property var largeModules: ["chapman/awake", "chapman/dnd", "chapman/lid", "chapman/tiling"]
     readonly property var kinds: [
         kind("clock", "Clock", "Current time", "Clock", ["1x1", "1x2", "2x1"], ["time", "seconds", "date"]),
         kind("calendarClock", "Clock with date", "Time and weekday", "Clock", ["2x2"], []),
@@ -44,7 +45,7 @@ Singleton {
         kind("equalizer", "Equalizer", "Sound level", "Media", [], [""]),
         kind("layout", "Layout", "Keyboard language", "System", [], ["code"]),
         kind("settings", "Settings", "Open shell settings", "System", buttons, [])
-    ].concat(ModuleService.list.filter(entry => ModuleService.widget(entry.id)).map(entry => kind(entry.id, entry.name, "Shell module", "System", buttons, [""])))
+    ].concat(ModuleService.list.filter(entry => ModuleService.widget(entry.id)).map(entry => kind(entry.id, entry.name, "Shell module", "System", largeModules.includes(entry.id) ? buttons.concat(["3x3"]) : buttons, [""])))
 
     function homeComponent(id, span, rows, components) {
         if (!supports(id, true)) return null;

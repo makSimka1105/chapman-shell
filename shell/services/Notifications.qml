@@ -11,6 +11,23 @@ Singleton {
     readonly property bool enabled: Settings.get("features.notifications") ?? true
     property var queue: []
     readonly property bool dnd: Settings.get("notifications.dnd") ?? false
+    readonly property var dndTimer: Settings.get("notifications.dndTimer") ?? ({})
+    readonly property double expiry: dndTimer.expiry ?? 0
+    readonly property string mode: dndTimer.mode ?? "indefinite"
+    property double now: Date.now()
+    readonly property int remaining: dnd ? Math.max(0, Math.ceil((expiry - now) / 1000)) : 0
+    readonly property real progress: remaining ? remaining / Math.ceil(dndTimer.duration / 1000) : 0
+    property int bypassCount: 0
+
+    onDndChanged: if (!dnd) {
+        bypassCount = 0;
+        Qt.callLater(clearStoppedTimer);
+    }
+
+    function clearStoppedTimer() {
+        if (!dnd && Settings.isOverride("notifications.dndTimer"))
+            Settings.reset("notifications.dndTimer");
+    }
     readonly property var history: server.item ? server.item.trackedNotifications.values : []
     readonly property var current: queue[0] ?? null
 
@@ -22,8 +39,29 @@ Singleton {
         return Settings.get("notifications.timeout.normal") ?? 2500;
     }
 
+    function startTimer(duration, mode) {
+        now = Date.now();
+        Settings.set("notifications.dndTimer", { expiry: duration ? now + duration : 0, duration, mode });
+        Settings.set("notifications.dnd", true);
+    }
+
     function toggleDnd() {
-        Settings.set("notifications.dnd", !dnd);
+        if (dnd)
+            Settings.set("notifications.dnd", false);
+        else
+            startTimer(0, "indefinite");
+    }
+
+    Timer {
+        running: root.dnd && root.expiry > 0
+        repeat: true
+        triggeredOnStart: true
+        interval: 1000
+        onTriggered: {
+            root.now = Date.now();
+            if (root.expiry > 0 && root.expiry <= root.now)
+                Settings.set("notifications.dnd", false);
+        }
     }
 
     function next() {
@@ -57,7 +95,10 @@ Singleton {
             onNotification: notification => {
                 notification.tracked = true;
                 notification.closed.connect(() => root.forget(notification));
-                if (!root.dnd || notification.urgency === NotificationUrgency.Critical)
+                const critical = notification.urgency === NotificationUrgency.Critical;
+                if (root.dnd && critical)
+                    root.bypassCount++;
+                if (!root.dnd || critical)
                     root.queue = [...root.queue, notification];
             }
         }

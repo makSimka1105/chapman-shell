@@ -1,0 +1,7 @@
+{
+  "id": "test/variants-b",
+  "name": "Variants B contract",
+  "version": "1.0.0",
+  "plugin_api": 1,
+  "surfaces": { "daemon": "./Fixture.qml" }
+}

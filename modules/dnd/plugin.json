@@ -5,6 +5,6 @@
   "plugin_api": 1,
   "surfaces": {
     "widget": "./Widget.qml",
-    "demo": "./demo.qml"
+    "demo": "./Demo.qml"
   }
 }
