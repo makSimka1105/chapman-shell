@@ -5,6 +5,7 @@
   "plugin_api": 1,
   "surfaces": {
     "widget": "./Widget.qml",
+    "demo": "./demo.qml",
     "variants": ["1x1", "2x1", "2x2"],
     "daemon": "./Daemon.qml"
   }

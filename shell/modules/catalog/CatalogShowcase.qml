@@ -1,6 +1,5 @@
 import QtQuick
 import qs.core
-import qs.services
 import qs.widgets
 import qs.widgets.grid
 import "../../widgets/grid/GridLayout.js" as GridUtils

@@ -26,6 +26,13 @@ Singleton {
                 map[entry.id] = entry.widget;
         return map;
     }
+    readonly property var demoComponents: {
+        const map = {};
+        for (const entry of Object.values(entries))
+            if (entry.demo !== null && isEnabled(entry.id))
+                map[entry.id] = entry.demo;
+        return map;
+    }
 
     function isEnabled(id) {
         return Settings.get("modules." + id + ".enabled") ?? true;
@@ -45,6 +52,10 @@ Singleton {
 
     function widget(id) {
         return widgetComponents[id];
+    }
+
+    function demo(id) {
+        return demoComponents[id];
     }
 
     function isInstalled(id) {
@@ -104,25 +115,35 @@ Singleton {
         const widget = loadSurface(id, dir, manifest.surfaces.widget);
         if (widget === undefined)
             return;
+        const demo = loadSurface(id, dir, manifest.surfaces.demo);
+        if (demo === undefined) {
+            if (widget !== null)
+                widget.destroy();
+            return;
+        }
         const settingsSurface = manifest.surfaces.settings;
         const settings = loadSurface(id, dir, settingsSurface ? settingsSurface.component : undefined);
         if (settings === undefined) {
             if (widget !== null)
                 widget.destroy();
+            if (demo !== null)
+                demo.destroy();
             return;
         }
         const daemon = loadSurface(id, dir, manifest.surfaces.daemon);
         if (daemon === undefined) {
             if (widget !== null)
                 widget.destroy();
+            if (demo !== null)
+                demo.destroy();
             if (settings !== null)
                 settings.destroy();
             return;
         }
-        register(manifest, dir, widget, settings, settingsSurface, daemon);
+        register(manifest, dir, widget, demo, settings, settingsSurface, daemon);
     }
 
-    function register(manifest, dir, widget, settings, settingsSurface, daemon) {
+    function register(manifest, dir, widget, demo, settings, settingsSurface, daemon) {
         const previous = entries[manifest.id];
         if (previous !== undefined)
             destroyEntry(previous);
@@ -134,6 +155,7 @@ Singleton {
             dir: dir,
             schema: (settingsSurface && settingsSurface.schema) || [],
             widget: widget,
+            demo: demo === null ? null : demo.createObject(root),
             settings: settings,
             daemon: daemon,
             instance: null
@@ -179,6 +201,8 @@ Singleton {
     function destroyEntry(entry) {
         if (entry.widget !== null)
             entry.widget.destroy();
+        if (entry.demo !== null)
+            entry.demo.destroy();
         if (entry.settings !== null)
             entry.settings.destroy();
         if (entry.instance !== null)

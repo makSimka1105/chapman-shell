@@ -1,8 +1,28 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import "../modules/home/demo.js" as HomeDemo
+import "../modules/notch/demo.js" as NotchDemo
 
 Singleton {
+    id: root
+
+    readonly property var demoProviders: ({
+            clock: HomeDemo.clock,
+            calendarClock: HomeDemo.calendarClock,
+            calendar: HomeDemo.calendar,
+            battery: HomeDemo.battery,
+            status: NotchDemo.status,
+            wifi: HomeDemo.wifi,
+            bluetooth: HomeDemo.bluetooth,
+            media: HomeDemo.media,
+            notifications: HomeDemo.notifications,
+            usage: HomeDemo.usage,
+            workspaces: NotchDemo.workspaces,
+            equalizer: NotchDemo.equalizer,
+            layout: NotchDemo.layout,
+            settings: HomeDemo.settings
+        })
     readonly property var categories: ["Clock", "Battery", "Network", "Media", "System", "Island"]
     readonly property var icons: ["󰥔", "󰁹", "󰖩", "󰝚", "󰒓", "󰍜"]
     function kind(id, title, description, category, sizes, restVariant, states = []) {
@@ -59,6 +79,19 @@ Singleton {
     }
 
     function find(id) { return kinds.find(entry => entry.id === id); }
+
+    function demoState(id, variant) {
+        const provider = root.demoProviders[id];
+        if (provider !== undefined)
+            return provider(variant);
+        const module = ModuleService.demo(id);
+        const state = module === null || module === undefined ? null : module.demoState(variant);
+        if (state !== null)
+            return state;
+        const kind = find(id);
+        return { value: kind ? kind.title : id, label: kind ? kind.category : "", tone: "dim" };
+    }
+
     function supports(id, home) {
         const entry = find(id);
         return entry && (home ? entry.sizes : entry.restVariant).length > 0;

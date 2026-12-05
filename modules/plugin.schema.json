@@ -30,6 +30,9 @@
         "widget": {
           "type": "string"
         },
+        "demo": {
+          "type": "string"
+        },
         "settings": {
           "type": "object",
           "additionalProperties": false,

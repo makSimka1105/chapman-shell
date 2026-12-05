@@ -10,7 +10,7 @@ FloatingWindow {
 
     property string filter: ""
 
-    readonly property var kinds: WidgetCatalog.kinds.filter(entry => entry.sizes.length > 0 && (root.filter === "" || entry.category === root.filter))
+    readonly property var kinds: WidgetCatalog.kinds.filter(entry => (entry.sizes.length > 0 || entry.restVariant.length > 0) && (root.filter === "" || entry.category === root.filter || entry.id === root.filter))
     readonly property real cellWidth: IslandConfig.data.home.cell?.width ?? 58
     readonly property real cellHeight: IslandConfig.data.home.cell?.height ?? 46
     readonly property real gap: IslandConfig.data.home.gap
@@ -82,6 +82,21 @@ FloatingWindow {
                                     item: ({ kind: kindBlock.modelData, size: modelData, span: dims[0], rowSpan: dims[1], variant: "", rest: false })
                                     interactive: false
                                 }
+                            }
+                        }
+                    }
+
+                    Row {
+                        visible: kindBlock.modelData.restVariant.length > 0
+                        spacing: 12
+
+                        Repeater {
+                            model: kindBlock.modelData.restVariant
+
+                            CatalogPreview {
+                                required property var modelData
+                                item: ({ kind: kindBlock.modelData, size: "1x1", span: 1, rowSpan: 1, variant: modelData, rest: true })
+                                interactive: false
                             }
                         }
                     }

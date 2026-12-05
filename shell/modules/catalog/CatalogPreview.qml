@@ -1,8 +1,5 @@
 import QtQuick
 import qs.core
-import qs.services
-import qs.modules.home
-import qs.modules.notch
 import qs.widgets
 
 Item {
@@ -15,35 +12,16 @@ Item {
     readonly property real cellWidth: IslandConfig.data.home.cell?.width ?? 58
     readonly property real cellHeight: IslandConfig.data.home.cell?.height ?? 46
     readonly property real gap: IslandConfig.data.home.gap
+    readonly property var state: root.item ? WidgetCatalog.demoState(root.item.kind.id, root.rest ? root.item.variant : root.item.size) : null
 
     signal clicked
 
-    width: rest ? Math.max(56, natural.width) : (item.span ?? 1) * (cellWidth + gap) - gap
+    width: rest ? 56 : (item.span ?? 1) * (cellWidth + gap) - gap
     height: rest ? 36 : (item.rowSpan ?? 1) * (cellHeight + gap) - gap
 
-    HomeWidgets { id: homeWidgets }
-    RestWidgets { id: restWidgets; output: Compositor.focusedOutput }
-
-    Loader {
+    CatalogDemo {
         anchors.fill: parent
-        enabled: false
-        active: !root.rest && root.item !== null
-        sourceComponent: homeWidgets.delegate
-        onLoaded: item.tileData = Qt.binding(() => ({ id: root.item.kind.id, span: root.item.span, rowSpan: root.item.rowSpan }))
-    }
-
-    Loader {
-        id: natural
-        anchors.centerIn: parent
-        enabled: false
-        active: root.rest && root.item !== null
-        sourceComponent: active ? restWidgets.component(root.item.kind.id) : null
-        onLoaded: {
-            if ("variant" in item)
-                item.variant = Qt.binding(() => root.item.variant);
-            if ("moduleId" in item)
-                item.moduleId = root.item.kind.id;
-        }
+        state: root.state
     }
 
     WidgetDragHandler {
