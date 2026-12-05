@@ -39,7 +39,11 @@ PanelWindow {
             Loader {
                 anchors.fill: parent; enabled: false; active: !!parent.payload && !parent.payload.rest
                 sourceComponent: home.delegate
-                onLoaded: item.tileData=Qt.binding(() => ({id:DragManager.payload?.kind ?? "",span:DragManager.payload?.span,rowSpan:DragManager.payload?.rowSpan}))
+                onLoaded: item.tileData=Qt.binding(() => {
+                    const payload = DragManager.payload;
+                    const variant = payload?.from === "grid" ? IslandConfig.homeItems[payload.index]?.variant : payload?.variant;
+                    return { id: payload?.kind ?? "", span: payload?.span, rowSpan: payload?.rowSpan, variant: variant ?? "" };
+                })
             }
             Loader {
                 anchors.centerIn: parent; enabled: false; active: !!parent.payload?.rest

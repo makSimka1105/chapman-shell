@@ -60,6 +60,19 @@ if sys.argv[2] == 'live':
 calendar = frame('calendar')
 _, _, _, week, agenda, year = tiles('calendar', '1x1 2x1 2x2 2x1 2x2 3x3')
 x, y, w, h = week
+if sys.argv[2] == 'palette':
+    recolored = frame('calendar-palette')
+    cell = x + 4 + 5.5 * (w - 8) / 7
+    today = (cell - 5, y + 8, 10, 4)
+    accent = bytes.fromhex('20c090')
+    assert calendar.crop(today).count(accent) == 0
+    assert recolored.crop(today).count(accent) > 20, 'today accent did not follow palette'
+    for index in (0, 1, 2, 3, 4, 6):
+        center = x + 4 + (index + 0.5) * (w - 8) / 7
+        unchanged = (center - 6, y + 9, 12, 27)
+        assert recolored.crop(unchanged) == calendar.crop(unchanged), f'unaccented week cell {index} changed'
+    print('ok: sandbox palette recolored the demo today accent without changing other week cells')
+    sys.exit()
 for index in range(7):
     cell = x + 4 + (index + 0.5) * (w - 8) / 7
     assert calendar.ink((cell - 7, y + 11, 14, 24)) >= 15, f'week cell {index + 1}'

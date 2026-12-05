@@ -13,6 +13,19 @@ sway() { SWAYSOCK=$(echo "$root"/sway-ipc.*.sock) "$root/msg" "$@"; }
 stop() { sandbox stop >/dev/null; }
 trap stop EXIT
 stop
+preview_files=(
+    shell/modules/catalog/{CatalogPreview,CatalogDemo}.qml
+    shell/modules/home/{HomeDemo,ClockFace}.qml shell/modules/home/demo.js
+    shell/modules/home/system/{NotificationsTile,SettingsLinksTile}.qml
+    shell/modules/notch/demo.js modules/calendar/{CalendarExtra,demo}.qml modules/calendar/month.js
+)
+services=$(printf '%s\n' shell/services/*.qml | sed -E 's|.*/(.*)\.qml$|\1|' | grep -vx Theme | paste -sd '|')
+forbidden="\\b($services|Settings|Compositor|SystemClock)[[:space:]]*(\\.|\\{)|^[[:space:]]*import[[:space:]]+Quickshell\\.(Services|Io)\\b"
+if grep -nE "$forbidden" "${preview_files[@]}"; then
+    echo 'FAIL: catalog fixtures may use Theme for palette only, not live data services' >&2
+    exit 1
+fi
+echo 'ok: demo components use Theme for palette only; no live data services'
 started=$(date '+%Y-%m-%d %H:%M:%S')
 sandbox start --tree --defaults
 
@@ -62,6 +75,9 @@ placed='[.tiles[] | select(.id == "chapman/calendar") | [.variant, .span, .rowSp
 [[ $(sandbox ipc island state | jq -c "$placed") == '[["agenda",2,2],["week",2,1]]' ]]
 pid=$(XDG_RUNTIME_DIR="$root" qs list --all | awk -v config="$root/source/shell/shell.qml" '/Process ID:/ {pid=$NF} /Config path:/ && $NF==config {print pid}')
 [[ $pid =~ ^[0-9]+$ ]]
+palette=$root/home/.local/state/theme/colors.json
+mkdir -p "$(dirname "$palette")"
+printf '%s\n' '{"colors":{"primary":"#20c090"}}' > "$palette"
 kill -TERM "$pid"
 for _ in {1..50}; do
     kill -0 "$pid" 2>/dev/null || break
@@ -83,6 +99,10 @@ sleep 0.8
 [[ $(sandbox ipc island state | jq -c "$placed") == '[["agenda",2,3],["week",3,1]]' ]]
 jq -e '[.home.items[].variant] == ["agenda", "week"]' "$state/island.json" >/dev/null
 echo 'ok: placed week and agenda survived a shell restart and re-edit'
+
+sheet chapman/calendar 0
+shot calendar-palette
+python3 tests/fixtures/variants-a-pixels.py "$shots" palette
 
 errors=$(journalctl --user -u "$unit" --since "$started" -o cat --no-pager \
     | grep -aE 'ReferenceError|TypeError|Binding loop|Cannot assign|Unable to assign|module chapman/' \
