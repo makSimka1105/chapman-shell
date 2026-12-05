@@ -1,10 +1,12 @@
 const batteryDevices = [
-    { icon: "laptop", level: 0.62, charging: true, tone: "charge" },
-    { icon: "pod-left", level: 0.41, charging: false, tone: "accent" },
-    { icon: "pod-right", level: 1, charging: false, tone: "text" },
-    { icon: "pods-case", level: 0.12, charging: false, tone: "warning" },
-    { icon: "headphones", level: 0, charging: false, tone: "faint" }
+    { icon: "laptop", level: 0.62, state: "charging", tone: "charge", charging: true },
+    { icon: "pod-left", level: 0.41, state: "discharging", tone: "accent" },
+    { icon: "pod-right", level: 1, state: "full", tone: "text" },
+    { icon: "pods-case", level: 0.12, state: "low", tone: "warning" },
+    { icon: "headphones", level: 0, state: "offline", tone: "faint" }
 ];
+
+const batteryCounts = { "1x1": 1, "2x1": 2, "2x2": 4, "3x3": 5, "4x1": 5 };
 
 const usageWindows = [
     { label: "OR", level: 0.22, tone: "accent" },
@@ -13,12 +15,9 @@ const usageWindows = [
 ];
 
 function battery(variant) {
-    const counts = { "1x1": 1, "2x1": 2, "4x1": 5, "2x2": 4 };
-    if (counts[variant] !== undefined)
-        return { rings: batteryDevices.slice(0, counts[variant]) };
     if (variant === "percent")
         return { value: "62%", tone: "charge" };
-    return { rings: [batteryDevices[0]] };
+    return { rings: batteryDevices.slice(0, batteryCounts[variant] ?? 1) };
 }
 
 function usage(variant) {

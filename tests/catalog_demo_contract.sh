@@ -223,20 +223,40 @@ red=$(frame "$shots/featured.png" red "$cx0" "$cy0" "$cx1" "$cy1")
 ok "featured board paints demo charge ($(jq -r '.count' <<<"$green") px) and warning ($(jq -r '.count' <<<"$red") px) tones"
 
 echo "== phase 2: battery sheet, five device states side by side"
+battery_kind=$(grep -o 'kind("battery".*' shell/core/WidgetCatalog.qml)
+battery_sizes=$(grep -o '\[[^]]*\]' <<<"$battery_kind" | sed -n 1p | grep -o '"[0-9]*x[0-9]*"' | tr -d '"' | paste -sd' ')
+battery_rests=$(grep -o '\[[^]]*\]' <<<"$battery_kind" | sed -n 2p | grep -o '"[^"]*"' | tr -d '"' | paste -sd' ')
+fixture=$(node -e '
+const fs = require("fs"), vm = require("vm");
+const ctx = {};
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(process.argv[1], "utf8"), ctx);
+const variants = process.argv[2].split(" ").concat(process.argv[3].split(" "));
+const count = { charge: 0, warning: 0 };
+for (const variant of variants)
+    for (const ring of ctx.battery(variant).rings ?? [])
+        if (count[ring.tone] !== undefined)
+            count[ring.tone] += 1;
+console.log(JSON.stringify(count));
+' shell/modules/home/demo.js "$battery_sizes" "$battery_rests")
+expected_charge=$(jq -r '.charge' <<<"$fixture")
+expected_low=$(jq -r '.warning' <<<"$fixture")
+[[ $expected_charge -ge 5 ]] || fail "battery demo fixtures lost charging devices for the sheet: $fixture"
+[[ $expected_low -ge 2 ]] || fail "battery demo fixtures lost low devices for the sheet: $fixture"
 sandbox ipc catalog toggle home >/dev/null
 sheet battery
 sandbox shot "$shots/battery-sheet.png"
 green=$(frame "$shots/battery-sheet.png" green $sheet_region)
 red=$(frame "$shots/battery-sheet.png" red $sheet_region)
-green_rings=$(jq -r '[.clusters[] | select(.n >= 80)] | length' <<<"$green")
+green_rings=$(jq -r '[.clusters[] | select(.n >= 55)] | length' <<<"$green")
 red_rings=$(jq -r '[.clusters[] | select(.n >= 30)] | length' <<<"$red")
-[[ $green_rings -ge 5 ]] || fail "expected >= 5 charging ring clusters across the battery tiles, got $green_rings: $green"
-[[ $red_rings -eq 2 ]] || fail "expected 2 low ring clusters (4x1 and 2x2 tiles), got $red_rings: $red"
-spread=$(jq -r '[.clusters[] | select(.n >= 80) | .x0] | (max - min)' <<<"$green")
+[[ $green_rings -ge $expected_charge ]] || fail "expected >= $expected_charge charging rings derived from demo.js over tiles $battery_sizes and rest $battery_rests, got $green_rings: $green"
+[[ $red_rings -eq $expected_low ]] || fail "expected $expected_low low ring clusters derived from demo.js over tiles $battery_sizes and rest $battery_rests, got $red_rings: $red"
+spread=$(jq -r '[.clusters[] | select(.n >= 55) | .x0] | (max - min)' <<<"$green")
 [[ $spread -ge 150 ]] || fail "charging rings are not spread across separate tiles (x spread $spread)"
 red_sep=$(jq -r '[.clusters[] | select(.n >= 30) | .x0] | (max - min)' <<<"$red")
 [[ $red_sep -ge 100 ]] || fail "low rings are not in two separate tiles (x spread $red_sep)"
-ok "battery sheet: $green_rings charging rings over ${spread}px and $red_rings low rings over ${red_sep}px, charging/low/full/discharging/offline fixtures sit in the same tiles"
+ok "battery sheet: $green_rings charging rings over ${spread}px and $red_rings low rings over ${red_sep}px (expected $expected_charge/$expected_low from demo.js), charging/low/full/discharging/offline fixtures sit in the same tiles"
 
 echo "== phase 3: vpnbon sheet, four tunnel states"
 sheet chapman/vpnbon

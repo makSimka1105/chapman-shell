@@ -9,7 +9,7 @@ Item {
 
     readonly property var map: ({
             settings: settings, smallUsage: smallUsage, smallMedia: smallMedia,
-            batteryRow: batteryRow, batterySquare: batterySquare, batteryWide: batteryWide, batteryIcon: batteryIcon,
+            batteryRow: batteryRow, batterySquare: batterySquare, batteryWide: batteryWide, batteryIcon: batteryIcon, batteryGrid: batteryGrid,
             usage: usage,
             battery: battery,
             media: media,
@@ -22,6 +22,8 @@ Item {
     signal pickerToggled(string name)
 
     function component(id, span, rowSpan) {
+        if (id === "battery" && span >= 3 && rowSpan >= 3)
+            return batteryGrid;
         return WidgetCatalog.homeComponent(id, span, rowSpan, map);
     }
 
@@ -102,7 +104,12 @@ Item {
 
     Component {
         id: batteryRow
-        BatteryCard { slotCount: 4; columnCount: 4; padded: true }
+        BatteryCard { slotCount: 5; columnCount: 5; padded: true }
+    }
+
+    Component {
+        id: batteryGrid
+        BatteryCard { slotCount: 6; columnCount: 3; padded: true }
     }
 
     Component {

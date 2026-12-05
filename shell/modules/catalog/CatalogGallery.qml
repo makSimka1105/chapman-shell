@@ -49,6 +49,7 @@ Column {
                     CatalogPreview {
                         required property var modelData
 
+                        anchors.verticalCenter: parent.verticalCenter
                         item: modelData
                     }
                 }

@@ -63,8 +63,20 @@ FloatingWindow {
                         font.weight: Font.DemiBold
                     }
 
+                    function tallest(sizes) {
+                        let best = 0;
+                        for (const size of sizes) {
+                            const dims = size.split("x").map(Number);
+                            best = Math.max(best, dims[1] * (root.cellHeight + root.gap) - root.gap);
+                        }
+                        return best;
+                    }
+
                     Row {
+                        id: sizesRow
+
                         spacing: 12
+                        height: kindBlock.tallest(kindBlock.modelData.sizes)
 
                         Repeater {
                             model: kindBlock.modelData.sizes
@@ -75,11 +87,13 @@ FloatingWindow {
                                 readonly property var dims: modelData.split("x").map(Number)
 
                                 width: dims[0] * (root.cellWidth + root.gap) - root.gap
-                                height: dims[1] * (root.cellHeight + root.gap) - root.gap
+                                height: sizesRow.height
 
                                 CatalogPreview {
-                                    anchors.fill: parent
-                                    item: ({ kind: kindBlock.modelData, size: modelData, span: dims[0], rowSpan: dims[1], variant: "", rest: false })
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: parent.dims[0] * (root.cellWidth + root.gap) - root.gap
+                                    height: parent.dims[1] * (root.cellHeight + root.gap) - root.gap
+                                    item: ({ kind: kindBlock.modelData, size: modelData, span: parent.dims[0], rowSpan: parent.dims[1], variant: "", rest: false })
                                     interactive: false
                                 }
                             }
