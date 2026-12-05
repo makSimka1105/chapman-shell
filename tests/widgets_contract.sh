@@ -597,8 +597,8 @@ grep -q "border.color: Theme.accent" modules/calendar/Calendar2x2.qml || fail "c
 live_refs=$(grep -rnE "\b(Status|Pods|Notifications|PowerProfiles|KeepAwake)\." modules/calendar/*.qml || true)
 [[ -z $live_refs ]] || fail "calendar widget binds a live service: $live_refs"
 for module in awake dnd layout power; do
-    grep -q '"demo": "./demo.qml"' modules/$module/plugin.json || fail "modules/$module/plugin.json has no demo surface"
-    grep -q "function demoState" modules/$module/demo.qml || fail "modules/$module/demo.qml has no demoState"
+    demo=$(jq -er '.surfaces.demo | strings | select(length > 0)' "modules/$module/plugin.json") || fail "modules/$module/plugin.json has no demo surface"
+    grep -q "function demoState" "modules/$module/$demo" || fail "modules/$module/$demo has no demoState"
 done
 grep -q "hasBattery" shell/services/Status.qml || fail "Status has no battery presence flag"
 grep -q "present: Status.hasBattery" shell/modules/home/BatteryCard.qml || fail "BatteryCard does not use the battery presence flag"

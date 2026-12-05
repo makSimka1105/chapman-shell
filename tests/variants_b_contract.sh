@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 export CHAPMAN_SANDBOX_ID=${CHAPMAN_SANDBOX_ID:-variants-b}
 root=${XDG_RUNTIME_DIR:?}/chapman-sandbox-$CHAPMAN_SANDBOX_ID
 shots=shots/variants-b-r16
+names=(awake dnd lid tiling)
 user_modules=$root/home/.local/share/chapman-shell/modules
 fixture=$user_modules/variants-b
 unit=chapman-sandbox-$CHAPMAN_SANDBOX_ID.service
@@ -30,8 +31,10 @@ trap 'exit 1' INT TERM
 mkdir -p "$shots"
 sandbox start --tree --defaults
 mkdir -p "$fixture"
-for path in modules/{awake,dnd} catalog/{lid,tiling}; do
-    ln -s "$PWD/$path" "$fixture/${path##*/}"
+for name in "${names[@]}"; do
+    path=modules/$name
+    [[ -d $path ]] || path=catalog/$name
+    ln -s "$PWD/$path" "$fixture/$name"
 done
 cp tests/fixtures/variants-b/Fixture.qml "$fixture"
 cp -R catalog/{lid,tiling} "$user_modules"
@@ -135,6 +138,12 @@ dock_tabs = frame("policy-docked-layout-tabs")
 for image, selected in ((lock_grid, {0, 1}), (dock_tabs, {2, 3})):
     for i, point in enumerate(points):
         assert (pixel(image, point) == rgb) == (i in selected), (point, pixel(image, point), rgb, selected)
+        if i in selected:
+            px, py = point
+            assert any(max(pixel(image, (col, row))) <= 64
+                       for col in range(px, px + 36)
+                       if pixel(image, (col, py - 5)) == pixel(image, (col, py + 5)) == rgb
+                       for row in range(py - 3, py + 4)), ("missing dark onAccent label ink", point)
 
 
 def region(image, tile):
@@ -164,33 +173,68 @@ done
 check '(.mounted or .awake or .dnd or .awakeExpiry > 0 or .dndExpiry > 0) | not'
 echo 'ok: both countdowns advance and auto-off runs after widget unload'
 
-read -r card body < <(state | jq -er '[.card, .body] | @tsv')
-for name in awake dnd lid tiling; do
+sheet_state=$(state)
+read -r card body < <(jq -er '[.card, .body] | @tsv' <<< "$sheet_state")
+for index in "${!names[@]}"; do
+    name=${names[index]}
+    sizes=$(jq -er --argjson index "$index" '.catalogSizes[$index] | join(" ")' <<< "$sheet_state")
     sandbox ipc catalog sheet "chapman/$name" 0 >/dev/null
     sleep .3
     msg '[title="^chapman-contact-sheet$"] floating enable, border none, resize set 1180 720, move position center' | jq -e 'all(.[]; .success)' >/dev/null
     sleep .3
     read -r sx sy < <(window_origin chapman-contact-sheet)
     shot "sheet-$name"
-    python3 - "$shots/sheet-$name.png" "$sx" "$sy" "$card" "$body" <<'PY'
+    python3 - "$shots/sheet-$name.png" "$sx" "$sy" "$card" "$body" "$accent" $sizes <<'PY'
 import subprocess
 import sys
 
-path, x, y, card, body = sys.argv[1:]
+path, x, y, card, body, accent, *sizes = sys.argv[1:]
 x, y = int(x), int(y)
+body = bytes.fromhex(body[-6:])
+accent = bytes.fromhex(accent[-6:])
 alpha, *channels = bytes.fromhex(card[1:])
 composited_card = bytes(round((alpha * fg + (255 - alpha) * bg) / 255)
-                        for fg, bg in zip(channels, bytes.fromhex(body[-6:])))
+                        for fg, bg in zip(channels, body))
 frame = subprocess.check_output([
     "ffmpeg", "-v", "error", "-i", path,
     "-f", "rawvideo", "-pix_fmt", "rgb24", "-threads", "1", "-",
 ])
-for offset, expected in ((280, False), (376, True), (580, False)):
-    index = ((y + 151) * 1920 + x + offset) * 3
-    value = frame[index:index + 3]
-    assert (value == composited_card) == expected, (path, offset, value.hex(), card)
+
+
+def tile_rects():
+    cell_width, cell_height, cell_gap = 58, 46, 8
+    sheet_margin, row_top, tile_gap = 16, 35, 12
+    spans = [tuple(map(int, size.split("x"))) for size in sizes]
+    row_height = max(rows for _, rows in spans) * (cell_height + cell_gap) - cell_gap
+    left = x + sheet_margin
+    for size, (columns, rows) in zip(sizes, spans):
+        width = columns * (cell_width + cell_gap) - cell_gap
+        height = rows * (cell_height + cell_gap) - cell_gap
+        top = y + row_top + (row_height - height) // 2
+        yield size, (left, top, width, height)
+        left += width + tile_gap
+
+
+def interior(rect, glyph_only=False):
+    left, top, width, height = rect
+    bottom = top + (height // 2 if glyph_only else height - 8)
+    for row in range(top + 8, bottom):
+        for col in range(left + 8, left + width - 8):
+            pos = (row * 1920 + col) * 3
+            yield frame[pos:pos + 3]
+
+
+rects = dict(tile_rects())
+lid = path.endswith("/sheet-lid.png")
+accent_ink = sum(pixel == accent for pixel in interior(rects["2x2"], glyph_only=lid))
+assert accent_ink >= 12, (path, "2x2 accent ink", accent_ink)
+ink = sum(pixel not in (body, composited_card) for pixel in interior(rects["3x3"]))
+assert ink >= 40, (path, "3x3 preview ink", ink)
+if lid:
+    for size in ("1x1", "2x1", "3x3"):
+        assert accent not in interior(rects[size], glyph_only=True), (path, size, "unexpected selected-policy accent")
 PY
-    echo "ok: catalog sheet renders $name 3x3 below the 2x2 boundary"
+    echo "ok: catalog sheet renders $name 2x2 accent and 3x3 ink in the centered size row"
 done
 
 journal=$(journalctl --user -u "$unit" --since "$since" --no-pager) || fail 'could not query sandbox journal'

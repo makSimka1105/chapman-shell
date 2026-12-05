@@ -3,6 +3,9 @@ import QtQuick
 QtObject {
     function demoState(variant) {
         switch (variant) {
+        case "2x1":
+        case "on":
+            return { active: true, remaining: 0, progress: 0, mode: "indefinite", glyph: "󰅶", value: "On", tone: "charge" };
         case "2x2":
         case "running":
             return { active: true, remaining: 754, progress: 0.63, mode: "preset", rings: [{ level: 0.63, tone: "accent", glyph: "󰅶" }] };
