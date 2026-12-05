@@ -83,6 +83,15 @@ wait_for() {
     done
     fail "timeout after ${seconds}s waiting for $what (last: ${out:-no answer})"
 }
+wait_for_tiles() {
+    local filter=$1 expected=$2 what=$3 tiles="" i
+    for ((i = 0; i <= 30; i++)); do
+        tiles=$(sandbox ipc island state 2>/dev/null | jq -e ".tiles | arrays | $filter | length" 2>/dev/null) || tiles=""
+        [[ $tiles == "$expected" ]] && break
+        if ((i < 30)); then sleep 0.2; fi
+    done
+    [[ $tiles == "$expected" ]] || fail "expected $what, got ${tiles:-none} tiles"
+}
 expect() {
     local out
     out=$(status)
@@ -96,6 +105,15 @@ frame() { python3 tests/fixtures/vpnbon-frame-diff.py "$@"; }
 glyph_slots="817,36,838,57 873,46,892,65 1002,40,1016,54"
 unit() { printf '%s\n' "$1" > "$work/systemd"; }
 requests() { grep -c "^$1" "$work/requests.log" 2>/dev/null || true; }
+liveness_probes() { grep -c "is-active vpn" "$work/systemd.log" || true; }
+wait_for_poll() {
+    local before=$1 what=$2 i
+    for ((i = 0; i < 30; i++)); do
+        sleep 0.2
+        [[ $(requests "GET /proxies") -gt $before ]] && return 0
+    done
+    fail "$what"
+}
 settings_json() { printf '%s\n' "$1" > "$root/home/.local/state/chapman-shell/config/settings.json"; }
 
 sandbox stop >/dev/null 2>&1 || true
@@ -103,39 +121,47 @@ marker=$(date '+%Y-%m-%d %H:%M:%S')
 sandbox start --defaults --tree >/dev/null 2>&1 || fail "sandbox start"
 mkdir -p "$(dirname "$cfg")"
 cp tests/fixtures/vpnbon-none.json "$cfg"
-sleep 1.4
 
 echo "== phase 1: host daemon lives without any tile on the board"
+wait_for_tiles '.' 0 "an empty board"
 wait_for '.state == "running"' 20 "host daemon reaches running with an empty layout"
-tiles=$(sandbox ipc island state | jq '.tiles | length' 2>/dev/null || true)
-[[ $tiles == 0 ]] || fail "expected an empty board, got ${tiles:-none} tiles"
 ok "empty board, the host daemon still answers and runs"
-before=$(requests "GET /proxies")
-sleep 4
-[[ "$(requests "GET /proxies")" -gt "$before" ]] || fail "host daemon did not poll the clash api"
+wait_for_poll "$(requests "GET /proxies")" "host daemon did not poll the clash api"
 ok "host daemon polled /proxies with zero vpnbon tiles"
 
 echo "== phase 2: disabling the module destroys the daemon"
-settings_json '{"modules": {"chapman/vpnbon": {"enabled": false}}}'
-wait_for '.state == "off"' 10 "disabled module reports off"
 before=$(requests "GET /proxies")
-probes=$(grep -c "is-active vpn" "$work/systemd.log" || true)
-sleep 4
-[[ "$(requests "GET /proxies")" == "$before" ]] || fail "daemon kept polling /proxies after disable"
-[[ "$(grep -c "is-active vpn" "$work/systemd.log" || true)" == "$probes" ]] || fail "daemon kept probing systemctl after disable"
+probes=$(liveness_probes)
+settings_json '{"modules": {"chapman/vpnbon": {"enabled": false}}}'
+quiet_steps=0
+for ((i = 0; i < 30; i++)); do
+    sleep 0.2
+    polls_now=$(requests "GET /proxies")
+    probes_now=$(liveness_probes)
+    if [[ $polls_now == "$before" && $probes_now == "$probes" ]]; then
+        quiet_steps=$((quiet_steps + 1))
+        if ((quiet_steps == 5)); then break; fi
+    else
+        quiet_steps=0
+        before=$polls_now
+        probes=$probes_now
+    fi
+done
+((quiet_steps == 5)) || fail "daemon activity did not go quiet within 6s after disable"
+wait_for '.state == "off"' 10 "disabled module reports off"
+[[ $(requests "GET /proxies") == "$before" ]] || fail "daemon kept polling /proxies after disable"
+[[ $(liveness_probes) == "$probes" ]] || fail "daemon kept probing systemctl after disable"
 ok "disable destroyed the daemon: no api polling and no liveness probes left"
 
 echo "== phase 3: enabling the module creates the daemon again"
 settings_json '{"modules": {"chapman/vpnbon": {"enabled": true}}}'
 wait_for '.state == "running"' 15 "re-enabled module reaches running"
-before=$(requests "GET /proxies")
-sleep 4
-[[ "$(requests "GET /proxies")" -gt "$before" ]] || fail "re-enabled module did not poll the clash api"
+wait_for_poll "$(requests "GET /proxies")" "re-enabled module did not poll the clash api"
 ok "enable recreated the daemon and polling resumed"
 
 echo "== phase 4: tiles render the three variants"
 cp tests/fixtures/vpnbon.json "$cfg"
-sleep 1.4
+wait_for_tiles '[.[] | select(.id == "chapman/vpnbon")]' 3 "three vpnbon tiles"
 sandbox ipc notch open >/dev/null
 sleep 0.5
 wait_for '.state == "running"' 20 "daemon reaches running with tiles on the board"
@@ -279,14 +305,14 @@ if grep -Eq '^(--user )?(start|stop) vpn$' "$work/systemd.log"; then
 fi
 ok "liveness probed with systemctl is-active vpn, no start or stop executed in either scope"
 
+echo "== teardown"
+sandbox stop >/dev/null 2>&1 || fail "sandbox stop"
+
 echo "== phase 14: qml errors"
-sleep 1
 errs=$(journalctl --user -u "chapman-sandbox-$CHAPMAN_SANDBOX_ID.service" --since "$marker" --no-pager 2>/dev/null \
     | grep -E "ReferenceError|TypeError|is not defined|Cannot read|Cannot assign to non-existent property|Unable to assign|(WARN scene|ERROR).*(modules/vpnbon|Vpnbon|Vpn1x1|Vpn2x1|Vpn2x2|Indicator)" || true)
 [[ -z $errs ]] || fail "QML errors during the module run: $errs"
 ok "no QML errors or vpnbon scene warnings in the sandbox journal"
 
-echo "== teardown"
-sandbox stop >/dev/null 2>&1 || true
 echo "SUMMARY: $OK_COUNT ok, $SKIP_COUNT skipped"
 echo "ALL CONTRACT ASSERTIONS GREEN"
