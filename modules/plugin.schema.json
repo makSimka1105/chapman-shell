@@ -33,6 +33,16 @@
         "demo": {
           "type": "string"
         },
+        "variants": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9]+x[0-9]+$"
+          }
+        },
+        "daemon": {
+          "type": "string"
+        },
         "settings": {
           "type": "object",
           "additionalProperties": false,
