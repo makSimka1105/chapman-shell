@@ -15,7 +15,7 @@ Item {
     property int columnCount: 1
     readonly property real warningLevel: Settings.get("battery.warningLevel") ?? 0.2
     readonly property var devices: (Bluetooth.defaultAdapter?.devices.values ?? []).filter(device => device.connected && device.batteryAvailable && !device.name.toLowerCase().includes("airpods"))
-    readonly property var laptopSlot: ({ icon: "laptop", level: Status.batteryLevel, charging: Status.charging, present: true, name: "Laptop" })
+    readonly property var laptopSlot: ({ icon: "laptop", level: Status.batteryLevel, charging: Status.charging, present: Status.hasBattery, name: "Laptop" })
     readonly property var podSlots: !Pods.available ? [] : [
         { icon: "pod-left", level: Pods.left, charging: Pods.leftCharging, present: true, name: "Left" },
         { icon: "pod-right", level: Pods.right, charging: Pods.rightCharging, present: true, name: "Right" },

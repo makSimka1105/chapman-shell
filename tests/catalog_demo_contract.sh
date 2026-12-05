@@ -52,7 +52,7 @@ cleanup() {
 helper=$(mktemp /tmp/catalog-demo-XXXXXX.py)
 trap 'rm -f "$helper"; cleanup' EXIT INT TERM
 cat > "$helper" <<'PYTHON'
-import json, struct, sys, zlib
+import json, math, struct, sys, zlib
 
 
 def decode(path):
@@ -114,6 +114,8 @@ def hit(kind, r, g, b):
         return r > 200 and g > 200 and b > 200
     if kind == "dim":
         return 120 <= r <= 180 and 120 <= g <= 180 and 120 <= b <= 180
+    if kind == "faint":
+        return 28 <= max(r, g, b) <= 69
     return max(r, g, b) > 60
 
 
@@ -180,6 +182,53 @@ def ink_band(argv):
                       "width": max(xs) - min(xs) + 1}))
 
 
+def sample_circle(rows, ch, width, height, cx, cy, radius, kind):
+    samples = 144
+    mask = []
+    for step in range(samples):
+        angle = -math.pi / 2 + step * 2 * math.pi / samples
+        inked = False
+        for offset in (-0.9, 0.0, 0.9):
+            x = int(round(cx + (radius + offset) * math.cos(angle)))
+            y = int(round(cy + (radius + offset) * math.sin(angle)))
+            if 0 <= x < width and 0 <= y < height and hit(kind, rows[y][x*ch], rows[y][x*ch+1], rows[y][x*ch+2]):
+                inked = True
+                break
+        mask.append(1 if inked else 0)
+    coverage = sum(mask) / samples
+    if coverage == 0:
+        return coverage, 0
+    if coverage == 1:
+        return coverage, 1
+    runs = sum(1 for index in range(samples) if mask[index] == 1 and mask[index-1] == 0)
+    return coverage, runs
+
+
+tone_class = {"charge": "green", "warning": "red", "accent": "bright", "text": "bright", "faint": "faint", "dim": "dim"}
+
+
+def rings(argv):
+    width, height, ch, rows = decode(argv[0])
+    x, y, w, h = [float(value) for value in argv[1:5]]
+    tones = argv[5].split(",") if len(argv) > 5 and argv[5] else []
+    count = len(tones)
+    size = min(46.0, (w - 8) / max(1, count) - 6, h - 8)
+    row_width = count * size + (count - 1) * 6
+    cx0 = x + (w - row_width) / 2 + size / 2
+    cy = y + h / 2
+    radius = size / 2 - 1.75
+    result = []
+    for index, tone in enumerate(tones):
+        if tone not in tone_class:
+            result.append(None)
+            continue
+        cx = cx0 + index * (size + 6)
+        coverage, runs = sample_circle(rows, ch, width, height, cx, cy, radius, tone_class[tone])
+        center, _ = sample_circle(rows, ch, width, height, cx, cy, max(1.0, radius * 0.35), tone_class[tone])
+        result.append({"tone": tone, "size": round(size, 2), "coverage": round(coverage, 3), "runs": runs, "center": round(center, 3)})
+    print(json.dumps(result))
+
+
 command = sys.argv[1]
 if command == "frame":
     print(json.dumps(clusters_of(sys.argv[2], sys.argv[3], sys.argv[4:])))
@@ -187,11 +236,16 @@ elif command == "same":
     same_region(sys.argv[2:])
 elif command == "band":
     ink_band(sys.argv[2:])
+elif command == "rings":
+    rings(sys.argv[2:])
 PYTHON
 
 frame() { python3 "$helper" frame "$@"; }
 same_region() { python3 "$helper" same "$@"; }
 ink_band() { python3 "$helper" band "$@"; }
+ring_metrics() { python3 "$helper" rings "$@"; }
+num_ge() { python3 -c 'import sys; sys.exit(0 if float(sys.argv[1]) >= float(sys.argv[2]) else 1)' "$1" "$2"; }
+num_le() { python3 -c 'import sys; sys.exit(0 if float(sys.argv[1]) <= float(sys.argv[2]) else 1)' "$1" "$2"; }
 
 window_rect() {
     sway -t get_tree | jq -er --arg title "$1" 'first(.. | objects | select(.name? == $title) | .rect) | "\(.x) \(.y) \(.x + .width) \(.y + .height)"'
@@ -232,31 +286,79 @@ const ctx = {};
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(process.argv[1], "utf8"), ctx);
 const variants = process.argv[2].split(" ").concat(process.argv[3].split(" "));
-const count = { charge: 0, warning: 0 };
+const out = {};
 for (const variant of variants)
-    for (const ring of ctx.battery(variant).rings ?? [])
-        if (count[ring.tone] !== undefined)
-            count[ring.tone] += 1;
-console.log(JSON.stringify(count));
+    out[variant] = (ctx.battery(variant).rings ?? []).map(ring => ring.tone ?? "");
+console.log(JSON.stringify(out));
 ' shell/modules/home/demo.js "$battery_sizes" "$battery_rests")
-expected_charge=$(jq -r '.charge' <<<"$fixture")
-expected_low=$(jq -r '.warning' <<<"$fixture")
+expected_charge=$(jq -r '[to_entries[].value[]] | map(select(. == "charge")) | length' <<<"$fixture")
+expected_low=$(jq -r '[to_entries[].value[]] | map(select(. == "warning")) | length' <<<"$fixture")
 [[ $expected_charge -ge 5 ]] || fail "battery demo fixtures lost charging devices for the sheet: $fixture"
 [[ $expected_low -ge 2 ]] || fail "battery demo fixtures lost low devices for the sheet: $fixture"
 sandbox ipc catalog toggle home >/dev/null
 sheet battery
 sandbox shot "$shots/battery-sheet.png"
-green=$(frame "$shots/battery-sheet.png" green $sheet_region)
-red=$(frame "$shots/battery-sheet.png" red $sheet_region)
-green_rings=$(jq -r '[.clusters[] | select(.n >= 55)] | length' <<<"$green")
-red_rings=$(jq -r '[.clusters[] | select(.n >= 30)] | length' <<<"$red")
-[[ $green_rings -ge $expected_charge ]] || fail "expected >= $expected_charge charging rings derived from demo.js over tiles $battery_sizes and rest $battery_rests, got $green_rings: $green"
-[[ $red_rings -eq $expected_low ]] || fail "expected $expected_low low ring clusters derived from demo.js over tiles $battery_sizes and rest $battery_rests, got $red_rings: $red"
-spread=$(jq -r '[.clusters[] | select(.n >= 55) | .x0] | (max - min)' <<<"$green")
-[[ $spread -ge 150 ]] || fail "charging rings are not spread across separate tiles (x spread $spread)"
-red_sep=$(jq -r '[.clusters[] | select(.n >= 30) | .x0] | (max - min)' <<<"$red")
-[[ $red_sep -ge 100 ]] || fail "low rings are not in two separate tiles (x spread $red_sep)"
-ok "battery sheet: $green_rings charging rings over ${spread}px and $red_rings low rings over ${red_sep}px (expected $expected_charge/$expected_low from demo.js), charging/low/full/discharging/offline fixtures sit in the same tiles"
+rect=$(window_rect chapman-contact-sheet) || fail "the contact sheet window is not mapped"
+read -r sx sy sx1 sy1 <<<"$rect"
+row_top=$((sy + 35))
+row_rows=$(for size in $battery_sizes; do echo "${size#*x}"; done | sort -n | tail -1)
+row_height=$(( row_rows * (46 + 8) - 8 ))
+validated_charge=0
+validated_low=0
+probe_tile() {
+    local label=$1 x=$2 y=$3 w=$4 h=$5 tones=$6 metrics index entry tone coverage runs
+    metrics=$(ring_metrics "$shots/battery-sheet.png" $x $y $w $h "$tones")
+    for ((index = 0; index < $(jq -r 'length' <<<"$metrics"); index++)); do
+        entry=$(jq -c ".[$index]" <<<"$metrics")
+        [[ $entry == "null" ]] && continue
+        tone=$(jq -r '.tone' <<<"$entry")
+        coverage=$(jq -r '.coverage' <<<"$entry")
+        runs=$(jq -r '.runs' <<<"$entry")
+        case $tone in
+            charge)
+                num_ge "$coverage" 0.35 || fail "$label charging ring is not an arc: $entry"
+                num_le "$coverage" 0.9 || fail "$label charging ring is not an arc: $entry"
+                [[ $runs -le 3 ]] || fail "$label charging ring is broken into $runs runs: $entry"
+                validated_charge=$((validated_charge + 1));;
+            accent)
+                num_ge "$coverage" 0.2 || fail "$label discharging ring is not an arc: $entry"
+                num_le "$coverage" 0.7 || fail "$label discharging ring is not an arc: $entry"
+                [[ $runs -le 3 ]] || fail "$label discharging ring is broken into $runs runs: $entry"
+                ;;
+            text)
+                num_ge "$coverage" 0.9 || fail "$label full ring is not a complete circle: $entry"
+                ;;
+            warning)
+                num_ge "$coverage" 0.03 || fail "$label low ring is not a short arc: $entry"
+                num_le "$coverage" 0.35 || fail "$label low ring is not a short arc: $entry"
+                num_le "$(jq -r '.center' <<<"$entry")" 0.15 || fail "$label low ring is not hollow: $entry"
+                validated_low=$((validated_low + 1));;
+            faint|dim)
+                [[ $runs -ge 8 ]] || fail "$label offline ring is not dashed: $entry"
+                num_le "$(jq -r '.center' <<<"$entry")" 0.35 || fail "$label offline ring is not hollow: $entry"
+                ;;
+        esac
+    done
+}
+tile_x=$((sx + 16))
+for size in $battery_sizes; do
+    tile_w=$(( ${size%x*} * (58 + 8) - 8 ))
+    tile_h=$(( ${size#*x} * (46 + 8) - 8 ))
+    tile_y=$(( row_top + (row_height - tile_h) / 2 ))
+    tones=$(jq -r --arg v "$size" '.[$v] | join(",")' <<<"$fixture")
+    if [[ -n $tones ]]; then probe_tile "$size" $tile_x $tile_y $tile_w $tile_h "$tones"; fi
+    tile_x=$(( tile_x + tile_w + 12 ))
+done
+rest_x=$((sx + 16))
+rest_y=$(( row_top + row_height + 6 ))
+for variant in $battery_rests; do
+    tones=$(jq -r --arg v "$variant" '.[$v] | join(",")' <<<"$fixture")
+    if [[ -n $tones ]]; then probe_tile "rest:$variant" $rest_x $rest_y 56 36 "$tones"; fi
+    rest_x=$(( rest_x + 56 + 12 ))
+done
+[[ $validated_charge -eq $expected_charge ]] || fail "verified $validated_charge charging annuli, demo.js declares $expected_charge"
+[[ $validated_low -eq $expected_low ]] || fail "verified $validated_low low annuli, demo.js declares $expected_low"
+ok "battery sheet: $validated_charge charging rings and $validated_low low rings verified as annuli in their $battery_sizes tiles and $battery_rests rest tiles, positions from demo.js over a ${row_height}px row"
 
 echo "== phase 3: vpnbon sheet, four tunnel states"
 sheet chapman/vpnbon

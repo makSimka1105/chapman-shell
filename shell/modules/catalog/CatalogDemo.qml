@@ -12,9 +12,15 @@ Item {
     readonly property var bars: root.state?.bars ?? []
     readonly property var levels: root.state?.levels ?? []
     readonly property var capsules: root.state?.capsules ?? []
+    readonly property var grid: root.state?.grid ?? null
+    readonly property var header: root.state?.header ?? []
+    readonly property var cells: root.state?.cells ?? []
     readonly property bool cover: root.state?.cover ?? false
-    readonly property bool card: root.rings.length === 0 && root.bars.length === 0 && root.levels.length === 0 && root.capsules.length === 0
+    readonly property bool card: root.rings.length === 0 && root.bars.length === 0 && root.levels.length === 0 && root.capsules.length === 0 && root.grid === null
     readonly property real ringSize: Math.min(46, (root.width - 8) / Math.max(1, root.rings.length) - 6, root.height - 8)
+    readonly property int gridRows: root.grid?.rows ?? 0
+    readonly property int gridColumns: root.grid?.columns ?? 0
+    readonly property real gridHeader: root.header.length > 0 ? 10 : 0
 
     function toneOf(name) {
         if (name === "charge")
@@ -28,6 +34,31 @@ Item {
         if (name === "faint")
             return Theme.faint;
         return Theme.textDim;
+    }
+
+    component DashRing: Canvas {
+        property color color: Theme.faint
+
+        antialiasing: true
+        onColorChanged: requestPaint()
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        onPaint: {
+            const ctx = getContext("2d");
+            ctx.reset();
+            const center = width / 2;
+            const radius = (Math.min(width, height) - 3.5) / 2;
+            const count = 18;
+            ctx.lineWidth = 3.5;
+            ctx.lineCap = "round";
+            ctx.strokeStyle = color;
+            for (let index = 0; index < count; index++) {
+                const start = -Math.PI / 2 + index * 2 * Math.PI / count;
+                ctx.beginPath();
+                ctx.arc(center, center, radius, start, start + 0.55 * Math.PI / count);
+                ctx.stroke();
+            }
+        }
     }
 
     Rectangle {
@@ -48,15 +79,25 @@ Item {
             Item {
                 required property var modelData
 
+                readonly property bool dashed: modelData.dashed ?? false
+                readonly property color tint: root.toneOf(modelData.tone ?? "")
+
                 width: root.ringSize
                 height: root.ringSize
 
                 Ring {
                     anchors.fill: parent
+                    visible: !parent.dashed
                     thickness: 3.5
                     value: modelData.level ?? 0
                     text: ""
-                    fillColor: root.toneOf(modelData.tone ?? "")
+                    fillColor: parent.tint
+                }
+
+                DashRing {
+                    anchors.fill: parent
+                    visible: parent.dashed
+                    color: parent.tint
                 }
 
                 Image {
@@ -67,14 +108,14 @@ Item {
                     source: visible ? Qt.resolvedUrl("../../icons/" + modelData.icon + ".svg") : ""
                     sourceSize.width: 64
                     sourceSize.height: 64
-                    opacity: modelData.level > 0 ? 1 : 0.4
+                    opacity: (modelData.level ?? 0) > 0 ? 1 : 0.4
                 }
 
                 Glyph {
                     anchors.centerIn: parent
                     visible: modelData.glyph !== undefined
                     text: modelData.glyph ?? ""
-                    color: root.toneOf(modelData.tone ?? "")
+                    color: parent.tint
                     font.pixelSize: parent.height * 0.4
                 }
 
@@ -189,6 +230,103 @@ Item {
                 height: modelData.active ? 18 : 14
                 radius: width / 2
                 color: root.toneOf(modelData.tone ?? "")
+            }
+        }
+    }
+
+    Item {
+        id: gridBox
+
+        visible: root.grid !== null
+        x: 8
+        y: 8
+        width: Math.max(0, root.width - 16)
+        height: Math.max(0, root.height - 16)
+
+        Row {
+            id: headerRow
+
+            visible: root.header.length > 0
+            width: gridBox.width
+            height: root.gridHeader
+
+            Repeater {
+                model: root.header
+
+                Label {
+                    required property string modelData
+
+                    width: gridBox.width / Math.max(1, root.gridColumns)
+                    height: headerRow.height
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    text: modelData
+                    color: Theme.textDim
+                    font.pixelSize: Math.min(8, headerRow.height)
+                }
+            }
+        }
+
+        Item {
+            id: gridArea
+
+            y: root.gridHeader > 0 ? root.gridHeader + 2 : 0
+            width: parent.width
+            height: parent.height - y
+
+            readonly property real cellWidth: root.gridColumns > 0 ? width / root.gridColumns : 0
+            readonly property real cellHeight: root.gridRows > 0 ? height / root.gridRows : 0
+
+            Repeater {
+                model: root.cells
+
+                Item {
+                    required property int index
+                    required property var modelData
+
+                    x: (index % Math.max(1, root.gridColumns)) * gridArea.cellWidth
+                    y: Math.floor(index / Math.max(1, root.gridColumns)) * gridArea.cellHeight
+                    width: gridArea.cellWidth
+                    height: gridArea.cellHeight
+
+                    Rectangle {
+                        visible: root.grid?.bar === true && modelData.tone !== undefined
+                        anchors.centerIn: parent
+                        width: Math.max(0, parent.width - 2)
+                        height: Math.max(1.5, parent.height - 2)
+                        radius: height / 2
+                        color: root.toneOf(modelData.tone ?? "")
+                    }
+
+                    Label {
+                        anchors.centerIn: parent
+                        visible: text !== ""
+                        text: modelData.text ?? ""
+                        color: root.toneOf(modelData.tone ?? "")
+                        font.pixelSize: Math.min(Tokens.fontMicro, parent.height * 0.75)
+                    }
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        visible: modelData.ring ?? false
+                        width: Math.min(parent.width, parent.height) - 2
+                        height: width
+                        radius: width / 2
+                        color: "transparent"
+                        border.width: 1
+                        border.color: root.toneOf(modelData.tone ?? "accent")
+                    }
+
+                    Rectangle {
+                        visible: modelData.dot ?? false
+                        x: parent.width - 5
+                        y: parent.height - 5
+                        width: 4
+                        height: 4
+                        radius: 2
+                        color: root.toneOf(modelData.dotTone ?? modelData.tone ?? "accent")
+                    }
+                }
             }
         }
     }
