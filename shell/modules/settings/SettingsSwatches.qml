@@ -68,6 +68,7 @@ Row {
     }
 
     Label {
+        objectName: root.key + "-name"
         anchors.verticalCenter: parent.verticalCenter
         text: root.chosen ? root.chosen.label : ""
         font.pixelSize: Tokens.fontBody

@@ -41,6 +41,7 @@ Section {
             rows: [
                 {
                     type: "choice",
+                    key: "batteryview",
                     title: "Battery view",
                     subtitle: "A single ring shows charging by color with wifi arcs inside",
                     searchText: "battery view ring icon percent indicator rest widget variant",

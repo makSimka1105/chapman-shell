@@ -102,7 +102,7 @@ Item {
                                 Rectangle {
                                     anchors.fill: parent
                                     radius: height / 2
-                                    color: entry.selected ? Theme.accent : Qt.alpha(Theme.text, 0.06)
+                                    color: entry.selected ? Theme.accent : Theme.cardRaised
                                     opacity: entry.selected ? 1 : area.containsMouse ? 1 : 0
 
                                     Behavior on opacity {

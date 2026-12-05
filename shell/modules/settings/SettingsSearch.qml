@@ -22,7 +22,7 @@ Rectangle {
 
     implicitHeight: 38
     radius: height / 2
-    color: Qt.alpha(Theme.text, 0.07)
+    color: Theme.card
     border.width: input.activeFocus ? 1 : 0
     border.color: Qt.alpha(Theme.accent, 0.6)
 

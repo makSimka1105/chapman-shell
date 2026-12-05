@@ -41,8 +41,16 @@ case $cmd in
         exit 1;;
     stop)
         if systemctl --user is-active --quiet "$unit"; then systemctl --user stop "$unit"; fi
-        for dir in "$root"/doc "$root"/gvfs; do [[ ! -d $dir ]] || umount -l "$dir" 2>/dev/null || true; done
-        rm -rf -- "$root"; exit;;
+        for ((i=0;i<50;i++)); do
+            for dir in "$root"/doc "$root"/gvfs; do
+                [[ ! -e $dir ]] || fusermount3 -uz "$dir" 2>/dev/null || umount -l "$dir" 2>/dev/null || true
+            done
+            rm -rf -- "$root" 2>/dev/null
+            [[ ! -e $root ]] && exit 0
+            sleep .1
+        done
+        echo "sandbox root is still busy: $root" >&2
+        exit 1;;
 esac
 
 sockets=("$root"/sway-ipc.*.sock); displays=("$root"/wayland-[0-9]*)

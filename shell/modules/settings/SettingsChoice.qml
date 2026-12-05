@@ -8,6 +8,7 @@ Column {
 
     property var options: []
     property string current
+    property string key: "choice"
 
     signal picked(string id)
 
@@ -22,13 +23,14 @@ Column {
             required property var modelData
             readonly property bool chosen: modelData.id === root.current
 
+            objectName: root.key + "-" + modelData.id
             width: root.width
             height: Tokens.choiceHeight
 
             Rectangle {
                 anchors.fill: parent
                 radius: Tokens.radiusChip
-                color: Qt.alpha(Theme.text, 0.05)
+                color: Theme.card
                 opacity: area.containsMouse && !option.chosen ? 1 : 0
 
                 Behavior on opacity {
@@ -48,10 +50,11 @@ Column {
                 height: width
                 radius: width / 2
                 color: "transparent"
-                border.width: option.chosen ? Tokens.radiusBar + 2 : 1
+                border.width: 2
                 border.color: option.chosen ? Theme.accent : Theme.textDim
 
                 Rectangle {
+                    objectName: root.key + "-dot-" + option.modelData.id
                     anchors.centerIn: parent
                     width: parent.width / 2
                     height: width

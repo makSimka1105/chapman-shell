@@ -17,7 +17,10 @@ Item {
     readonly property real sliderMax: row.max ?? 1
 
     function read() {
-        return root.persistent ? Settings.get(root.row.path) : root.row.read();
+        if (!root.persistent)
+            return root.row.read();
+        const value = Settings.get(root.row.path);
+        return value === undefined ? (root.row.fallback ?? "") : value;
     }
 
     function write(value) {
@@ -47,6 +50,8 @@ Item {
         width: Math.max(0, root.width - 2 * Tokens.marginRow - controls.width - Tokens.spacingMedium)
         visible: !root.stacked
         spacing: Tokens.spacingHairline
+
+        objectName: root.row.key === undefined ? "" : "row-label-" + root.row.key
 
         Label {
             width: parent.width
@@ -80,7 +85,7 @@ Item {
             implicitWidth: badge.implicitWidth + 2 * Tokens.marginInner
             implicitHeight: badge.implicitHeight + Tokens.spacingMid
             radius: Tokens.radiusChip
-            color: Qt.alpha(Theme.accent, 0.16)
+            color: Theme.cardTint
 
             Label {
                 id: badge
@@ -221,6 +226,7 @@ Item {
         SettingsChoice {
             options: root.row.options()
             current: root.read()
+            key: root.row.key ?? "choice"
             onPicked: id => root.write(id)
         }
     }
@@ -252,7 +258,6 @@ Item {
         id: tiles
 
         SettingsTiles {
-            preview: root.row.preview ?? "mode"
             items: root.row.items()
             current: root.read()
             key: root.row.key ?? "tile"

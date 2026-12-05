@@ -15,7 +15,11 @@ Column {
     spacing: Tokens.settingsGroupGap
 
     Rectangle {
-        objectName: "card-" + (root.group.key ?? root.group.title ?? "")
+        id: card
+
+        readonly property string name: root.group.key ?? root.group.title ?? ""
+
+        objectName: "card-" + name
         width: root.width
         height: body.height + 2 * Tokens.spacingCompact
         radius: Tokens.radiusCard
@@ -30,6 +34,7 @@ Column {
             width: parent.width
 
             Label {
+                objectName: "card-title-" + card.name
                 x: Tokens.marginRow
                 width: parent.width - 2 * Tokens.marginRow
                 height: visible ? implicitHeight + Tokens.spacingCompact : 0

@@ -28,7 +28,7 @@ Row {
             Rectangle {
                 anchors.fill: parent
                 radius: Tokens.radiusRow
-                color: zone.containsDrag ? Qt.alpha(Theme.accent, 0.16) : Theme.card
+                color: zone.containsDrag ? Theme.cardTint : Theme.card
                 border.width: zone.containsDrag ? 1 : 0
                 border.color: Theme.accent
             }
@@ -60,9 +60,9 @@ Row {
                                 anchors.margins: -4
                                 z: -1
                                 radius: Tokens.radiusChip
-                                color: hover.hovered ? Qt.alpha(Theme.text, 0.1) : Theme.card
+                                color: hover.hovered ? Theme.cardRaised : Theme.card
                                 border.width: 1
-                                border.color: Qt.alpha(Theme.text, 0.08)
+                                border.color: Theme.faint
                             }
                             HoverHandler { id: hover }
                             MouseArea {

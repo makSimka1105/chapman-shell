@@ -294,7 +294,6 @@ FloatingWindow {
                 theme: Theme.name,
                 accent: Theme.accent.toString(),
                 light: Theme.light,
-                mode: Settings.get("style.mode") ?? "",
                 surface: Settings.get("style.surface") ?? "filled",
                 spacing: Settings.get("style.spacing") ?? 1,
                 radius: Settings.get("style.radius") ?? 1,
@@ -375,7 +374,7 @@ FloatingWindow {
             anchors.margins: Tokens.marginPanel
             width: Tokens.settingsSidebarWidth - 2 * Tokens.marginPanel
             radius: Tokens.radiusCard
-            color: Qt.alpha(Theme.text, 0.05)
+            color: Theme.card
         }
 
         SettingsSidebar {

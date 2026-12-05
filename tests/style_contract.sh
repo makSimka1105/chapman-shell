@@ -20,14 +20,11 @@ sway() { SWAYSOCK=$(echo "$root"/sway-ipc.*.sock) "$root/msg" "$@" >/dev/null 2>
 count=0
 fail() { echo "FAIL: $*" >&2; exit 1; }
 ok() { echo "ok: $*"; count=$((count + 1)); }
-stop() {
-    sandbox stop >/dev/null 2>&1 && return
-    fusermount3 -uz "$root/doc"
-    sandbox stop >/dev/null
-}
+stop() { sandbox stop >/dev/null 2>&1 || true; }
 trap stop EXIT
 stop
 sandbox start --tree --defaults
+since=$(date '+%Y-%m-%d %H:%M:%S')
 
 mkdir -p "$theme_state" "$home/.local/share/chapman-shell/themes/sand/wallpapers"
 cp tests/fixtures/style-theme.json "$home/.local/share/chapman-shell/themes/sand/theme.json"
@@ -74,6 +71,51 @@ click_box() {
     sandbox click $((x + w / 2)) $((y + h / 2))
     sleep 0.5
 }
+click_action() {
+    local raw ox oy x y
+    raw=$(ipc presets buttonBox "$1")
+    [[ $(jq -r '.ok' <<<"$raw") == true ]] || fail "no action button $1: $raw"
+    read -r ox oy <<<"$(origin)"
+    x=$(jq -r .x <<<"$raw")
+    y=$(jq -r .y <<<"$raw")
+    sandbox click $((ox + x)) $((oy + y))
+    sleep 0.6
+}
+scroll_by() {
+    local delta=$1 ox oy x y0 step
+    read -r ox oy <<<"$(origin)"
+    x=$((ox + 900))
+    y0=$((oy + 850))
+    (( y0 - delta > oy + 10 )) || delta=$((y0 - oy - 10))
+    sandbox click "$x" "$y0" press
+    sleep 0.1
+    for step in 1 2 3 4 5 6; do
+        sandbox click "$x" $((y0 - delta * step / 6)) move
+        sleep 0.05
+    done
+    sandbox click "$x" $((y0 - delta)) release
+    sleep 0.6
+}
+click_action_in_view() {
+    local label=$1 attempt raw y target delta ox oy
+    for attempt in {1..8}; do
+        raw=$(ipc presets buttonBox "$label")
+        [[ $(jq -r '.ok' <<<"$raw") == true ]] || fail "no action button $label: $raw"
+        y=$(jq -r .y <<<"$raw")
+        if (( y > 90 && y < 900 )); then
+            read -r ox oy <<<"$(origin)"
+            sandbox click $((ox + $(jq -r .x <<<"$raw"))) $((oy + y))
+            sleep 0.6
+            return 0
+        fi
+        target=$((y - 500))
+        delta=$target
+        (( delta > 400 )) && delta=400
+        (( delta < -400 )) && delta=-400
+        scroll_by "$delta"
+    done
+    fail "could not bring the action $label into view"
+}
 pix() {
     local mode=$1 frame=$2
     shift 2
@@ -96,18 +138,18 @@ wait_config() {
     fail "$file never matched $filter: $(cat "$file" 2>/dev/null)"
 }
 open_tab() {
-    local attempt size
+    local attempt width
     ipc settings open "$1" >/dev/null
     for attempt in {1..25}; do
         sway '[title="^chapman-settings$"] floating disable'
-        size=$(sandbox state | awk '/^Last pointer request:/ {exit} {print}' | jq -r 'first(.. | objects | select(.name == "chapman-settings")) | .rect.width')
-        if [[ $size == 1920 ]]; then
+        width=$(sandbox state | awk '/^Last pointer request:/ {exit} {print}' | jq -r 'first(.. | objects | select(.name == "chapman-settings")) | .rect.width')
+        if [[ $width == 1920 ]]; then
             sleep 0.8
             return 0
         fi
         sleep 0.2
     done
-    fail "the settings window kept the size $size"
+    fail "the settings window kept the width $width"
 }
 rise() {   # the raised card fill against the page background right below the card
     pix differ "$5" $(( $1 + $3 - 24 )) $(( $2 + 12 )) $(( $1 + $3 / 2 )) $(( $2 + $4 + 7 ))
@@ -116,6 +158,10 @@ rise() {   # the raised card fill against the page background right below the ca
 open_tab appearance
 [[ $(state .section) == appearance ]] || fail "the appearance tab did not open"
 read -r card_x card_y card_w card_h <<<"$(box card-Theme)"
+read -r head_x head_y head_w head_h <<<"$(box card-title-Theme)"
+read -r glyph_x glyph_y glyph_w glyph_h <<<"$(box header-glyph)"
+read -r title_x title_y title_w title_h <<<"$(box header-title)"
+read -r sub_x sub_y sub_w sub_h <<<"$(box header-subtitle)"
 read -r row_x row_y row_w row_h <<<"$(box page-themes)"
 read -r alt_x alt_y alt_w alt_h <<<"$(box page-import)"
 read -r sw_x sw_y sw_w sw_h <<<"$(box sidebar-appearance)"
@@ -126,6 +172,14 @@ accent=$(state .accent)
 frame appearance.png
 rise "$card_x" "$card_y" "$card_w" "$card_h" appearance.png
 ok "a group card paints a fill slightly above the page background behind it"
+pix ink appearance.png "$head_x" "$head_y" "$head_w" "$head_h" 20
+(( head_y > card_y + 3 && head_y - card_y < 30 )) || fail "the card header is not inside the card: $head_y against $card_y"
+ok "the group title sits inside its card, above the first row"
+pix ink appearance.png "$title_x" "$title_y" "$title_w" "$title_h" 40
+pix ink appearance.png "$sub_x" "$sub_y" "$sub_w" "$sub_h" 20
+(( title_y < sub_y )) || fail "the header subtitle is not under the title"
+pix differ appearance.png $((glyph_x + 4)) $((glyph_y + 4)) $((glyph_x + 600)) $((glyph_y + 4))
+ok "the header paints the pane glyph tile, the title and the dimmer subtitle in that order"
 pix fill appearance.png $((row_x + row_w / 2)) $((row_y + 3)) "$accent"
 pix differ appearance.png $((row_x + row_w / 2)) $((row_y + 3)) $((alt_x + alt_w / 2)) $((alt_y + 3))
 ok "the page segment fills the picked pane with the accent $accent and leaves the other on the track"
@@ -138,7 +192,7 @@ ok "the back and forward arrows sit in a pill of their own above the header"
 (( $(top sidebar-wifi) < $(top sidebar-sound) )) || fail "the network group is not above the hardware group"
 (( $(top sidebar-sound) < $(top sidebar-appearance) )) || fail "the hardware group is not above the look group"
 (( $(top sidebar-appearance) < $(top sidebar-tiling) )) || fail "the look group is not above the desktop group"
-ok "the sidebar lists the panes in named groups: network, hardware, look, system, desktop"
+ok "the sidebar lists network, hardware and look above the desktop group"
 
 (( bw == pw && bh == ph )) || fail "the history arrows differ in size: $bx $by $bw $bh / $px $py $pw $ph"
 (( bx == px + pw )) || fail "the history arrows are not two halves of one pill: $px+$pw against $bx"
@@ -153,11 +207,24 @@ open_tab style
 [[ $(state .theme) == glass ]] || fail "the style tab does not see the active theme: $(state .theme)"
 read -r glass_x glass_y glass_w glass_h <<<"$(box accent-glass)"
 read -r sand_x sand_y sand_w sand_h <<<"$(box accent-sand)"
+read -r name_x name_y name_w name_h <<<"$(box accent-name)"
+read -r tile_x tile_y tile_w tile_h <<<"$(box surface-filled)"
+read -r caption_x caption_y caption_w caption_h <<<"$(box tile-caption-surface-filled)"
+read -r label_x label_y label_w label_h <<<"$(box row-label-spacing)"
+read -r slider_x slider_y slider_w slider_h <<<"$(box spacing-slider)"
 accent=$(state .accent)
 frame style.png
 pix fill style.png $((glass_x + glass_w / 2)) $((glass_y + 1)) "$accent"
 pix differ style.png $((sand_x + sand_w / 2)) $((sand_y + 1)) $((glass_x + glass_w / 2)) $((glass_y + 1))
-ok "the accent row rings the active theme swatch $accent and leaves the others bare"
+pix ink style.png "$name_x" "$name_y" "$name_w" "$name_h" 20
+(( name_x >= sand_x + sand_w )) || fail "the swatch name is not right of the swatches: $name_x against $((sand_x + sand_w))"
+ok "the accent row rings the active swatch $accent and prints its name next to the row"
+pix ink style.png "$caption_x" "$caption_y" "$caption_w" "$caption_h" 20
+(( caption_y >= tile_y + tile_h )) || fail "the tile caption is not under its tile: $caption_y against $((tile_y + tile_h))"
+ok "a preview tile keeps its caption under the tile"
+(( label_x < slider_x && label_x + label_w <= slider_x + 1 )) || fail "the row label does not end left of the slider: $label_x+$label_w against $slider_x"
+(( slider_x + slider_w / 2 > label_x + label_w / 2 )) || fail "the control is not on the right of the row"
+ok "every row keeps its label on the left and its control on the right"
 click_box accent-sand
 wait_config "$theme_state/current.json" '.theme == "sand"'
 [[ $(state .theme) == sand ]] || fail "the swatch did not switch the theme: $(state .theme)"
@@ -168,18 +235,8 @@ pix fill style-sand.png $((sand_x + sand_w / 2)) $((sand_y + 1)) "$sand"
 pix differ style-sand.png $((glass_x + glass_w / 2)) $((glass_y + 1)) $((sand_x + sand_w / 2)) $((sand_y + 1))
 ok "picking the sand swatch persists the theme, moves the ring and repaints the accent $sand"
 
-read -r mode_x mode_y mode_w mode_h <<<"$(box mode-dark)"
-pix fill style-sand.png $((mode_x + mode_w / 2)) $((mode_y + 1)) "$sand"
-click_box mode-auto
-wait_config "$settings" '.style.mode == "auto"'
-read -r auto_x auto_y auto_w auto_h <<<"$(box mode-auto)"
-frame style-auto.png
-pix fill style-auto.png $((auto_x + auto_w / 2)) $((auto_y + 1)) "$sand"
-pix differ style-auto.png $((auto_x + auto_w / 2)) $((auto_y + 1)) $((mode_x + mode_w / 2)) $((mode_y + 1))
-ok "the light, dark and auto tiles keep one selection ring on the picked pane and store the choice"
-
 read -r card_x card_y card_w card_h <<<"$(box card-accent)"
-rise "$card_x" "$card_y" "$card_w" "$card_h" style-auto.png
+rise "$card_x" "$card_y" "$card_w" "$card_h" style-sand.png
 click_box surface-outline
 wait_config "$settings" '.style.surface == "outline"'
 read -r card_x card_y card_w card_h <<<"$(box card-accent)"
@@ -189,15 +246,21 @@ ok "the widget surface tiles repaint the cards live: filled keeps the raised fil
 click_box surface-filled
 wait_config "$settings" '.style.surface == "filled"'
 
-before=$(tall accent)
+before=$(tall spacing)
 read -r slider_x slider_y slider_w slider_h <<<"$(box spacing-slider)"
 sandbox click $((slider_x + slider_w * 3 / 4)) $((slider_y + slider_h / 2))
 wait_config "$settings" '.style.spacing == 1.25'
 [[ $(state .tokens.spacingMedium) == 15 ]] || fail "spacing did not reach the tokens: $(state .tokens)"
 [[ $(state .tokens.rowHeight) == 56.25 ]] || fail "the row height did not follow the tokens: $(state .tokens)"
-after=$(tall accent)
+after=$(tall spacing)
 (( after > before + 8 )) || fail "the settings rows did not grow with the spacing: $before -> $after"
 ok "the spacing slider writes the user config and every token row grew from $before to $after px"
+read -r revert_x revert_y revert_w revert_h <<<"$(box footer-revert)"
+(( revert_x + revert_w > card_x + card_w - 40 )) || fail "the revert button is not flush right: $revert_x+$revert_w against $((card_x + card_w))"
+click_action "Revert changes"
+wait_config "$settings" '.style.spacing == null'
+[[ $(state .tokens.rowHeight) == 45 ]] || fail "the revert kept the spaced tokens: $(state .tokens)"
+ok "a changed style row raises the right aligned revert button and reverting restores the shipped spacing"
 
 read -r slider_x slider_y slider_w slider_h <<<"$(box radius-slider)"
 sandbox click $((slider_x + slider_w * 4 / 5)) $((slider_y + slider_h / 2))
@@ -213,15 +276,29 @@ duration=$(state .tokens.durationMove)
 (( duration < 200 )) || fail "motion did not shorten the token durations: $duration"
 ok "the motion slider lands in the island config and shortens the token durations to $duration ms"
 
-read -r ox oy <<<"$(origin)"
+read -r card_x card_y card_w card_h <<<"$(box card-reset)"
 read -r reset_x reset_y <<<"$(ipc presets buttonBox Reset | jq -r 'select(.ok) | "\(.x) \(.y)"')"
-sandbox click $((ox + reset_x)) $((oy + reset_y))
+read -r ox oy <<<"$(origin)"
+(( ox + reset_x > card_x + card_w / 2 )) || fail "the reset button is not in the right half of its card"
+click_action Reset
 wait_config "$island" '.motion.speed == null'
 [[ $(state .tokens.rowHeight) == 45 ]] || fail "the reset kept the spaced tokens: $(state .tokens)"
 [[ $(state .tokens.radiusCard) == 18 ]] || fail "the reset kept the radius tokens: $(state .tokens)"
-[[ $(state .mode) == "" ]] || fail "the reset kept the pane mode: $(state .mode)"
 [[ $(state .surface) == filled ]] || fail "the reset kept the surface: $(state .surface)"
 ok "the bottom right reset button drops the style overrides and the tokens return to the shipped values"
+
+open_tab battery
+[[ $(state .section) == battery ]] || fail "the battery tab did not open"
+read -r dot_x dot_y dot_w dot_h <<<"$(box batteryview-dot-icon)"
+read -r idle_x idle_y idle_w idle_h <<<"$(box batteryview-dot-ring)"
+read -r radio_x radio_y radio_w radio_h <<<"$(box batteryview-icon)"
+read -r percent_x percent_y percent_w percent_h <<<"$(box batteryview-percent)"
+accent=$(state .accent)
+frame battery.png
+pix fill battery.png $((dot_x + dot_w / 2)) $((dot_y + dot_h / 2)) "$accent"
+pix differ battery.png $((dot_x + dot_w / 2)) $((dot_y + dot_h / 2)) $((idle_x + idle_w / 2)) $((idle_y + idle_h / 2))
+(( percent_y - radio_y >= radio_h )) || fail "the radio rows are not one per line: $radio_y, $percent_y"
+ok "the four battery view choices are radio rows with the accent dot on the active one"
 
 open_tab island
 [[ $(state .section) == island ]] || fail "the island tab did not open"
@@ -251,8 +328,15 @@ click_box justify-left-start
 wait_config "$island" '.rest.left.justify == "start"'
 ok "the justify segment fills the current option with the accent and writes rest.left.justify to the island config"
 
-ipc presets buttonBox 'Hide background' | jq -e '.ok' >/dev/null || fail "the tile background actions left the island tab"
-ok "the show and hide background tile actions stay reachable next to the compact justify rows"
+click_action_in_view 'Hide background'
+wait_config "$island" '.home.items[0].bg == false'
+ok "the hide background tile action stays reachable next to the compact justify rows"
+
+log=$(journalctl --user -u "chapman-sandbox-$CHAPMAN_SANDBOX_ID.service" --since "$since" --no-pager)
+if grep -aE "ReferenceError|TypeError|Cannot read|Unable to assign|binding loop|Cannot assign to non-existent property" <<<"$log"; then
+    fail "qml errors in the journal"
+fi
+ok "no qml errors or warnings from the settings files"
 
 stop
 trap - EXIT

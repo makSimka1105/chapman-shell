@@ -18,7 +18,7 @@ Rectangle {
     implicitWidth: options.length * segmentWidth + 2 * Tokens.spacingTight
     implicitHeight: Tokens.settingsSegmentHeight + 2 * Tokens.spacingTight
     radius: height / 2
-    color: Qt.alpha(Theme.text, 0.08)
+    color: Theme.card
 
     Rectangle {
         x: Tokens.spacingTight + Math.max(0, root.currentIndex) * root.segmentWidth

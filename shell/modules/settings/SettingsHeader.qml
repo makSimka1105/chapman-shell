@@ -14,10 +14,11 @@ Item {
     Rectangle {
         id: tile
 
+        objectName: "header-glyph"
         width: root.glyphSize
         height: root.glyphSize
         radius: Tokens.radiusChip
-        color: Qt.alpha(Theme.accent, 0.14)
+        color: Theme.cardTint
 
         Glyph {
             anchors.centerIn: parent
@@ -37,6 +38,7 @@ Item {
         spacing: Tokens.spacingHairline
 
         Label {
+            objectName: "header-title"
             width: parent.width
             text: root.section.title
             elide: Text.ElideRight
@@ -45,6 +47,7 @@ Item {
         }
 
         Label {
+            objectName: "header-subtitle"
             width: parent.width
             text: root.section.subtitle ?? ""
             visible: text !== ""

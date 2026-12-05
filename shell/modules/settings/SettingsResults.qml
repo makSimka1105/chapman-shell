@@ -46,7 +46,7 @@ Column {
 
                     Rectangle {
                         anchors.fill: parent
-                        color: Qt.alpha(Theme.text, 0.05)
+                        color: Theme.card
                         opacity: hitArea.containsMouse ? 1 : 0
                     }
 

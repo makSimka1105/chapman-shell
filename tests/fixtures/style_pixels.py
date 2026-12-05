@@ -49,5 +49,15 @@ elif mode == "band":
     assert hits >= 4, f"{hits}/5 points of the row at {x},{y} carry {want}"
     print(f"ok: {hits}/5 points along {x},{y} {width}x{height} carry {want}")
 
+elif mode == "ink":
+    x, y, width, height, least = map(int, rest)
+    total = 0
+    for row in range(y, y + height):
+        for column in range(x, x + width):
+            if min(sample(column, row)) > 90:
+                total += 1
+    assert total >= least, f"({x},{y}) {width}x{height} paints {total} text pixels, expected {least}"
+    print(f"ok: ({x},{y}) {width}x{height} paints {total} text pixels")
+
 else:
     sys.exit(f"unknown mode {mode}")

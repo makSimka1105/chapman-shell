@@ -50,7 +50,7 @@ Column {
             width: historyRow.width + 2 * Tokens.spacingSnug
             height: Tokens.iconButtonSize
             radius: height / 2
-            color: Qt.alpha(Theme.text, 0.07)
+            color: Theme.card
 
             Row {
                 id: historyRow
@@ -137,6 +137,7 @@ Column {
     }
 
     Item {
+        objectName: "footer"
         width: parent.width
         height: footer.height
         visible: root.modifiedCount > 0
@@ -148,6 +149,7 @@ Column {
             spacing: Tokens.spacingItem
 
             IconButton {
+                objectName: "footer-revert"
                 glyph: "↺"
                 label: "Revert changes"
                 onClicked: root.revertAll()

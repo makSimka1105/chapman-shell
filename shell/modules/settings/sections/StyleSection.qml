@@ -28,34 +28,14 @@ Section {
             ]
         },
         {
-            title: "Appearance",
-            key: "appearance",
-            rows: [
-                {
-                    type: "tiles",
-                    key: "mode",
-                    preview: "mode",
-                    title: "Pane",
-                    subtitle: "Light, dark or auto pane preview; the variant itself comes from the active theme",
-                    searchText: "style appearance light dark auto mode theme",
-                    items: () => [
-                        { id: "light", label: "Light" },
-                        { id: "dark", label: "Dark" },
-                        { id: "auto", label: "Auto" }
-                    ],
-                    read: () => Settings.get("style.mode") ?? (Theme.light ? "light" : "dark"),
-                    write: value => Settings.set("style.mode", value)
-                }
-            ]
-        },
-        {
             title: "Widgets",
             key: "widgets",
             rows: [
                 {
                     type: "tiles",
                     key: "surface",
-                    preview: "surface",
+                    path: "style.surface",
+                    fallback: "filled",
                     title: "Widget surface",
                     subtitle: "Cards behind the settings groups and the widget panels",
                     searchText: "style widget card surface filled tinted outline",
@@ -63,9 +43,7 @@ Section {
                         { id: "filled", label: "Filled" },
                         { id: "tinted", label: "Tinted" },
                         { id: "outline", label: "Outline" }
-                    ],
-                    read: () => Settings.get("style.surface") ?? "filled",
-                    write: value => Settings.set("style.surface", value)
+                    ]
                 }
             ]
         },
@@ -76,28 +54,28 @@ Section {
                 {
                     type: "slider",
                     key: "spacing",
+                    path: "style.spacing",
+                    fallback: 1,
                     title: "Spacing",
                     subtitle: "Gaps between rows and cards, live on every section",
                     searchText: "style spacing gap density",
                     min: 0.8,
                     max: 1.4,
                     step: 0.05,
-                    format: value => Math.round(value * 100) + "%",
-                    read: () => Settings.get("style.spacing") ?? 1,
-                    write: value => Settings.set("style.spacing", value)
+                    format: value => Math.round(value * 100) + "%"
                 },
                 {
                     type: "slider",
                     key: "radius",
+                    path: "style.radius",
+                    fallback: 1,
                     title: "Corner radius",
                     subtitle: "Cards, rows and pills of the whole shell",
                     searchText: "style radius corners rounding",
                     min: 0.4,
                     max: 1.6,
                     step: 0.05,
-                    format: value => Math.round(value * 100) + "%",
-                    read: () => Settings.get("style.radius") ?? 1,
-                    write: value => Settings.set("style.radius", value)
+                    format: value => Math.round(value * 100) + "%"
                 },
                 {
                     type: "slider",

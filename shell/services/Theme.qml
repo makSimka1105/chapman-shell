@@ -30,6 +30,8 @@ Singleton {
     readonly property color textDim: Qt.alpha(palette.text, 0.55)
     readonly property color faint: Qt.alpha(palette.text, 0.16)
     readonly property color card: Qt.alpha(palette.text, 0.05)
+    readonly property color cardRaised: Qt.alpha(palette.text, 0.09)
+    readonly property color cardTint: Qt.alpha(palette.accent, 0.14)
     readonly property color accent: palette.accent
     readonly property color onAccent: palette.onAccent
     readonly property color warning: palette.warning

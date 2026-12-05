@@ -20,7 +20,7 @@ Column {
         Rectangle {
             anchors.fill: parent
             radius: Tokens.radiusCard
-            color: area.containsMouse ? Qt.alpha(Theme.text, 0.05) : "transparent"
+            color: area.containsMouse ? Theme.card : "transparent"
         }
 
         MouseArea {
