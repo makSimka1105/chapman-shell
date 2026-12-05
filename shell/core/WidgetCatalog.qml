@@ -29,7 +29,7 @@ Singleton {
         return { id, title, description, category, sizes, restVariant, states };
     }
     readonly property var buttons: ["1x1", "2x1", "2x2"]
-    readonly property var largeModules: ["chapman/awake", "chapman/dnd", "chapman/lid", "chapman/tiling"]
+    readonly property var largeModules: ["chapman/awake", "chapman/dnd", "chapman/lid", "chapman/tiling", "chapman/ipad", "chapman/layout", "chapman/vpnbon"]
     readonly property var kinds: [
         kind("clock", "Clock", "Current time", "Clock", ["1x1", "1x2", "2x1"], ["time", "seconds", "date"]),
         kind("calendarClock", "Clock with date", "Time and weekday", "Clock", ["2x2"], []),

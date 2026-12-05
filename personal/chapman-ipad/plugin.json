@@ -1,0 +1,22 @@
+{
+  "id": "chapman/ipad",
+  "name": "iPad",
+  "version": "1.1.0",
+  "plugin_api": 1,
+  "surfaces": {
+    "widget": "./Widget.qml",
+    "demo": "./Demo.qml",
+    "daemon": "./Daemon.qml",
+    "settings": {
+      "schema": [
+        {
+          "key": "output",
+          "type": "input",
+          "title": "Выход",
+          "subtitle": "Имя выхода второго экрана в niri",
+          "default": "HDMI-A-1"
+        }
+      ]
+    }
+  }
+}

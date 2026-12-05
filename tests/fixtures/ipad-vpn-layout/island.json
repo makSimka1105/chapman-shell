@@ -1,0 +1,16 @@
+{
+  "home": {
+    "columns": 9,
+    "rows": 5,
+    "cell": { "width": 58, "height": 46 },
+    "gap": 8,
+    "items": [
+      { "id": "chapman/ipad", "span": 3, "rowSpan": 3, "col": 0, "row": 0, "enabled": true },
+      { "id": "chapman/vpnbon", "span": 3, "rowSpan": 3, "col": 3, "row": 0, "enabled": true },
+      { "id": "chapman/layout", "span": 3, "rowSpan": 3, "col": 6, "row": 0, "enabled": true },
+      { "id": "chapman/ipad", "span": 2, "rowSpan": 2, "col": 0, "row": 3, "enabled": true },
+      { "id": "chapman/vpnbon", "span": 2, "rowSpan": 2, "col": 2, "row": 3, "enabled": true },
+      { "id": "chapman/layout", "span": 2, "rowSpan": 2, "col": 4, "row": 3, "enabled": true }
+    ]
+  }
+}

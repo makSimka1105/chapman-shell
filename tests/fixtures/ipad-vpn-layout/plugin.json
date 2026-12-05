@@ -1,0 +1,7 @@
+{
+  "id": "test/ipad-vpn-layout",
+  "name": "iPad VPN layout contract",
+  "version": "1.0.0",
+  "plugin_api": 1,
+  "surfaces": { "daemon": "./Fixture.qml" }
+}

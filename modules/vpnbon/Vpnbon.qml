@@ -29,6 +29,7 @@ Singleton {
     property var samples: ({})
     property var variants: ({})
     property var indicators: ({})
+    property var rows: ({})
 
     readonly property string state: !active ? "off" : apiReachable ? "running" : (clock - activeSince < startupBudget ? "starting" : "degraded")
     readonly property string stateWord: state === "running" ? "On" : state === "starting" ? "Starting" : state === "degraded" ? "Degraded" : "Off"
@@ -190,6 +191,12 @@ Singleton {
         indicators = Object.assign({}, indicators, { [size]: phase });
     }
 
+    function reportRows(size, count) {
+        if (rows[size] === count)
+            return;
+        rows = Object.assign({}, rows, { [size]: count });
+    }
+
     function snapshot() {
         return {
             state: state,
@@ -205,7 +212,8 @@ Singleton {
             switching: switching,
             busy: busy,
             variants: variants,
-            indicators: indicators
+            indicators: indicators,
+            rows: rows
         };
     }
 

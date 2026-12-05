@@ -75,9 +75,31 @@ Rectangle {
             width: parent.width
             height: parent.height - header.height - footer.height - 2 * Tokens.spacingHairline
 
-            Label {
-                id: hintLabel
+            Column {
+                anchors.fill: parent
+                anchors.topMargin: Tokens.spacingTight
+                visible: Vpnbon.hint === ""
+                spacing: 0
 
+                Label {
+                    width: parent.width
+                    text: "↓ " + Vpnbon.formatRate(Vpnbon.rxRate)
+                    color: Theme.text
+                    elide: Text.ElideRight
+                    font.pixelSize: Math.min(Tokens.fontHeading, body.height * 0.32)
+                    font.weight: Font.DemiBold
+                }
+
+                Label {
+                    width: parent.width
+                    text: "↑ " + Vpnbon.formatRate(Vpnbon.txRate)
+                    color: Theme.textDim
+                    elide: Text.ElideRight
+                    font.pixelSize: Math.min(Tokens.fontBody, body.height * 0.22)
+                }
+            }
+
+            Label {
                 anchors.fill: parent
                 text: Vpnbon.hint
                 visible: text !== ""
@@ -87,64 +109,13 @@ Rectangle {
                 verticalAlignment: Text.AlignVCenter
                 font.pixelSize: Tokens.fontMicro
             }
-
-            ListView {
-                id: list
-
-                anchors.fill: parent
-                visible: hintLabel.text === ""
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                model: Vpnbon.servers
-
-                delegate: Rectangle {
-                    id: entry
-
-                    required property var modelData
-
-                    width: list.width
-                    height: Tokens.fontBody + Tokens.spacingTight
-                    radius: Tokens.radiusThin
-                    color: area.containsMouse ? Qt.alpha(Theme.text, 0.08) : "transparent"
-
-                    Label {
-                        anchors.left: parent.left
-                        anchors.leftMargin: Tokens.spacingTight
-                        anchors.right: delay.left
-                        anchors.rightMargin: Tokens.spacingTight
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: entry.modelData.name
-                        color: entry.modelData.name === Vpnbon.current ? Theme.accent : Theme.textDim
-                        elide: Text.ElideRight
-                        font.pixelSize: Tokens.fontMicro
-                    }
-
-                    Label {
-                        id: delay
-                        anchors.right: parent.right
-                        anchors.rightMargin: Tokens.spacingTight
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: entry.modelData.delay >= 0 ? entry.modelData.delay + " ms" : "-"
-                        color: Theme.faint
-                        font.pixelSize: Tokens.fontMicro
-                    }
-
-                    MouseArea {
-                        id: area
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: Vpnbon.select(entry.modelData.name)
-                    }
-                }
-            }
         }
 
         Label {
             id: footer
 
             width: parent.width
-            text: Vpnbon.trafficText
+            text: Vpnbon.serverLabel
             color: Theme.textDim
             elide: Text.ElideRight
             font.pixelSize: Tokens.fontMicro
@@ -152,7 +123,8 @@ Rectangle {
     }
 
     Component.onCompleted: {
-        Vpnbon.reportVariant("2x2", Vpnbon.stateWord + " " + Vpnbon.servers.length);
+        Vpnbon.reportVariant("2x2", Vpnbon.stateWord + " " + Vpnbon.servers.length + " " + Vpnbon.trafficText);
+        Vpnbon.reportRows("2x2", 0);
         Vpnbon.reportIndicator("2x2", spinner.phase);
     }
 
@@ -160,11 +132,15 @@ Rectangle {
         target: Vpnbon
 
         function onStateWordChanged() {
-            Vpnbon.reportVariant("2x2", Vpnbon.stateWord + " " + Vpnbon.servers.length);
+            Vpnbon.reportVariant("2x2", Vpnbon.stateWord + " " + Vpnbon.servers.length + " " + Vpnbon.trafficText);
         }
 
         function onServersChanged() {
-            Vpnbon.reportVariant("2x2", Vpnbon.stateWord + " " + Vpnbon.servers.length);
+            Vpnbon.reportVariant("2x2", Vpnbon.stateWord + " " + Vpnbon.servers.length + " " + Vpnbon.trafficText);
+        }
+
+        function onTrafficTextChanged() {
+            Vpnbon.reportVariant("2x2", Vpnbon.stateWord + " " + Vpnbon.servers.length + " " + Vpnbon.trafficText);
         }
     }
 }
