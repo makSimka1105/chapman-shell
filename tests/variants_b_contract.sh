@@ -99,7 +99,7 @@ check '.tiling == "tabs"'
 sleep .2
 shot policy-docked-layout-tabs
 
-echo 'ok: real lid widget clicks toggle the sandbox inhibitor; configured tiles stay read-only'
+echo 'ok: lid widget clicks toggle simulated inhibitor state; configured tiles stay read-only'
 for scenario in 0 1 2; do
     ipc demo "$scenario" >/dev/null
     sleep .2
@@ -193,7 +193,9 @@ PY
     echo "ok: catalog sheet renders $name 3x3 below the 2x2 boundary"
 done
 
-warnings=$(journalctl --user -u "$unit" --since "$since" --no-pager | grep -i 'binding loop' || true)
-[[ -z $warnings ]] || fail "$warnings"
+journal=$(journalctl --user -u "$unit" --since "$since" --no-pager) || fail 'could not query sandbox journal'
+if warnings=$(grep -i 'binding loop' <<< "$journal"); then
+    fail "$warnings"
+fi
 echo 'ok: no binding-loop warnings in sandbox journal'
 echo 'PASS: variants B contract'
