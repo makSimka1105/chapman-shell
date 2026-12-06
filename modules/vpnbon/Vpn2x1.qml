@@ -7,11 +7,14 @@ import "."
 Rectangle {
     id: root
 
-    readonly property color tint: Vpnbon.state === "running" ? Theme.accent : Vpnbon.state === "off" ? Theme.textDim : Theme.warning
-    readonly property string headline: Vpnbon.switching ? "Connecting…" : Vpnbon.serverLabel
+    required property var source
+
+    readonly property color tint: root.source.state === "running" ? Theme.accent : root.source.state === "off" ? Theme.textDim : Theme.warning
+    readonly property string headline: root.source.switching ? "Connecting…" : root.source.serverLabel
+    readonly property bool bg: root.source.bg
 
     radius: Tokens.radiusRow
-    color: Vpnbon.state === "degraded" ? Qt.alpha(Theme.warning, 0.1) : Theme.card
+    color: root.source.state === "degraded" ? Qt.alpha(Theme.warning, 0.1) : root.bg ? Theme.card : "transparent"
 
     Row {
         anchors.fill: parent
@@ -28,8 +31,8 @@ Rectangle {
 
             Glyph {
                 anchors.centerIn: parent
-                text: Vpnbon.glyph
-                color: Vpnbon.busy ? "transparent" : root.tint
+                text: "󰖂"
+                color: root.source.busy ? "transparent" : root.tint
                 font.pixelSize: Tokens.fontSubtitle
             }
 
@@ -40,9 +43,9 @@ Rectangle {
                 width: Tokens.fontSubtitle
                 height: Tokens.fontSubtitle
                 color: root.tint
-                running: Vpnbon.busy
+                running: root.source.busy
 
-                onPhaseChanged: Vpnbon.reportIndicator("2x1", phase)
+                onPhaseChanged: if (!root.source.fixture) Vpnbon.reportIndicator("2x1", phase)
             }
         }
 
@@ -70,9 +73,11 @@ Rectangle {
         }
     }
 
-    onHeadlineChanged: Vpnbon.reportVariant("2x1", headline)
+    onHeadlineChanged: if (!root.source.fixture) Vpnbon.reportVariant("2x1", headline)
 
     Component.onCompleted: {
+        if (root.source.fixture)
+            return;
         Vpnbon.reportVariant("2x1", headline);
         Vpnbon.reportIndicator("2x1", spinner.phase);
     }

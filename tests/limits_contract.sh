@@ -284,17 +284,27 @@ accent_width=$(jq -r '[.[] | select(.width >= 6 and .width <= 26 and (.y1 - .y0)
 warn_width=$(jq -r '.[0].width // 0' <<<"$warn_fill")
 full_width=$(jq -r '.[0].width // 0' <<<"$full_fill")
 track_width=$(jq -r '.[0].width // 0' <<<"$gateway_track")
-echo "   ok ${accent_width}px accent, warn ${warn_width}px warning, exhausted ${full_width}px warning, gateway track ${track_width}px"
-[[ $accent_width -ge 6 ]] || fail "the ok tile paints no 22% accent bar: $accent"
+# the bar track runs from one tile margin to the other, so a tile's inner width follows from
+# its box and the margin the exhausted tile shows next to its full track
+track_margin=$(( (full_right - full_left - track_width) / 2 ))
+ok_track=$(( (ok_right - ok_left) - 2 * track_margin ))
+warn_track=$(( (warn_right - warn_left) - 2 * track_margin ))
+accent_share=$(( accent_width * 100 / ok_track ))
+warn_share=$(( warn_width * 100 / warn_track ))
+full_share=$(( full_width * 100 / warn_track ))
+echo "   ok ${accent_width}px of ${ok_track}px (${accent_share}%), warn ${warn_width}px of ${warn_track}px (${warn_share}%), exhausted ${full_width}px of ${warn_track}px (${full_share}%), gateway track ${track_width}px"
+[[ $accent_share -ge 15 && $accent_share -le 30 ]] || fail "the ok tile paints ${accent_share}% of its track, the demo asks for 22%: $accent"
 [[ $(jq -r 'length' <<<"$warn_fill") == 1 ]] || fail "the warn tile does not paint exactly one warning bar: $warn_fill"
 [[ $warn_width -ge 80 && $warn_width -le 96 ]] || fail "the 78% warning bar is ${warn_width}px: $warn_fill"
+[[ $warn_share -ge 74 && $warn_share -le 84 ]] || fail "the warn tile paints ${warn_share}% of its track, the demo asks for 78%: $warn_fill"
 [[ $(jq -r 'length' <<<"$full_fill") == 1 ]] || fail "the exhausted tile does not paint exactly one 100% bar: $full_fill"
 [[ $full_width -ge 105 ]] || fail "the 100% warning bar is only ${full_width}px: $full_fill"
-[[ $full_width -gt $((warn_width + 15)) ]] || fail "the 78% and 100% bars are the same width (${warn_width} vs ${full_width})"
+[[ $full_share -ge 96 ]] || fail "the exhausted tile paints ${full_share}% of its track, the demo asks for 100%: $full_fill"
+[[ $full_width -gt $((warn_width + 15)) ]] || fail "the 22%, 78% and 100% bars do not spread apart (${accent_width}, ${warn_width} and ${full_width}px)"
 [[ $(jq -r 'length' <<<"$gateway_track") == 1 ]] || fail "the exhausted tile has no bare gateway track: $gateway_track"
 [[ $track_width -ge 105 ]] || fail "the gateway track is only ${track_width}px: $gateway_track"
 [[ $(jq -r --argjson fill "$full_fill" '[.[] | select(.y0 <= ($fill[0].y1) and .y1 >= ($fill[0].y0))] | length' <<<"$gateway_track") == 0 ]] || fail "the gateway row is filled, it shares rows with the 100% bar"
-ok "sheet: ok paints a ${accent_width}px accent bar at 22%, warn a ${warn_width}px warning bar at 78%, exhausted a ${full_width}px warning bar at 100%, and the ${track_width}px gateway row has a track with no fill"
+ok "sheet: ok paints ${accent_share}% of its track, warn ${warn_share}%, exhausted ${full_share}% (${accent_width}, ${warn_width} and ${full_width}px), and the ${track_width}px gateway row has a track with no fill"
 [[ $(changed catalog-limits-sheet catalog-limits-sheet-again "$ok_left" "$sy0" "$full_right" "$sy1") -lt 40 ]] || fail "the demo sheet is not stable across two snapshots"
 ok "the demo sheet holds still across two snapshots of the same state"
 

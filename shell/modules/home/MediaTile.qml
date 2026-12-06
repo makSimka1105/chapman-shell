@@ -8,14 +8,17 @@ Rectangle {
     id: root
 
     property string tileSize: "1x1"
+    property var fixture: null
+    property bool bg: true
     readonly property string size: tileSize
+    readonly property bool live: root.fixture === null
 
     readonly property bool compact: size === "1x1"
-    readonly property bool hasPlayer: Media.player !== null && Media.player !== undefined
+    readonly property bool hasPlayer: root.live ? Media.player !== null && Media.player !== undefined : true
     readonly property bool large: size === "2x2"
 
     radius: Tokens.radiusRow
-    color: hover.hovered ? Qt.alpha(Theme.text, TileMotion.hoverOverlay) : Theme.card
+    color: root.bg ? (hover.hovered ? Qt.alpha(Theme.text, TileMotion.hoverOverlay) : Theme.card) : "transparent"
     scale: press.pressed ? TileMotion.pressScale : hover.hovered ? TileMotion.hoverScale : 1
     transformOrigin: Item.Center
 
@@ -59,7 +62,7 @@ Rectangle {
         height: width
         radius: root.compact ? Tokens.radiusChip : Tokens.radiusMedia
         color: Theme.faint
-        opacity: Media.playing ? 1 : 0.55
+        opacity: (root.live ? Media.playing : root.fixture.playing) ? 1 : 0.55
 
         Behavior on opacity {
             NumberAnimation {
@@ -69,7 +72,7 @@ Rectangle {
 
         Image {
             anchors.fill: parent
-            source: Media.art
+            source: root.live ? Media.art : ""
             fillMode: Image.PreserveAspectCrop
             sourceSize: Qt.size(width * 2, height * 2)
         }
@@ -90,8 +93,8 @@ Rectangle {
 
             Label {
                 width: Math.min(implicitWidth, parent.width - (equalizer.visible ? equalizer.width + parent.spacing : 0))
-                text: Media.title || "Nothing playing"
-                color: Media.player ? Theme.text : Theme.textDim
+                text: root.live ? Media.title || "Nothing playing" : root.fixture.title
+                color: root.live ? Media.player ? Theme.text : Theme.textDim : Theme.text
                 elide: Text.ElideRight
                 font.pixelSize: Tokens.fontBody
                 font.weight: Font.DemiBold
@@ -100,15 +103,15 @@ Rectangle {
             Equalizer {
                 id: equalizer
                 anchors.verticalCenter: parent.verticalCenter
-                active: Media.playing
-                visible: root.hasPlayer
+                active: root.live && Media.playing
+                visible: root.live && root.hasPlayer
             }
         }
 
         Label {
             width: parent.width
             visible: text !== ""
-            text: Media.artist
+            text: root.live ? Media.artist : root.fixture.artist
             color: Theme.textDim
             elide: Text.ElideRight
             font.pixelSize: Tokens.fontCaption
@@ -126,8 +129,8 @@ Rectangle {
         Label {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: Media.title || "Nothing playing"
-            color: Media.player ? Theme.text : Theme.textDim
+            text: root.live ? Media.title || "Nothing playing" : root.fixture.title
+            color: root.live ? Media.player ? Theme.text : Theme.textDim : Theme.text
             elide: Text.ElideRight
             font.pixelSize: Tokens.fontBody
             font.weight: Font.DemiBold
@@ -136,7 +139,7 @@ Rectangle {
         Label {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: Media.artist
+            text: root.live ? Media.artist : root.fixture.artist
             visible: text !== ""
             color: Theme.textDim
             elide: Text.ElideRight
@@ -155,7 +158,7 @@ Rectangle {
         visible: root.large && root.hasPlayer
 
         Rectangle {
-            width: parent.width * Media.progress
+            width: parent.width * (root.live ? Media.progress : root.fixture.progress)
             height: parent.height
             radius: parent.radius
             color: Theme.accent

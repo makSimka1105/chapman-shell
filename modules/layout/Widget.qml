@@ -12,6 +12,7 @@ Item {
 
     property string tileSize: "1x1"
     property var fixture: null
+    property bool bg: true
 
     readonly property string preset: fixture ? fixture.preset : Tiling.preset
     readonly property var presets: fixture ? fixture.presets : Tiling.presets
@@ -40,11 +41,14 @@ Item {
             property string moduleId: root.moduleId
 
             tileSize: root.tileSize
+            bg: root.bg
             glyph: root.moduleData.glyph ?? "󰌌"
-            caption: Niri.layoutCode
+            caption: root.fixture ? root.fixture.code : Niri.layoutCode
             glyphColor: Theme.textDim
             captionColor: Theme.textDim
             onClicked: {
+                if (root.fixture)
+                    return;
                 if (Niri.layouts.length > 0)
                     Spawn.run(["niri", "msg", "action", "switch-layout", String((Niri.layoutIndex + 1) % Niri.layouts.length)]);
             }
@@ -56,7 +60,7 @@ Item {
 
         Rectangle {
             radius: Tokens.radiusRow
-            color: Theme.card
+            color: root.bg ? Theme.card : "transparent"
 
             Column {
                 anchors.fill: parent

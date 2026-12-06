@@ -8,7 +8,12 @@ Item {
     id: root
 
     property string variant: "icon"
+    property var fixture: null
     readonly property bool present: true
+    readonly property real level: root.fixture ? root.fixture.level : Status.batteryLevel
+    readonly property bool charging: root.fixture ? root.fixture.charging : Status.charging
+    readonly property bool online: root.fixture ? root.fixture.online : Status.wifiNetwork !== null
+    readonly property real strength: root.fixture ? root.fixture.strength : Status.wifiStrength
 
     implicitWidth: ring.width + (root.variant === "name" ? name.width + Tokens.spacingSmall : 0)
     implicitHeight: ring.height
@@ -21,13 +26,15 @@ Item {
         thickness: 2.5
         startAngle: 0.75 * Math.PI
         sweep: 1.5 * Math.PI
-        value: Status.batteryLevel
+        value: root.level
         text: ""
-        fillColor: Status.charging ? Theme.charge : Status.batteryLevel < 0.2 ? "#ff453a" : Theme.text
+        fillColor: root.charging ? Theme.charge : root.level < 0.2 ? "#ff453a" : Theme.text
 
         WifiArcs {
             anchors.centerIn: parent
             thickness: 1.8
+            online: root.online
+            strength: root.strength
         }
     }
 
@@ -37,7 +44,7 @@ Item {
         anchors.centerIn: ring
         size: 14
         travel: 10
-        visible: Status.charging
+        visible: root.charging
     }
 
     Label {
@@ -46,9 +53,9 @@ Item {
         anchors.left: ring.right
         anchors.leftMargin: Tokens.spacingSmall
         anchors.verticalCenter: ring.verticalCenter
-        visible: root.variant === "name" && Status.wifiNetwork !== null
+        visible: root.variant === "name" && root.online
         width: Math.min(implicitWidth, 84)
-        text: Status.wifiNetwork?.name ?? ""
+        text: root.fixture ? root.fixture.name : Status.wifiNetwork?.name ?? ""
         color: Theme.textDim
         elide: Text.ElideRight
         font.pixelSize: Tokens.fontBody

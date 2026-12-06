@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Services.Notifications
 import qs.core
 import qs.services
 import qs.widgets
@@ -72,10 +71,12 @@ Item {
                         item.bg = Qt.binding(() => content.tileData.bg !== false);
                     if ("variant" in item)
                         item.variant = Qt.binding(() => content.tileData.variant ?? "");
+                    if ("fixture" in item)
+                        item.fixture = Qt.binding(() => content.tileData.fixture ?? null);
                     if (loader.item.moduleId !== undefined)
                         loader.item.moduleId = content.tileData.id;
                     if (loader.item.moduleData !== undefined)
-                        loader.item.moduleData = Qt.binding(() => ModuleService.data(content.tileData.id));
+                        loader.item.moduleData = Qt.binding(() => content.tileData.moduleData ?? ModuleService.data(content.tileData.id));
                 }
             }
 
@@ -140,12 +141,16 @@ Item {
     Component {
         id: calendar
         Item {
+            id: dateCard
+
+            property var fixture: null
+            readonly property date day: root.fixture?.date ?? today.date
             SystemClock { id: today; precision: SystemClock.Minutes }
             Column {
                 anchors.centerIn: parent
-                Label { anchors.horizontalCenter: parent.horizontalCenter; text: today.date.toLocaleDateString(Qt.locale(), "dddd"); color: Theme.accent; font.pixelSize: Tokens.fontCaption }
-                Label { anchors.horizontalCenter: parent.horizontalCenter; text: today.date.getDate(); font.pixelSize: 36; font.weight: Font.DemiBold }
-                Label { anchors.horizontalCenter: parent.horizontalCenter; text: today.date.toLocaleDateString(Qt.locale(), "MMMM"); color: Theme.textDim; font.pixelSize: Tokens.fontCaption }
+                Label { anchors.horizontalCenter: parent.horizontalCenter; text: dateCard.day.toLocaleDateString(Qt.locale(), "dddd"); color: Theme.accent; font.pixelSize: Tokens.fontCaption }
+                Label { anchors.horizontalCenter: parent.horizontalCenter; text: dateCard.day.getDate(); font.pixelSize: 36; font.weight: Font.DemiBold }
+                Label { anchors.horizontalCenter: parent.horizontalCenter; text: dateCard.day.toLocaleDateString(Qt.locale(), "MMMM"); color: Theme.textDim; font.pixelSize: Tokens.fontCaption }
             }
         }
     }
@@ -200,7 +205,6 @@ Item {
         id: settingsLinks
 
         System.SettingsLinksTile {
-            fixture: ({ links: Demo.settingsLinks })
             interactive: true
             onSectionRequested: section => Spawn.run(["qs", "-p", Quickshell.shellDir, "ipc", "call", "settings", "open", section])
         }

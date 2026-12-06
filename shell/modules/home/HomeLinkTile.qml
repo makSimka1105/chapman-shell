@@ -10,25 +10,28 @@ Item {
 
     property string kind
     property string tileSize: "1x1"
+    property var fixture: null
+    property bool bg: true
     readonly property string size: tileSize
+    readonly property bool live: root.fixture === null
 
     readonly property bool compact: size === "1x1"
     readonly property bool large: size === "2x2"
-    readonly property bool bluetoothOn: Bluetooth.defaultAdapter?.enabled ?? false
-    readonly property var headset: Bluetooth.defaultAdapter?.devices.values.find(device => device.connected) ?? null
-    readonly property int notificationCount: Notifications.history.length
+    readonly property bool bluetoothOn: root.live ? Bluetooth.defaultAdapter?.enabled ?? false : root.fixture.active
+    readonly property var headset: root.live ? Bluetooth.defaultAdapter?.devices.values.find(device => device.connected) ?? null : null
+    readonly property int notificationCount: root.live ? Notifications.history.length : 0
     readonly property string notificationApps: {
         const names = [];
-        for (const item of Notifications.history)
+        for (const item of root.live ? Notifications.history : [])
             if (item.appName && names.indexOf(item.appName) < 0)
                 names.push(item.appName);
         return names.slice(0, 2).join(", ");
     }
-    readonly property bool active: kind === "wifi" ? Status.wifiNetwork !== null : kind === "bluetooth" ? root.bluetoothOn : root.notificationCount > 0
-    readonly property string glyph: kind === "wifi" ? (Status.wifiNetwork !== null ? "󰤨" : "󰤭") : kind === "bluetooth" ? (root.headset !== null ? "󰂱" : root.bluetoothOn ? "󰂯" : "󰂲") : root.notificationCount === 0 ? "󰂛" : "󰂚"
-    readonly property string label: kind === "wifi" ? "Wi-Fi" : kind === "bluetooth" ? "BT" : String(root.notificationCount)
-    readonly property string title: kind === "wifi" ? "Wi-Fi" : kind === "bluetooth" ? "Bluetooth" : root.notificationCount === 0 ? "Quiet" : root.notificationCount + " new"
-    readonly property string caption: kind === "wifi" ? (Status.wifiNetwork?.name ?? (Networking.wifiEnabled ? "Not connected" : "Off")) : kind === "bluetooth" ? (root.headset !== null ? root.headset.name + (root.headset.batteryAvailable ? " " + Math.round(root.headset.battery * 100) + "%" : "") : root.bluetoothOn ? "No device" : "Off") : root.notificationCount === 0 ? "No notifications" : root.notificationApps
+    readonly property bool active: root.live ? kind === "wifi" ? Status.wifiNetwork !== null : kind === "bluetooth" ? root.bluetoothOn : root.notificationCount > 0 : root.fixture.active
+    readonly property string glyph: root.live ? kind === "wifi" ? (Status.wifiNetwork !== null ? "󰤨" : "󰤭") : kind === "bluetooth" ? (root.headset !== null ? "󰂱" : root.bluetoothOn ? "󰂯" : "󰂲") : root.notificationCount === 0 ? "󰂛" : "󰂚" : root.fixture.glyph
+    readonly property string label: root.live ? kind === "wifi" ? "Wi-Fi" : kind === "bluetooth" ? "BT" : String(root.notificationCount) : root.fixture.label
+    readonly property string title: root.live ? kind === "wifi" ? "Wi-Fi" : kind === "bluetooth" ? "Bluetooth" : root.notificationCount === 0 ? "Quiet" : root.notificationCount + " new" : root.fixture.title
+    readonly property string caption: root.live ? kind === "wifi" ? (Status.wifiNetwork?.name ?? (Networking.wifiEnabled ? "Not connected" : "Off")) : kind === "bluetooth" ? (root.headset !== null ? root.headset.name + (root.headset.batteryAvailable ? " " + Math.round(root.headset.battery * 100) + "%" : "") : root.bluetoothOn ? "No device" : "Off") : root.notificationCount === 0 ? "No notifications" : root.notificationApps : root.fixture.caption
     readonly property color tint: root.active ? Theme.accent : Theme.textDim
 
     signal clicked
@@ -47,7 +50,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Tokens.radiusRow
-        color: Theme.card
+        color: root.bg ? Theme.card : "transparent"
         border.width: 1
         border.color: hover.hovered ? Qt.alpha(Theme.accent, 0.35) : "transparent"
 

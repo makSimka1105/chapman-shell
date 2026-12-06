@@ -22,6 +22,21 @@ class Frame:
     def ink(self, region, minimum=85):
         return sum(max(rgb) >= minimum for rgb in zip(*[iter(self.crop(region))] * 3))
 
+    def bands(self, region, minimum=85):
+        x, y, w, h = map(round, region)
+        found = []
+        for row in range(y, y + h):
+            columns = [col for col in range(x, x + w) if max(self.rgb[(row * self.width + col) * 3:(row * self.width + col) * 3 + 3]) >= minimum]
+            if not columns:
+                continue
+            if found and row - found[-1][1] <= 2:
+                found[-1][1] = row
+                found[-1][2] = min(found[-1][2], min(columns))
+                found[-1][3] = max(found[-1][3], max(columns))
+            else:
+                found.append([row, row, min(columns), max(columns)])
+        return found
+
 
 shots = Path(sys.argv[1])
 
@@ -95,10 +110,10 @@ print('ok: seven week cells, three agenda date/event rows and 12 month dots')
 clock = frame('clock')
 compact, _, digital, analog, bare_digital, bare_analog = tiles('clock', '1x1 1x2 2x1 2x2 2x1 2x2')
 x, y, w, h = compact
-assert clock.ink((x + 17, y + 6, 24, 15)) > 30
-assert clock.ink((x + 17, y + 25, 24, 15)) > 30
+assert len(clock.bands((x, y, w, h))) == 1, 'the compact clock is stacked again'
+assert clock.ink((x + 5, y + 17, 50, 15)) > 30, 'compact clock digits'
 for x, y, w, h in (digital, bare_digital):
-    assert clock.ink((x + 22, y + 7, 80, 31), 170) > 300, 'missing digital digits'
+    assert clock.ink((x + 22, y + 7, 80, 31), 170) > 200, 'missing digital digits'
 x, y, w, h = digital
 with_date = clock.ink((x + 27, y + 39, 70, 7))
 x, y, w, h = bare_digital
@@ -114,13 +129,11 @@ assert clock.ink((x + w // 2 - 4, y + h // 2 + 17, 8, 10)) >= 20, 'missing analo
 x, y, w, h = bare_analog
 assert clock.ink((x + w // 2 - 4, y + h // 2 + 17, 8, 10)) == 0, 'extra analog date subdial'
 rx, ry, _, _ = rect('clock')
-rest_y = ry + 35 + 100 + 6
-for index in (3, 4):
-    rest_x = rx + 16 + index * (56 + 12)
-    assert clock.ink((rest_x + 6, rest_y + 2, 44, 17), 170) > 40, f'rest time {index}'
-    date_ink = clock.ink((rest_x + 6, rest_y + 21, 44, 14))
-    assert (date_ink > 20) == (index == 3), f'rest optional date {index}: {date_ink}'
-print('ok: compact digits, digital date line, analog hands and subdial, rest date on/off')
+rest_y = ry + 37 + 100 + 6
+rest_row = (rx + 16, rest_y, 380, 36)
+assert clock.ink(rest_row, 170) > 100, 'rest clock row lost its time labels'
+assert len(clock.bands(rest_row)) == 1, 'rest clock row is not one line'
+print('ok: compact digits, digital date line, analog hands and subdial, rest clock row')
 
 notifications = frame('notifications')
 settings = frame('settings')

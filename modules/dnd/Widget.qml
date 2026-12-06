@@ -10,6 +10,7 @@ Item {
     property var moduleData: ({})
     property string tileSize: "1x1"
     property var fixture: null
+    property bool bg: true
     readonly property bool active: fixture ? fixture.active : Notifications.dnd
     readonly property string glyph: active ? "󰂛" : "󰂚"
 
@@ -23,6 +24,7 @@ Item {
         HomeTile {
             property string moduleId: root.moduleId
             tileSize: root.tileSize
+            bg: root.bg
             glyph: root.glyph
             caption: "DND"
             glyphColor: root.active ? Theme.accent : Theme.textDim
@@ -41,6 +43,7 @@ Item {
             progress: root.fixture ? root.fixture.progress : Notifications.progress
             mode: root.fixture ? root.fixture.mode : Notifications.mode
             bypassCount: root.fixture ? root.fixture.bypassCount : Notifications.bypassCount
+            bg: root.bg
             readOnly: root.fixture !== null
             onToggleRequested: Notifications.toggleDnd()
             onTimerRequested: (duration, mode) => Notifications.startTimer(duration, mode)

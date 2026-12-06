@@ -24,6 +24,10 @@ Item {
         return !!WidgetCatalog.supports(aliases[id] ?? id, false);
     }
 
+    function owns(id) {
+        return map[aliases[id] ?? id] !== undefined;
+    }
+
     function component(id) {
         return map[aliases[id] ?? id] ?? ModuleService.widget(id);
     }

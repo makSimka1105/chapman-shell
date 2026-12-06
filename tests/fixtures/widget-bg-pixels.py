@@ -30,7 +30,8 @@ def demo(name):
 
 
 before = demo("demo-before")
-card, bare, body = before[:3]
-assert card != body and bare == body and before[3:] == before[:3], before
+body = before[2]
+# the catalog previews are uniformly transparent now, so every example anchor matches the body
+assert all(sample == body for sample in before), before
 assert demo("demo-after") == before
-print("ok: catalog shows filled and transparent examples independently of live settings")
+print("ok: catalog previews carry no card fill, unchanged by the live widget-background setting")

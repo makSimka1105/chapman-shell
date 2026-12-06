@@ -7,11 +7,15 @@ import qs.widgets
 Rectangle {
     id: root
 
+    property var fixture: null
+    property bool bg: true
+    readonly property bool live: root.fixture === null
+
     radius: Tokens.radiusMedia
-    color: Theme.card
+    color: root.bg ? Theme.card : "transparent"
 
     Timer {
-        running: root.visible && Media.playing
+        running: root.live && root.visible && Media.playing
         interval: 1000
         repeat: true
         onTriggered: Media.player.positionChanged()
@@ -22,7 +26,7 @@ Rectangle {
         anchors.right: controls.left
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        enabled: Media.player !== null
+        enabled: root.live && Media.player !== null
         cursorShape: Qt.PointingHandCursor
         onClicked: Media.focusSource()
     }
@@ -37,7 +41,7 @@ Rectangle {
         height: width
         radius: 10
         color: Theme.faint
-        opacity: Media.playing ? 1 : 0.55
+        opacity: (root.live ? Media.playing : root.fixture.playing) ? 1 : 0.55
 
         Behavior on opacity {
             NumberAnimation {
@@ -47,7 +51,7 @@ Rectangle {
 
         Image {
             anchors.fill: parent
-            source: Media.art
+            source: root.live ? Media.art : ""
             fillMode: Image.PreserveAspectCrop
             sourceSize: Qt.size(width * 2, height * 2)
         }
@@ -68,8 +72,8 @@ Rectangle {
             Label {
                 id: title
                 width: Math.min(implicitWidth, parent.width - (equalizer.visible ? equalizer.width + parent.spacing : 0))
-                text: Media.title || "Nothing playing"
-                color: Media.player ? Theme.text : Theme.textDim
+                text: root.live ? Media.title || "Nothing playing" : root.fixture.title
+                color: root.live ? Media.player ? Theme.text : Theme.textDim : Theme.text
                 elide: Text.ElideRight
                 font.pixelSize: Tokens.fontBody
                 font.weight: Font.DemiBold
@@ -78,15 +82,15 @@ Rectangle {
             Equalizer {
                 id: equalizer
                 anchors.verticalCenter: title.verticalCenter
-                active: Media.playing
-                visible: Media.player !== null
+                active: root.live && Media.playing
+                visible: root.live && Media.player !== null
             }
         }
 
         Label {
             width: parent.width
             visible: text !== ""
-            text: Media.artist
+            text: root.live ? Media.artist : root.fixture.artist
             color: Theme.textDim
             elide: Text.ElideRight
             font.pixelSize: Tokens.fontCaption
@@ -99,7 +103,7 @@ Rectangle {
         anchors.rightMargin: Tokens.marginMedium
         anchors.verticalCenter: cover.verticalCenter
         spacing: Tokens.spacingItem
-        visible: Media.player !== null
+        visible: root.live && Media.player !== null
 
         MediaButton {
             anchors.verticalCenter: parent.verticalCenter
@@ -116,14 +120,14 @@ Rectangle {
 
             TileMotionContent {
                 anchors.centerIn: parent
-                glyph: Media.playing ? "󰏤" : "󰐊"
+                glyph: root.live ? Media.playing ? "󰏤" : "󰐊" : root.fixture.playing ? "󰏤" : "󰐊"
                 glyphColor: Theme.onFill
                 glyphSize: Tokens.fontSubtitle
             }
 
             MouseArea {
                 anchors.fill: parent
-                enabled: Media.player?.canTogglePlaying ?? false
+                enabled: root.live && (Media.player?.canTogglePlaying ?? false)
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Media.player.togglePlaying()
             }
@@ -145,10 +149,10 @@ Rectangle {
         height: 3
         radius: Tokens.radiusHairline
         color: Theme.faint
-        visible: Media.player !== null
+        visible: root.live ? Media.player !== null : true
 
         Rectangle {
-            width: parent.width * Media.progress
+            width: parent.width * (root.live ? Media.progress : root.fixture.progress)
             height: parent.height
             radius: parent.radius
             color: Theme.accent

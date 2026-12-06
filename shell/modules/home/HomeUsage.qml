@@ -6,9 +6,10 @@ import qs.widgets
 Item {
     id: root
 
-    readonly property bool known: Usage.known
-    readonly property int cellWidth: 64
-    readonly property int cellHeight: 36
+    property var fixture: null
+    readonly property bool known: root.fixture !== null || Usage.known
+    readonly property real cellWidth: (root.width - 2 * Tokens.spacingMedium - 2 * Tokens.spacingItem) / 3
+    readonly property real cellHeight: Math.min(36, (root.height - Tokens.spacingRelaxed - 2 * Tokens.spacingItem) / 2)
     readonly property var cells: [
         { key: "codex-5h", label: "CX 5h", source: "codex", window: "five_hour" },
         { key: "codex-7d", label: "CX 7d", source: "codex", window: "seven_day" },
@@ -23,7 +24,13 @@ Item {
     height: parent.height
 
     function live(id) {
+        if (root.fixture)
+            return root.fixture.sources?.[id]?.live ?? ({});
         return Usage.source(id).live ?? ({});
+    }
+
+    function colorOf(id) {
+        return root.fixture ? Theme.accent : Usage.sourceColor(id);
     }
 
     function windowOf(id, windowId) {
@@ -140,7 +147,7 @@ Item {
                             width: root.known && cell.used > 0 ? Math.max(parent.height, parent.width * Math.min(1, cell.used)) : 0
                             height: parent.height
                             radius: height / 2
-                            color: cell.used > 0.85 ? Theme.warning : Usage.sourceColor(cell.modelData.source)
+                            color: cell.used > 0.85 ? Theme.warning : root.colorOf(cell.modelData.source)
 
                             Behavior on width {
                                 NumberAnimation {

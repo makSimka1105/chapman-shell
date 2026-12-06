@@ -13,6 +13,7 @@ Item {
     property var moduleData: ({})
     property string tileSize: "1x1"
     property var fixture: null
+    property bool bg: true
     readonly property bool active: fixture ? fixture.active : LidOpen.active
     readonly property string policy: fixture ? fixture.policy : LidOpen.policy
     readonly property string inhibitor: fixture ? fixture.inhibitor : LidOpen.inhibitor
@@ -27,6 +28,7 @@ Item {
         HomeTile {
             property string moduleId: root.moduleId
             tileSize: root.tileSize
+            bg: root.bg
             glyph: "󰛐"
             caption: "Lid"
             glyphColor: root.active ? Theme.accent : Theme.textDim
@@ -39,7 +41,7 @@ Item {
         id: large
         Rectangle {
             radius: Tokens.radiusRow
-            color: Theme.card
+            color: root.bg ? Theme.card : "transparent"
 
             ColumnLayout {
                 anchors.fill: parent

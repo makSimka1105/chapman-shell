@@ -8,13 +8,16 @@ import "."
 HomeTile {
     id: root
 
-    glyph: Vpnbon.glyph
-    caption: Vpnbon.stateWord
-    glyphColor: Vpnbon.busy ? "transparent" : tint
-    captionColor: Vpnbon.state === "running" ? Theme.text : Theme.textDim
-    onClicked: Vpnbon.toggle()
+    required property var source
 
-    readonly property color tint: Vpnbon.state === "running" ? Theme.accent : Vpnbon.state === "off" ? Theme.textDim : Theme.warning
+    bg: root.source.bg
+    glyph: "󰖂"
+    caption: root.source.stateWord
+    glyphColor: root.source.busy ? "transparent" : tint
+    captionColor: root.source.state === "running" ? Theme.text : Theme.textDim
+    onClicked: if (!root.source.fixture) Vpnbon.toggle()
+
+    readonly property color tint: root.source.state === "running" ? Theme.accent : root.source.state === "off" ? Theme.textDim : Theme.warning
 
     Column {
         anchors.centerIn: parent
@@ -25,9 +28,9 @@ HomeTile {
 
             anchors.horizontalCenter: parent.horizontalCenter
             color: root.tint
-            running: Vpnbon.busy
+            running: root.source.busy
 
-            onPhaseChanged: Vpnbon.reportIndicator("1x1", phase)
+            onPhaseChanged: if (!root.source.fixture) Vpnbon.reportIndicator("1x1", phase)
         }
 
         Label {
@@ -42,6 +45,8 @@ HomeTile {
     }
 
     Component.onCompleted: {
+        if (root.source.fixture)
+            return;
         Vpnbon.reportVariant("1x1", caption);
         Vpnbon.reportIndicator("1x1", spinner.phase);
     }
@@ -50,7 +55,8 @@ HomeTile {
         target: Vpnbon
 
         function onStateWordChanged() {
-            Vpnbon.reportVariant("1x1", Vpnbon.stateWord);
+            if (!root.source.fixture)
+                Vpnbon.reportVariant("1x1", Vpnbon.stateWord);
         }
     }
 }

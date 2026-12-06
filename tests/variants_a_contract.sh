@@ -16,7 +16,7 @@ stop
 preview_files=(
     shell/modules/catalog/{CatalogPreview,CatalogDemo}.qml
     shell/modules/home/{HomeDemo,ClockFace}.qml shell/modules/home/demo.js
-    shell/modules/home/system/{NotificationsTile,SettingsLinksTile}.qml
+    shell/modules/home/system/SettingsLinksTile.qml
     shell/modules/notch/demo.js modules/calendar/{CalendarExtra,demo}.qml modules/calendar/month.js
 )
 services=$(printf '%s\n' shell/services/*.qml | sed -E 's|.*/(.*)\.qml$|\1|' | grep -vx Theme | paste -sd '|')

@@ -7,20 +7,23 @@ import qs.modules.home
 HomeTile {
     property string moduleId: ""
     property var moduleData: ({})
+    property var fixture: null
 
-    readonly property var profiles: [
-        { profile: PowerProfile.PowerSaver, glyph: "󰌪" },
-        { profile: PowerProfile.Balanced, glyph: "󰾅" },
-        { profile: PowerProfile.Performance, glyph: "󱐋" }
+    readonly property var profiles: root.fixture ? root.fixture.profiles : [
+        { profile: PowerProfile.PowerSaver, glyph: "󰌪", tone: "dim" },
+        { profile: PowerProfile.Balanced, glyph: "󰾅", tone: "accent" },
+        { profile: PowerProfile.Performance, glyph: "󱐋", tone: "warning" }
     ].filter(entry => entry.profile !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile)
-    readonly property var currentProfile: profiles.find(entry => entry.profile === PowerProfiles.profile) ?? profiles[0]
+    readonly property int currentIndex: root.fixture ? root.fixture.current : Math.max(0, profiles.findIndex(entry => entry.profile === PowerProfiles.profile))
+    readonly property var currentProfile: profiles[currentIndex] ?? profiles[0]
 
     glyph: currentProfile.glyph
     caption: "Power"
-    glyphColor: PowerProfiles.profile === PowerProfile.Performance ? Theme.warning : Theme.accent
+    glyphColor: currentProfile.tone === "warning" ? Theme.warning : Theme.accent
     captionColor: Theme.textDim
     onClicked: {
-        const index = profiles.findIndex(entry => entry.profile === PowerProfiles.profile);
-        PowerProfiles.profile = profiles[(index + 1) % profiles.length].profile;
+        if (root.fixture)
+            return;
+        PowerProfiles.profile = profiles[(currentIndex + 1) % profiles.length].profile;
     }
 }

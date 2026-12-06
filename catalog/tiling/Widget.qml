@@ -12,6 +12,7 @@ Item {
     property var moduleData: ({})
     property string tileSize: "1x1"
     property var fixture: null
+    property bool bg: true
     readonly property string preset: fixture ? fixture.preset : Tiling.preset
     readonly property int columns: fixture ? fixture.columns : Tiling.columns
     readonly property var presets: fixture ? fixture.presets : Tiling.presets
@@ -51,6 +52,7 @@ Item {
         HomeTile {
             property string moduleId: root.moduleId
             tileSize: root.tileSize
+            bg: root.bg
             glyph: root.current?.glyph ?? "󰕰"
             caption: root.current?.label ?? "Tiling"
             glyphColor: root.current ? Theme.accent : Theme.textDim
@@ -63,7 +65,7 @@ Item {
         id: large
         Rectangle {
             radius: Tokens.radiusRow
-            color: Theme.card
+            color: root.bg ? Theme.card : "transparent"
 
             ColumnLayout {
                 anchors.fill: parent

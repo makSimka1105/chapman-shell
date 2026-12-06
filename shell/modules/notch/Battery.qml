@@ -7,11 +7,12 @@ Item {
     id: root
 
     property real level: Status.batteryLevel
+    property bool charging: Status.charging
     property real bodyWidth: 42
     property real bodyHeight: 22
     property bool showNumber: false
-    readonly property bool low: level < 0.2 && !Status.charging
-    readonly property color tone: Status.charging ? Theme.charge : low ? Theme.warning : Theme.text
+    readonly property bool low: level < 0.2 && !root.charging
+    readonly property color tone: root.charging ? Theme.charge : low ? Theme.warning : Theme.text
 
     width: bodyWidth + 5
     height: bodyHeight
@@ -45,7 +46,7 @@ Item {
             spacing: 1
 
             Glyph {
-                visible: Status.charging
+                visible: root.charging
                 anchors.verticalCenter: parent.verticalCenter
                 text: "\udb85\udc0b"
                 color: Theme.body

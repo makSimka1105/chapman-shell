@@ -9,13 +9,18 @@ Row {
     id: root
 
     property string variant: "icon"
+    property var fixture: null
     readonly property bool present: true
+    readonly property real level: root.fixture ? root.fixture.level : Status.batteryLevel
+    readonly property bool charging: root.fixture ? root.fixture.charging : Status.charging
 
     spacing: Tokens.spacingSmall
 
     Battery {
         visible: root.variant === "icon" || root.variant === "both"
         anchors.verticalCenter: parent.verticalCenter
+        level: root.level
+        charging: root.charging
         bodyWidth: 34
         bodyHeight: 18
     }
@@ -23,8 +28,8 @@ Row {
     Label {
         visible: root.variant === "percent" || root.variant === "both"
         anchors.verticalCenter: parent.verticalCenter
-        text: Math.round(Status.batteryLevel * 100) + "%"
-        color: Status.charging ? Theme.charge : Theme.textDim
+        text: Math.round(root.level * 100) + "%"
+        color: root.charging ? Theme.charge : Theme.textDim
         font.pixelSize: Tokens.fontBody
         font.weight: Font.DemiBold
     }
@@ -37,9 +42,9 @@ Row {
         thickness: 2.5
         startAngle: 0.75 * Math.PI
         sweep: 1.5 * Math.PI
-        value: Status.batteryLevel
-        text: String(Math.round(Status.batteryLevel * 100))
-        fillColor: Status.charging ? Theme.charge : Status.batteryLevel < 0.2 ? Theme.warning : Theme.text
+        value: root.level
+        text: String(Math.round(root.level * 100))
+        fillColor: root.charging ? Theme.charge : root.level < 0.2 ? Theme.warning : Theme.text
 
 
 

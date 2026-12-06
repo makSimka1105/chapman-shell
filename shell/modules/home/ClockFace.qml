@@ -6,31 +6,37 @@ import qs.widgets
 Item {
     id: root
 
-    property var fixture: ({})
-    readonly property date date: fixture.date ?? new Date(2000, 0, 1)
-    readonly property bool analog: fixture.size === "2x2" && !fixture.calendar
-    readonly property bool compact: fixture.size === "1x1"
-    readonly property bool rest: fixture.rest ?? false
+    property var face: ({})
+    readonly property date date: face.date ?? new Date(2000, 0, 1)
+    readonly property bool analog: face.size === "2x2" && !face.calendar
+    readonly property bool compact: face.size === "1x1"
+    readonly property bool rest: face.rest ?? false
 
     Column {
         visible: !root.analog
         anchors.centerIn: parent
+        width: root.width
 
         Label {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: root.compact ? Qt.formatTime(root.date, "HH") + "\n" + Qt.formatTime(root.date, "mm") : Qt.formatTime(root.date, "HH:mm")
+            width: parent.width
+            text: Qt.formatTime(root.date, "HH:mm")
             horizontalAlignment: Text.AlignHCenter
-            lineHeight: 0.88
-            font.pixelSize: root.rest ? 14 : root.compact ? 17 : root.fixture.calendar ? 40 : 30
+            elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Tokens.fontCaption
+            lineHeight: root.compact ? 1 : 0.88
+            font.pixelSize: root.rest ? 14 : root.compact ? Tokens.fontHeading : root.face.calendar ? 40 : Tokens.fontHeading
             font.weight: Font.DemiBold
         }
 
         Label {
-            anchors.horizontalCenter: parent.horizontalCenter
-            visible: root.rest || ((root.fixture.withDate ?? false) && !root.compact)
-            text: root.rest && !root.fixture.withDate ? " " : Qt.formatDate(root.date, root.rest ? "d MMM" : root.fixture.calendar ? "dddd dd.MM" : "ddd d MMM")
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            visible: root.rest || ((root.face.withDate ?? false) && !root.compact)
+            text: root.rest && !root.face.withDate ? " " : Qt.formatDate(root.date, root.rest ? "d MMM" : root.face.calendar ? "dddd dd.MM" : "ddd d MMM")
             color: Theme.textDim
-            font.pixelSize: root.fixture.calendar ? Tokens.fontMedium : Tokens.fontCaption
+            elide: Text.ElideRight
+            font.pixelSize: root.face.calendar ? Tokens.fontMedium : Tokens.fontCaption
         }
     }
 
@@ -65,7 +71,7 @@ Item {
         }
 
         Rectangle {
-            visible: root.fixture.withDate ?? false
+            visible: root.face.withDate ?? false
             anchors.horizontalCenter: parent.horizontalCenter
             y: dial.height * 0.65
             width: 18

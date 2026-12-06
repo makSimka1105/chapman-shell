@@ -7,7 +7,8 @@ Item {
     id: root
 
     property string variant
-    readonly property bool present: IslandConfig.data.behavior.mediaInRest && Media.active
+    property var fixture: null
+    readonly property bool present: root.fixture !== null || (IslandConfig.data.behavior.mediaInRest && Media.active)
 
     implicitWidth: equalizer.width
     implicitHeight: equalizer.height
@@ -15,6 +16,6 @@ Item {
     Equalizer {
         id: equalizer
         anchors.centerIn: parent
-        active: Media.playing
+        active: root.fixture ? root.fixture.playing : Media.playing
     }
 }

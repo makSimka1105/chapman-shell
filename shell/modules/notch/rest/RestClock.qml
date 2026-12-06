@@ -7,6 +7,7 @@ Label {
     id: root
 
     property string variant: "time"
+    property var fixture: null
     readonly property bool present: true
     readonly property var formats: ({
             time: "HH:mm",
@@ -16,7 +17,7 @@ Label {
             "without-date": "HH:mm"
         })
 
-    text: Qt.formatDateTime(clock.date, formats[variant] ?? formats.time)
+    text: Qt.formatDateTime(root.fixture?.date ?? clock.date, formats[variant] ?? formats.time)
     font.pixelSize: 17
     font.weight: Font.DemiBold
 

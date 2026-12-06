@@ -1,4 +1,6 @@
 import QtQuick
+import Quickshell
+import Quickshell.Services.Notifications
 import qs.core
 import qs.services
 import qs.widgets
@@ -7,9 +9,19 @@ Item {
     id: root
 
     property string tileSize: "2x2"
-    property var fixture: ({})
-    readonly property bool large: (fixture.size ?? tileSize) === "3x3"
-    readonly property var entries: (fixture.entries ?? []).slice(0, large ? 3 : 2)
+    property var fixture: undefined
+    readonly property bool large: (fixture?.size ?? tileSize) === "3x3"
+    readonly property var entries: (fixture === undefined ? [] : fixture === null ? liveEntries() : fixture.entries ?? []).slice(0, large ? 3 : 2)
+
+    function liveEntries() {
+        return Notifications.history.slice(-3).reverse().map(notification => ({
+            icon: notification.appIcon ? Quickshell.iconPath(notification.appIcon, true) : "",
+            glyph: (notification.appName || notification.summary || "?").charAt(0).toUpperCase(),
+            title: notification.summary || notification.appName || "Notification",
+            body: (notification.body || "").replace(/<[^>]*>/g, ""),
+            urgency: notification.urgency === NotificationUrgency.Critical ? "critical" : notification.urgency === NotificationUrgency.Low ? "low" : "normal"
+        }));
+    }
 
     Label {
         visible: root.entries.length === 0

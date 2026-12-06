@@ -41,6 +41,7 @@ Rectangle {
 
     TileMotionContent {
         anchors.centerIn: parent
+        maxWidth: root.width - Tokens.spacingSmall
         glyph: root.glyph
         glyphColor: root.glyphColor
         caption: root.tileSize === "1x1" ? root.caption : root.displayName

@@ -7,10 +7,12 @@ import "."
 Rectangle {
     id: root
 
-    readonly property color tint: Vpnbon.state === "running" ? Theme.accent : Vpnbon.state === "off" ? Theme.textDim : Theme.warning
+    required property var source
+
+    readonly property color tint: root.source.state === "running" ? Theme.accent : root.source.state === "off" ? Theme.textDim : Theme.warning
 
     radius: Tokens.radiusRow
-    color: Vpnbon.state === "degraded" ? Qt.alpha(Theme.warning, 0.1) : Theme.card
+    color: root.source.state === "degraded" ? Qt.alpha(Theme.warning, 0.1) : root.source.bg ? Theme.card : "transparent"
 
     Column {
         anchors.fill: parent
@@ -28,8 +30,8 @@ Rectangle {
 
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                text: Vpnbon.glyph
-                color: Vpnbon.busy ? "transparent" : root.tint
+                text: "󰖂"
+                color: root.source.busy ? "transparent" : root.tint
                 font.pixelSize: Tokens.fontCaption
             }
 
@@ -40,9 +42,9 @@ Rectangle {
                 width: Tokens.fontCaption
                 height: Tokens.fontCaption
                 color: root.tint
-                running: Vpnbon.busy
+                running: root.source.busy
 
-                onPhaseChanged: Vpnbon.reportIndicator("2x2", phase)
+                onPhaseChanged: if (!root.source.fixture) Vpnbon.reportIndicator("2x2", phase)
             }
 
             Label {
@@ -51,7 +53,7 @@ Rectangle {
                 anchors.right: exitLabel.left
                 anchors.rightMargin: Tokens.spacingSnug
                 anchors.verticalCenter: parent.verticalCenter
-                text: Vpnbon.stateWord
+                text: root.source.stateWord
                 color: root.tint
                 elide: Text.ElideRight
                 font.pixelSize: Tokens.fontCaption
@@ -62,7 +64,7 @@ Rectangle {
 
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                text: Vpnbon.exitIp
+                text: root.source.exitWord
                 visible: text !== ""
                 color: Theme.textDim
                 font.pixelSize: Tokens.fontMicro
@@ -78,13 +80,13 @@ Rectangle {
             Column {
                 anchors.fill: parent
                 anchors.topMargin: Tokens.spacingTight
-                visible: Vpnbon.hint === ""
+                visible: root.source.hint === ""
                 spacing: 0
 
                 Label {
                     objectName: "rxRate"
                     width: parent.width
-                    text: "↓ " + Vpnbon.formatRate(Vpnbon.rxRate)
+                    text: "↓ " + Vpnbon.formatRate(root.source.rxRate)
                     color: Theme.text
                     elide: Text.ElideRight
                     font.pixelSize: Math.min(Tokens.fontHeading, body.height * 0.32)
@@ -94,7 +96,7 @@ Rectangle {
                 Label {
                     objectName: "txRate"
                     width: parent.width
-                    text: "↑ " + Vpnbon.formatRate(Vpnbon.txRate)
+                    text: "↑ " + Vpnbon.formatRate(root.source.txRate)
                     color: Theme.textDim
                     elide: Text.ElideRight
                     font.pixelSize: Math.min(Tokens.fontBody, body.height * 0.22)
@@ -103,7 +105,7 @@ Rectangle {
 
             Label {
                 anchors.fill: parent
-                text: Vpnbon.hint
+                text: root.source.hint
                 visible: text !== ""
                 color: root.tint
                 wrapMode: Text.WordWrap
@@ -118,7 +120,7 @@ Rectangle {
 
             objectName: "footer"
             width: parent.width
-            text: Vpnbon.serverLabel
+            text: root.source.serverLabel
             color: Theme.textDim
             elide: Text.ElideRight
             font.pixelSize: Tokens.fontMicro
@@ -126,6 +128,8 @@ Rectangle {
     }
 
     Component.onCompleted: {
+        if (root.source.fixture)
+            return;
         Vpnbon.reportVariant("2x2", Vpnbon.stateWord + " " + Vpnbon.servers.length + " " + Vpnbon.trafficText);
         Vpnbon.reportRows("2x2", 0);
         Vpnbon.reportIndicator("2x2", spinner.phase);
@@ -135,15 +139,18 @@ Rectangle {
         target: Vpnbon
 
         function onStateWordChanged() {
-            Vpnbon.reportVariant("2x2", Vpnbon.stateWord + " " + Vpnbon.servers.length + " " + Vpnbon.trafficText);
+            if (!root.source.fixture)
+                Vpnbon.reportVariant("2x2", Vpnbon.stateWord + " " + Vpnbon.servers.length + " " + Vpnbon.trafficText);
         }
 
         function onServersChanged() {
-            Vpnbon.reportVariant("2x2", Vpnbon.stateWord + " " + Vpnbon.servers.length + " " + Vpnbon.trafficText);
+            if (!root.source.fixture)
+                Vpnbon.reportVariant("2x2", Vpnbon.stateWord + " " + Vpnbon.servers.length + " " + Vpnbon.trafficText);
         }
 
         function onTrafficTextChanged() {
-            Vpnbon.reportVariant("2x2", Vpnbon.stateWord + " " + Vpnbon.servers.length + " " + Vpnbon.trafficText);
+            if (!root.source.fixture)
+                Vpnbon.reportVariant("2x2", Vpnbon.stateWord + " " + Vpnbon.servers.length + " " + Vpnbon.trafficText);
         }
     }
 }

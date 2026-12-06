@@ -12,6 +12,7 @@ Item {
     property color captionColor: Theme.textDim
     property real glyphSize: Tokens.fontIcon
     property real captionSize: Tokens.fontCaption
+    property real maxWidth: Infinity
 
     readonly property real motion: 1
 
@@ -87,6 +88,9 @@ Item {
             id: label
 
             anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(implicitWidth, root.maxWidth)
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideRight
             text: root.caption
             color: root.captionColor
             font.pixelSize: root.captionSize

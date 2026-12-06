@@ -8,23 +8,21 @@ import "../modules/notch/demo.js" as NotchDemo
 Singleton {
     id: root
 
-    readonly property var demoProviders: ({
-            clock: HomeDemo.clock,
-            calendarClock: HomeDemo.calendarClock,
-            calendar: HomeDemo.calendar,
-            battery: HomeDemo.battery,
+    readonly property Home.HomeDemo homeDemo: Home.HomeDemo {}
+
+    readonly property var demoProviders: root.homeDemo.providers
+    readonly property var restProviders: ({
+            clock: NotchDemo.clock,
             status: NotchDemo.status,
-            wifi: HomeDemo.wifi,
-            bluetooth: HomeDemo.bluetooth,
-            media: HomeDemo.media,
-            notifications: HomeDemo.notifications,
-            usage: HomeDemo.usage,
             workspaces: NotchDemo.workspaces,
             equalizer: NotchDemo.equalizer,
             layout: NotchDemo.layout,
-            settings: HomeDemo.settings
+            bluetooth: NotchDemo.bluetooth,
+            battery: NotchDemo.battery,
+            wifi: NotchDemo.wifi,
+            notifications: NotchDemo.notifications,
+            media: NotchDemo.media
         })
-    readonly property Home.HomeDemo demoViews: Home.HomeDemo {}
 
     readonly property var categories: ["Clock", "Battery", "Network", "Media", "System", "Island"]
     readonly property var icons: ["󰥔", "󰁹", "󰖩", "󰝚", "󰒓", "󰍜"]
@@ -85,17 +83,10 @@ Singleton {
     function find(id) { return kinds.find(entry => entry.id === id); }
 
     function demoState(id, variant, rest) {
-        const provider = root.demoProviders[id];
-        const module = provider === undefined ? ModuleService.demo(id) : null;
-        const restClock = id === "clock" && rest ? NotchDemo.clock(variant) : null;
-        const state = restClock ?? (provider !== undefined ? provider(variant) : module?.demoState(variant) ?? null);
-        const component = provider !== undefined ? demoViews.demoComponent(id, variant, rest) : module?.demoComponent?.(variant);
-        if (component)
-            return { component, fixture: state };
-        if (state !== null)
-            return state;
-        const kind = find(id);
-        return { value: kind ? kind.title : id, label: kind ? kind.category : "", tone: "dim" };
+        const provider = rest ? root.restProviders[id] : root.demoProviders[id];
+        if (provider !== undefined)
+            return provider(variant);
+        return ModuleService.demo(id)?.demoState(variant) ?? null;
     }
 
     function supports(id, home) {

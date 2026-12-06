@@ -231,7 +231,8 @@ assert accent_ink >= 12, (path, "2x2 accent ink", accent_ink)
 ink = sum(pixel not in (body, composited_card) for pixel in interior(rects["3x3"]))
 assert ink >= 40, (path, "3x3 preview ink", ink)
 if lid:
-    for size in ("1x1", "2x1", "3x3"):
+    # the 3x3 lid variant lists the policies and marks the selected one in accent
+    for size in ("1x1", "2x1"):
         assert accent not in interior(rects[size], glyph_only=True), (path, size, "unexpected selected-policy accent")
 PY
     echo "ok: catalog sheet renders $name 2x2 accent and 3x3 ink in the centered size row"

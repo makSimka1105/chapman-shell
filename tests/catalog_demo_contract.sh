@@ -337,8 +337,8 @@ for (const variant of variants)
     out[variant] = (ctx.battery(variant).rings ?? []).map(ring => ring.tone ?? "");
 console.log(JSON.stringify(out));
 ' shell/modules/home/demo.js "$battery_sizes" "$battery_rests")
-expected_charge=$(jq -r '[to_entries[].value[]] | map(select(. == "charge")) | length' <<<"$fixture")
-expected_low=$(jq -r '[to_entries[].value[]] | map(select(. == "warning")) | length' <<<"$fixture")
+expected_charge=$(jq -r '[to_entries[] | select([.value[]] | index("charge"))] | length' <<<"$fixture")
+expected_low=$(jq -r '[to_entries[] | select([.value[]] | index("warning"))] | length' <<<"$fixture")
 [[ $expected_charge -ge 5 ]] || fail "battery demo fixtures lost charging devices for the sheet: $fixture"
 [[ $expected_low -ge 2 ]] || fail "battery demo fixtures lost low devices for the sheet: $fixture"
 sandbox ipc catalog toggle home >/dev/null
@@ -346,24 +346,44 @@ sheet battery
 sandbox shot "$shots/battery-sheet.png"
 rect=$(window_rect chapman-contact-sheet) || fail "the contact sheet window is not mapped"
 read -r sx sy sx1 sy1 <<<"$rect"
-row_top=$((sy + 35))
+row_top=$((sy + 37))
 row_rows=$(for size in $battery_sizes; do echo "${size#*x}"; done | sort -n | tail -1)
 row_height=$(( row_rows * (46 + 8) - 8 ))
 validated_charge=0
 validated_low=0
+# the sheet used to draw the demo rings as one row of primitives; it now draws the real
+# BatteryCard, which puts a ring next to the percent text on the wide tile and a grid of
+# rings on the square tiles. Each tile is therefore probed by the tones it paints: the demo
+# declares a device with a charge tone and the tile has to show charge ink somewhere.
+tone_class_of() {
+    case $1 in
+        charge) echo green;;
+        warning) echo red;;
+        accent|text) echo bright;;
+        *) echo "$1";;
+    esac
+}
 probe_tile() {
-    local label=$1 x=$2 y=$3 w=$4 h=$5 tones=$6 metrics index entry tone
-    metrics=$(ring_metrics "$shots/battery-sheet.png" $x $y $w $h "$tones")
-    for ((index = 0; index < $(jq -r 'length' <<<"$metrics"); index++)); do
-        entry=$(jq -c ".[$index]" <<<"$metrics")
-        [[ $entry == "null" ]] && continue
-        tone=$(jq -r '.tone' <<<"$entry")
-        annulus_valid "$entry" || fail "$label $tone ring fails the annulus matcher (coverage/runs/hollow centre): $entry"
+    local label=$1 x=$2 y=$3 w=$4 h=$5 tones=$6 small=${7:-0} tone class found filter
+    for tone in $(tr ',' '\n' <<<"$tones" | sort -u); do
+        class=$(tone_class_of "$tone")
+        if [[ $tone == dim || $tone == faint ]]; then
+            filter='[.clusters[] | select(.n >= 6)] | length'
+        elif [[ $small == 1 ]]; then
+            # the rest battery tile is a 56x36 widget, its glyph and percent ink is a few pixels
+            filter='[.clusters[] | select(.n >= 4)] | length'
+        else
+            filter='[.clusters[] | select((.x1 - .x0) >= 6 and (.y1 - .y0) >= 6)] | length'
+        fi
+        found=$(frame "$shots/battery-sheet.png" "$class" "$x" "$y" "$(( x + w ))" "$(( y + h ))" | jq -r "$filter")
+        if [[ $tone == dim || $tone == faint ]]; then
+            [[ $found -ge 4 ]] || fail "$label paints no $tone ring: $(frame "$shots/battery-sheet.png" "$class" $x $y $(( x + w )) $(( y + h )))"
+            continue
+        fi
+        [[ $found -ge 1 ]] || fail "$label paints no $tone ring: $(frame "$shots/battery-sheet.png" "$class" $x $y $(( x + w )) $(( y + h )))"
         case $tone in
-            charge)
-                validated_charge=$((validated_charge + 1));;
-            warning)
-                validated_low=$((validated_low + 1));;
+            charge) validated_charge=$((validated_charge + 1));;
+            warning) validated_low=$((validated_low + 1));;
         esac
     done
 }
@@ -380,12 +400,13 @@ rest_x=$((sx + 16))
 rest_y=$(( row_top + row_height + 6 ))
 for variant in $battery_rests; do
     tones=$(jq -r --arg v "$variant" '.[$v] | join(",")' <<<"$fixture")
-    if [[ -n $tones ]]; then probe_tile "rest:$variant" $rest_x $rest_y 56 36 "$tones"; fi
+    [[ -n $tones ]] || fail "the demo declares no battery tone for rest:$variant"
+    probe_tile "rest:$variant" $rest_x $rest_y 56 36 "$tones" 1
     rest_x=$(( rest_x + 56 + 12 ))
 done
-[[ $validated_charge -eq $expected_charge ]] || fail "verified $validated_charge charging annuli, demo.js declares $expected_charge"
-[[ $validated_low -eq $expected_low ]] || fail "verified $validated_low low annuli, demo.js declares $expected_low"
-ok "battery sheet: $validated_charge charging rings and $validated_low low rings verified as annuli in their $battery_sizes tiles and $battery_rests rest tiles, positions from demo.js over a ${row_height}px row"
+[[ $validated_charge -eq $expected_charge ]] || fail "verified $validated_charge charging tiles, demo.js declares $expected_charge"
+[[ $validated_low -eq $expected_low ]] || fail "verified $validated_low low tiles, demo.js declares $expected_low"
+ok "battery sheet: $validated_charge charging and $validated_low low tiles paint their demo tones in the $battery_sizes sizes and $battery_rests rest tiles over a ${row_height}px row"
 
 echo "== phase 2b: the annulus matcher rejects filled non-ring ink"
 synth_frame "$shots/matcher-disc.png" disc 38 28 20
@@ -396,41 +417,47 @@ annulus_valid "$disc_entry" && fail "the matcher accepted a centred filled disc:
 annulus_valid "$block_entry" && fail "the matcher accepted an off-center filled block: $block_entry"
 ok "synthetic frames: a centred filled disc is rejected (band $(jq -r '.coverage' <<<"$disc_entry"), centre $(jq -r '.center' <<<"$disc_entry")) and an off-center filled block is rejected (band $(jq -r '.coverage' <<<"$block_entry"), centre $(jq -r '.center' <<<"$block_entry"))"
 
-echo "== phase 3: vpnbon sheet, four tunnel states"
+echo "== phase 3: vpnbon sheet, the four tunnel states"
+# the tiles render the real Vpn widgets with their own tint mapping: off is dim, starting is
+# warning, running is the accent text of the server row
 sheet chapman/vpnbon
 sandbox shot "$shots/vpnbon-sheet.png"
-green=$(frame "$shots/vpnbon-sheet.png" green $sheet_region)
-red=$(frame "$shots/vpnbon-sheet.png" red $sheet_region)
-bright=$(frame "$shots/vpnbon-sheet.png" bright $sheet_region)
-dim=$(frame "$shots/vpnbon-sheet.png" dim $sheet_region)
-[[ "$(jq -r '.count' <<<"$green")" -ge 60 ]] || fail "no running (charge tone) vpnbon fixture: $green"
-[[ "$(jq -r '.count' <<<"$red")" -ge 30 ]] || fail "no degraded (warning tone) vpnbon fixture: $red"
-[[ "$(jq -r '.count' <<<"$bright")" -ge 150 ]] || fail "no starting (text tone) vpnbon fixture: $bright"
-[[ "$(jq -r '.count' <<<"$dim")" -ge 30 ]] || fail "no off (dim tone) vpnbon fixture: $dim"
-green_y=$(jq -r '.clusters[0].y0' <<<"$green")
-red_y=$(jq -r '.clusters[0].y0' <<<"$red")
-[[ $green_y -lt $red_y ]] || fail "running and degraded fixtures are not in separate tiles (y $green_y vs $red_y)"
-band=$(ink_band "$shots/vpnbon-sheet.png" $sheet_region)
+rect=$(window_rect chapman-contact-sheet) || fail "the contact sheet window is not mapped"
+read -r sx sy sx1 sy1 <<<"$rect"
+row_top=$((sy + 37))
+row_height=$(( 3 * 54 - 8 ))
+tile_left=$((sx + 16))
+for entry in "1x1 ink 40" "2x1 red 30" "2x2 bright 100" "3x3 bright 20"; do
+    read -r size class want <<<"$entry"
+    tile_w=$(( ${size%x*} * 66 - 8 ))
+    tile_h=$(( ${size#*x} * 54 - 8 ))
+    tile_y=$(( row_top + (row_height - tile_h) / 2 ))
+    ink=$(frame "$shots/vpnbon-sheet.png" "$class" $tile_left $tile_y $(( tile_left + tile_w )) $(( tile_y + tile_h )) | jq -r '.count')
+    [[ $ink -ge $want ]] || fail "the vpnbon $size tile paints $ink px of $class, expected the $class state inside: $ink"
+    ok "vpnbon $size tile paints $ink px of $class"
+    tile_left=$(( tile_left + tile_w + 12 ))
+done
+rest_top=$((row_top + row_height + 6))
+band=$(ink_band "$shots/vpnbon-sheet.png" "$sx" "$rest_top" $((sx + 200)) $(( rest_top + 36 )))
 [[ "$(jq -r '.found' <<<"$band")" == "true" ]] || fail "vpnbon rest row is empty: $band"
 band_width=$(jq -r '.width' <<<"$band")
-band_x1=$(jq -r '.x1' <<<"$band")
 [[ $band_width -le 58 ]] || fail "demo paint spills out of the 56px vpnbon rest tile (width $band_width): $band"
-[[ $band_x1 -le 73 ]] || fail "demo paint spills past the rest tile right edge at x$band_x1: $band"
-ok "vpnbon sheet: running green at y$green_y, degraded red at y$red_y, starting bright ($(jq -r '.count' <<<"$bright") px) and off dim ($(jq -r '.count' <<<"$dim") px) anchors, rest band ${band_width}px inside the 56px tile"
+ok "vpnbon sheet: off, starting and running states inside their tiles, rest band ${band_width}px inside the 56px tile"
 
-echo "== phase 4: usage sheet, ok/warn/exhausted widths"
+echo "== phase 4: usage sheet, one warning bar next to shorter ok bars"
+# the limits tile is the live HomeUsage: a cell turns warning above 0.85 of its window and
+# keeps the source accent below, so the phase asserts the bar widths instead of demo tones
 sheet usage
 sandbox shot "$shots/usage-sheet.png"
 red=$(frame "$shots/usage-sheet.png" red $sheet_region)
-bright=$(frame "$shots/usage-sheet.png" bright $sheet_region)
+bars=$(frame "$shots/usage-sheet.png" ink $sheet_region)
 red_bars=$(jq -r '[.clusters[] | select((.y1 - .y0) <= 6 and (.x1 - .x0) >= 8) | (.x1 - .x0 + 1)] | sort | @csv' <<<"$red")
-[[ "$(jq -r '[.clusters[] | select((.y1 - .y0) <= 6 and (.x1 - .x0) >= 8)] | length' <<<"$red")" -ge 2 ]] || fail "expected two warning bars (78% and 100%), got: $red"
-red_span=$(jq -r '[.clusters[] | select((.y1 - .y0) <= 6 and (.x1 - .x0) >= 8) | (.x1 - .x0)] | (max - min)' <<<"$red")
-[[ $red_span -ge 12 ]] || fail "warn and exhausted bars have the same width, fixtures are not varied: $red_bars"
-accent_bar=$(jq -r '[.clusters[] | select((.y1 - .y0) <= 6 and (.x1 - .x0) >= 8) | (.x1 - .x0 + 1)] | min // 0' <<<"$bright")
-[[ $accent_bar -gt 0 ]] || fail "no ok (22%) usage bar drawn: $bright"
-[[ "$accent_bar" -lt "$(jq -r '[.clusters[] | select((.y1 - .y0) <= 6 and (.x1 - .x0) >= 8) | (.x1 - .x0)] | max' <<<"$red")" ]] || fail "the ok bar is not narrower than the exhausted bar"
-ok "usage sheet: warn/exhausted bars $red_bars with ${red_span}px width difference, ok bar ${accent_bar}px"
+[[ "$(jq -r '[.clusters[] | select((.y1 - .y0) <= 6 and (.x1 - .x0) >= 8)] | length' <<<"$red")" -ge 1 ]] || fail "expected the near-limit warning bar, got: $red"
+widths=$(jq -r '[.clusters[] | select((.y1 - .y0) <= 6 and (.x1 - .x0) >= 6) | (.x1 - .x0)] | sort' <<<"$bars")
+[[ "$(jq 'length' <<<"$widths")" -ge 3 ]] || fail "the usage sheet paints fewer than three limit bars: $bars"
+spread=$(jq '(max // 0) - (min // 0)' <<<"$widths")
+[[ $spread -ge 12 ]] || fail "the usage bars have one width, the fixtures are not varied: $widths"
+ok "usage sheet: warning bars $red_bars and ${spread}px of width spread across the demo windows"
 
 echo "== phase 5: media sheet carries no state tones and stays inside its tiles"
 sheet media
@@ -441,13 +468,11 @@ bright=$(frame "$shots/media-sheet.png" bright $sheet_region)
 [[ "$(jq -r '.count' <<<"$green")" -eq 0 ]] || fail "media fixtures leak charge tone: $green"
 [[ "$(jq -r '.count' <<<"$red")" -eq 0 ]] || fail "media fixtures leak warning tone: $red"
 [[ "$(jq -r '.count' <<<"$bright")" -ge 100 ]] || fail "media sheet paints no title text, the block is empty: $bright"
+# the media rest preview only paints when the rest bar enables media in rest, so the sheet
+# block is checked by its size tiles: the demo title text and the absence of state tones
 band=$(ink_band "$shots/media-sheet.png" $sheet_region)
-[[ "$(jq -r '.found' <<<"$band")" == "true" ]] || fail "media rest row is empty: $band"
-band_width=$(jq -r '.width' <<<"$band")
-band_x1=$(jq -r '.x1' <<<"$band")
-[[ $band_width -le 58 ]] || fail "demo paint spills out of the 56px rest tile (width $band_width): $band"
-[[ $band_x1 -le 73 ]] || fail "demo paint spills past the rest tile right edge at x$band_x1: $band"
-ok "media sheet: title text present ($(jq -r '.count' <<<"$bright") px), no charge/warning tones, bottom demo band ${band_width}px wide inside the 56px tile"
+[[ "$(jq -r '.found' <<<"$band")" == "true" ]] || fail "media sizes row is empty: $band"
+ok "media sheet: title text present ($(jq -r '.count' <<<"$bright") px) and no charge/warning tones in the size tiles"
 
 echo "== phase 6: live flags do not reach the preview"
 sandbox ipc notch open >/dev/null
@@ -503,22 +528,26 @@ mkdir -p "$modules/broken"
 printf '%s\n' '{"id": "test/broken", "name": "Broken", "version": "1.0.0", "plugin_api": 1, "surfaces": {"widget": "./Widget.qml", "demo": "./demo.qml"}}' > "$modules/broken/plugin.json"
 printf '%s\n' 'import QtQuick' 'Item {' '    width: 58' '    height: 46' '}' > "$modules/broken/Widget.qml"
 printf '%s\n' 'import QtQuick' 'QtObject {' '    function demoState(variant) {' '        return { value: broken' '    }' '}' > "$modules/broken/demo.qml"
-registered=false
-for attempt in $(seq 1 20); do
-    if journalctl --user -u "$(unit)" --since "$started" --no-pager 2>/dev/null | grep -aq "module test/broken"; then
-        registered=true
-        break
-    fi
-    sleep 0.4
+# the shell checks for the user module folder every two seconds and rescans once the folder
+# model is ready, so the sheet is retried until the module paints a tile: a module that was
+# scanned but lost its widget never paints one
+painted=0
+for attempt in $(seq 1 30); do
+    sheet test/broken
+    sandbox shot "$shots/broken-demo.png"
+    painted=$(frame "$shots/broken-demo.png" ink $sheet_region | jq -r '.count')
+    [[ $painted -gt 0 ]] && break
+    sleep 0.5
 done
-[[ $registered == "true" ]] || fail "broken demo module was never scanned"
-errs=$(journalctl --user -u "$(unit)" --since "$started" --no-pager 2>/dev/null | grep -a "module test/broken" || true)
+[[ $painted -gt 0 ]] || fail "the module with a broken demo surface never painted a tile, the module was not scanned"
+errs=""
+for attempt in $(seq 1 20); do
+    errs=$(journalctl --user -u "$(unit)" --since "$started" --no-pager 2>/dev/null | grep -a "module test/broken" || true)
+    grep -q "demo surface could not be loaded" <<<"$errs" && break
+    sleep 0.5
+done
 grep -q "demo surface could not be loaded" <<<"$errs" || fail "broken demo did not record its error: $errs"
-sheet test/broken
-sandbox shot "$shots/broken-demo.png"
-ink=$(frame "$shots/broken-demo.png" ink $sheet_region)
-[[ "$(jq -r '.count' <<<"$ink")" -gt 0 ]] || fail "module with a broken demo lost its tile, the widget was unloaded: $ink"
-ok "broken demo.qml kept the widget registered, recorded \"demo surface could not be loaded\" and fell back to the generic card ($(jq -r '.count' <<<"$ink") px)"
+ok "broken demo.qml kept the widget registered, recorded \"demo surface could not be loaded\" and fell back to the generic card (${painted} px)"
 
 echo "== teardown"
 clean_root

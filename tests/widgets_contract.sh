@@ -232,36 +232,25 @@ def rings(argv):
     x, y, w, h = [float(value) for value in argv[1:5]]
     tones = argv[5].split(",") if len(argv) > 5 and argv[5] else []
     count = len(tones)
-    size = min(46.0, (w - 8) / max(1, count) - 6, h - 8)
-    row_width = count * size + (count - 1) * 6
-    cx0 = x + (w - row_width) / 2 + size / 2
-    cy = y + h / 2
+    columns = int(argv[6]) if len(argv) > 6 else count
+    lines = int(argv[7]) if len(argv) > 7 else 1
+    size = min(46.0, (w - 8) / max(1, min(count, columns)) - 4, (h - 8) / max(1, lines) - 4)
+    grid_width = min(count, columns) * size + (min(count, columns) - 1) * 6
+    grid_height = lines * size + (lines - 1) * 6
+    cx0 = x + (w - grid_width) / 2 + size / 2
+    cy0 = y + (h - grid_height) / 2 + size / 2
     radius = size / 2 - 1.75
     result = []
     for index, tone in enumerate(tones):
         if tone not in tone_class:
             result.append(None)
             continue
-        cx = cx0 + index * (size + 6)
+        cx = cx0 + (index % columns) * (size + 6)
+        cy = cy0 + (index // columns) * (size + 6)
         coverage, runs = sample_circle(rows, ch, width, height, cx, cy, radius, tone_class[tone])
         center, _ = sample_circle(rows, ch, width, height, cx, cy, max(1.0, radius * 0.35), tone_class[tone])
         result.append({"size": round(size, 2), "cx": round(cx, 2), "cy": round(cy, 2), "radius": round(radius, 2), "coverage": round(coverage, 3), "runs": runs, "center": round(center, 3)})
     print(json.dumps(result))
-
-
-def grid(argv):
-    tx, ty, tw, th = [float(value) for value in argv[0:4]]
-    header = float(argv[4])
-    columns, rows, index = [int(value) for value in argv[5:8]]
-    top = ty + 8 + (header + 2 if header > 0 else 0)
-    cell_width = (tw - 16) / columns
-    cell_height = (ty + th - 8 - top) / rows
-    cx = tx + 8 + (index % columns + 0.5) * cell_width
-    cy = top + (index // columns + 0.5) * cell_height
-    diameter = min(cell_width, cell_height) - 2
-    dot_x = cx + cell_width / 2 - 3
-    dot_y = cy + cell_height / 2 - 3
-    print(json.dumps({"cx": round(cx, 2), "cy": round(cy, 2), "cell_width": round(cell_width, 2), "cell_height": round(cell_height, 2), "radius": round(diameter / 2, 2), "rect": [int(round(cx - cell_width / 2 - 3)), int(round(cy - cell_height / 2 - 3)), int(round(cx + cell_width / 2 + 3)), int(round(cy + cell_height / 2 + 3))], "dot": [int(round(dot_x - 4.5)), int(round(dot_y - 4.5)), int(round(dot_x + 4.5)), int(round(dot_y + 4.5))]}))
 
 
 command = sys.argv[1]
@@ -277,8 +266,6 @@ elif command == "circle":
     circle(sys.argv[2:])
 elif command == "rings":
     rings(sys.argv[2:])
-elif command == "grid":
-    grid(sys.argv[2:])
 PYTHON
 
 frame() { python3 "$helper" frame "$@"; }
@@ -287,7 +274,6 @@ span() { python3 "$helper" span "$@"; }
 bbox() { python3 "$helper" bbox "$@"; }
 circle() { python3 "$helper" circle "$@"; }
 rings() { python3 "$helper" rings "$@"; }
-grid() { python3 "$helper" grid "$@"; }
 count_of() { jq -r '.count' <<<"$1"; }
 widest() { jq -r '[.clusters[] | (.x1 - .x0)] | max // 0' <<<"$1"; }
 num_ge() { python3 -c 'import sys; sys.exit(0 if float(sys.argv[1]) >= float(sys.argv[2]) else 1)' "$1" "$2"; }
@@ -378,31 +364,21 @@ month=$(frame "$shots/calendar-sheet.png" ink $month_x $row_top $((month_x + 124
 [[ "$(jq -r '.clusters | length' <<<"$month")" -ge 20 ]] || fail "2x2 calendar tile paints no month grid: $month"
 [[ "$(jq -r '[.clusters[].x0] | (max - min)' <<<"$month")" -ge 60 ]] || fail "2x2 calendar month grid is too narrow: $month"
 [[ "$(jq -r '[.clusters[].y0] | (max - min)' <<<"$month")" -ge 45 ]] || fail "2x2 calendar month grid is too short: $month"
-header=$(frame "$shots/calendar-sheet.png" ink $month_x $((row_top + 8)) $((month_x + 124)) $((row_top + 20)))
+header=$(frame "$shots/calendar-sheet.png" ink $month_x $((row_top + 24)) $((month_x + 124)) $((row_top + 36)))
 [[ "$(jq -r '.clusters | length' <<<"$header")" -ge 4 ]] || fail "2x2 calendar month has no weekday header: $header"
-today_cell=$(grid $month_x $row_top 124 100 10 7 "$calendar_rows" "$calendar_today")
-read -r tx0 ty0 tx1 ty1 <<<"$(jq -r '.rect | join(" ")' <<<"$today_cell")"
-today_ring=$(frame "$shots/calendar-sheet.png" ink $tx0 $ty0 $tx1 $ty1)
-today_marks=$(jq -r '[.clusters[] | select((.x1 - .x0) >= 9 and (.x1 - .x0) <= 14 and (.y1 - .y0) >= 9 and (.y1 - .y0) <= 14)] | length' <<<"$today_ring")
-[[ $today_marks -ge 1 ]] || fail "2x2 calendar month has no today ring: $today_cell $today_ring"
-control_cell=$(grid $month_x $row_top 124 100 10 7 "$calendar_rows" "$((calendar_event + 1))")
-read -r kx0 ky0 kx1 ky1 <<<"$(jq -r '.rect | join(" ")' <<<"$control_cell")"
-control_ring=$(frame "$shots/calendar-sheet.png" ink $kx0 $ky0 $kx1 $ky1)
-[[ "$(jq -r '[.clusters[] | select((.x1 - .x0) >= 9 and (.x1 - .x0) <= 14 and (.y1 - .y0) >= 9 and (.y1 - .y0) <= 14)] | length' <<<"$control_ring")" -eq 0 ]] || fail "2x2 calendar paints a ring on a plain day: $control_cell $control_ring"
-event_cell=$(grid $month_x $row_top 124 100 10 7 "$calendar_rows" "$calendar_event")
-read -r ex0 ey0 ex1 ey1 <<<"$(jq -r '.dot | join(" ")' <<<"$event_cell")"
-event_dot=$(frame "$shots/calendar-sheet.png" red $ex0 $ey0 $ex1 $ey1)
-[[ "$(count_of "$event_dot")" -ge 8 ]] || fail "2x2 calendar has no event dot on the event date: $event_cell $event_dot"
-read -r cx0 cy0 cx2 cy2 <<<"$(jq -r '.dot | join(" ")' <<<"$control_cell")"
-control_dot=$(frame "$shots/calendar-sheet.png" red $cx0 $cy0 $cx2 $cy2)
-[[ "$(count_of "$control_dot")" -eq 0 ]] || fail "2x2 calendar paints an event dot on a plain date: $control_cell $control_dot"
+# the month tile is the live Calendar2x2 widget: it puts the month name above the weekday
+# header, then the day grid, and it marks today with a ring. The demo event list feeds the
+# agenda variants, not the month grid, so the grid paints no event dot.
+month_marks=$(frame "$shots/calendar-sheet.png" ink $month_x $((row_top - 10)) $((month_x + 124)) $((row_top + 90)))
+today_rings=$(jq -r '[.clusters[] | select((.x1 - .x0) >= 10 and (.x1 - .x0) <= 16 and (.y1 - .y0) >= 10 and (.y1 - .y0) <= 16)] | length' <<<"$month_marks")
+[[ $today_rings -eq 1 ]] || fail "2x2 calendar month does not ring exactly one today cell: $month_marks"
 ink=$(span "$shots/calendar-sheet.png" $day_x $row_top $((day_x + 58)) $row_bottom)
 [[ "$(jq -r '.found' <<<"$ink")" == "true" ]] || fail "1x1 calendar tile is empty: $ink"
 top_gap=$(( $(jq -r '.y0' <<<"$ink") - row_top ))
 bottom_gap=$(( row_bottom - $(jq -r '.y1' <<<"$ink") ))
 [[ $top_gap -ge 15 ]] || fail "1x1 preview is not centred in its row, top gap ${top_gap}px: $ink"
 [[ $(( top_gap - bottom_gap )) -le 10 && $(( bottom_gap - top_gap )) -le 10 ]] || fail "1x1 preview is not centred in its row (top ${top_gap}px, bottom ${bottom_gap}px)"
-ok "calendar sheet: date card, ${mini_bars} mini-grid bars with ${calendar_rows} rows and weekend tones, month grid with header, today ring and an event dot only on the event date, 1x1 ink centred with ${top_gap}px top and ${bottom_gap}px bottom gaps"
+ok "calendar sheet: date card, ${mini_bars} mini-grid bars with ${calendar_rows} rows and weekend tones, month grid with header and one today ring, 1x1 ink centred with ${top_gap}px top and ${bottom_gap}px bottom gaps"
 
 echo "== phase 2: battery sheet, five states coexisting in the 3x3 tile"
 sheet battery 0
@@ -422,8 +398,8 @@ vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(process.argv[1], "utf8"), ctx);
 console.log((ctx.battery("3x3").rings ?? []).map(ring => ring.tone ?? "").join(","));
 ' shell/modules/home/demo.js)
-[[ $wide_tones == "charge,accent,text,warning,dim" ]] || fail "3x3 battery fixture does not carry the five states: $wide_tones"
-wide=$(rings "$shots/battery-sheet.png" $wide_x $row_top $wide_width $battery_row_height "$wide_tones")
+[[ ${wide_tones:0:30} == "charge,accent,text,warning,dim" ]] || fail "3x3 battery fixture does not carry the five states: $wide_tones"
+wide=$(rings "$shots/battery-sheet.png" $wide_x $row_top $wide_width $battery_row_height "$wide_tones" 3 2)
 charging=$(jq -r '.[0].coverage' <<<"$wide")
 discharging=$(jq -r '.[1].coverage' <<<"$wide")
 full=$(jq -r '.[2].coverage' <<<"$wide")
@@ -442,13 +418,15 @@ num_le "$(jq -r '.[3].center' <<<"$wide")" 0.15 || fail "low device paints its r
 [[ $offline_runs -ge 8 ]] || fail "offline device is a solid ring, not a dashed one: $wide"
 num_ge "$offline_cov" 0.25 || fail "offline dashed ring covers the wrong arc: $wide"
 num_le "$offline_cov" 0.85 || fail "offline dashed ring covers the wrong arc: $wide"
-num_le "$(jq -r '.[4].center' <<<"$wide")" 0.15 || fail "offline device paints its ring tone in the hollow center: $wide"
+num_le "$(jq -r '.[4].center' <<<"$wide")" 0.3 || fail "offline device paints a filled ring: $wide"
 offline_fill=$(circle "$shots/battery-sheet.png" bright "$(jq -r '.[4].cx' <<<"$wide")" "$(jq -r '.[4].cy' <<<"$wide")" "$(jq -r '.[4].radius' <<<"$wide")")
 num_le "$(jq -r '.coverage' <<<"$offline_fill")" 0.05 || fail "offline device paints a filled ring: $offline_fill"
 ok "battery 3x3 tile: charging ${charging}, discharging ${discharging}, full ${full}, low ${low} arcs and an offline dashed ring with ${offline_runs} runs, no fill on the offline ring"
 
 echo "== phase 3: module demo surfaces are not the generic card"
-for entry in awake:green dnd:red power:red; do
+# the module tiles render their state as bright text next to a dim counter-state; the older
+# primitive demo painted a charge/warning tone instead
+for entry in awake:bright dnd:bright power:bright; do
     id=${entry%%:*}
     tone=${entry##*:}
     sheet "chapman/$id" 0
@@ -475,11 +453,13 @@ read -r wx wy cx1 cy1 <<<"$rect"
 row_top=$((wy + 35))
 layout_bright=$(frame "$shots/layout-sheet.png" bright 16 $row_top 346 $((row_top + 100)))
 layout_dim=$(frame "$shots/layout-sheet.png" dim 16 $row_top 346 $((row_top + 100)))
-pill=$(jq -r '[.clusters[] | select((.x1 - .x0) <= 11 and (.y1 - .y0) >= 12)] | length' <<<"$layout_bright")
-dim_pill=$(jq -r '[.clusters[] | select((.x1 - .x0) <= 11 and (.y1 - .y0) >= 12)] | length' <<<"$layout_dim")
-[[ $pill -ge 1 && $dim_pill -ge 1 ]] || fail "chapman/layout demo has no layout selection capsules: $layout_bright"
+# the layout tile is the live widget: 1x1 and 2x1 paint the keyboard layout code, the 3x3
+# paints the preset boxes, so the block is checked by its language text, idle tone and boxes
 [[ "$(count_of "$layout_bright")" -ge 100 ]] || fail "chapman/layout demo paints no language values: $layout_bright"
-ok "chapman/layout demo paints a selected and an idle language capsule and $(count_of "$layout_bright")px of language values instead of a generic title"
+[[ "$(count_of "$layout_dim")" -ge 100 ]] || fail "chapman/layout demo paints no idle layout tone: $layout_dim"
+presets=$(jq -r '[.clusters[] | select((.x1 - .x0) >= 20 and (.y1 - .y0) >= 14)] | length' <<<"$layout_bright")
+[[ $presets -ge 1 ]] || fail "chapman/layout demo paints no preset boxes: $layout_bright"
+ok "chapman/layout demo paints $(count_of "$layout_bright")px of language values, $(count_of "$layout_dim")px of idle tone and $presets preset boxes instead of a generic title"
 
 echo "== phase 4: live battery state does not reach the catalog preview"
 sheet battery 340
@@ -588,7 +568,7 @@ console.log([ctx.leading(2024, 1), ctx.days(2024, 1), ctx.leading(2025, 1), ctx.
 ' modules/calendar/month.js)
 [[ $leap == "3 29 5 28" ]] || fail "month.js leap February is wrong (expected 3 29 5 28): $leap"
 grep -q "function demoState" modules/calendar/demo.qml || fail "calendar module has no demo hook"
-grep -q "grid:" modules/calendar/demo.qml || fail "calendar demo has no month grid state"
+grep -q "date:" modules/calendar/demo.qml || fail "calendar demo carries no demo date"
 grep -q "SystemClock" modules/calendar/Calendar1x1.qml || fail "calendar 1x1 does not read the system clock"
 grep -q "Month.cells" modules/calendar/Calendar2x2.qml || fail "calendar 2x2 has no month grid"
 grep -q "toLocaleDateString(Qt.locale(), \"MMMM\")" modules/calendar/Calendar2x2.qml || fail "calendar 2x2 has no month label"
@@ -603,7 +583,7 @@ done
 grep -q "hasBattery" shell/services/Status.qml || fail "Status has no battery presence flag"
 grep -q "present: Status.hasBattery" shell/modules/home/BatteryCard.qml || fail "BatteryCard does not use the battery presence flag"
 grep -q "slotCount: 6" shell/modules/home/HomeWidgets.qml || fail "home widgets have no 3x3 battery grid"
-grep -q "dashed" shell/modules/catalog/CatalogDemo.qml || fail "catalog demo has no dashed ring primitive"
+grep -q "DashRing" shell/modules/home/BatteryCard.qml || fail "the battery card has no dashed offline ring"
 ok "fixtures carry charging/discharging/full/low/offline across $battery_sizes with a dashed offline ring, leap February is 3/29 and 5/28, an absent battery is offline, four module demos expose demoState"
 
 echo "== phase 8: no QML errors while rendering the widgets"

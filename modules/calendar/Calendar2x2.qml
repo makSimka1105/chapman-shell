@@ -8,18 +8,21 @@ import "month.js" as Month
 Rectangle {
     id: root
 
+    property var fixture: null
+    property bool bg: true
+
     SystemClock {
         id: clock
         precision: SystemClock.Minutes
     }
 
-    readonly property date today: clock.date
+    readonly property date today: root.fixture?.date ?? clock.date
     readonly property var cells: Month.cells(today.getFullYear(), today.getMonth())
     readonly property var weekdays: Month.weekdays()
     readonly property int rowCount: Math.ceil(cells.length / 7)
 
     radius: Tokens.radiusRow
-    color: Theme.card
+    color: root.bg ? Theme.card : "transparent"
 
     Column {
         anchors.fill: parent

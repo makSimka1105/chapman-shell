@@ -13,6 +13,7 @@ Item {
     property bool padded: false
     property int slotCount: 1
     property int columnCount: 1
+    property var fixture: null
     readonly property real warningLevel: Settings.get("battery.warningLevel") ?? 0.2
     readonly property var devices: (Bluetooth.defaultAdapter?.devices.values ?? []).filter(device => device.connected && device.batteryAvailable && !device.name.toLowerCase().includes("airpods"))
     readonly property var laptopSlot: ({ icon: "laptop", level: Status.batteryLevel, charging: Status.charging, present: Status.hasBattery, name: "Laptop" })
@@ -23,6 +24,8 @@ Item {
     ]
     readonly property var deviceSlots: devices.map(device => ({ icon: "headphones", level: device.battery, charging: false, present: true, name: device.name }))
     readonly property var slots: {
+        if (root.fixture)
+            return (root.fixture.rings ?? []).map(ring => ({ icon: ring.icon ?? "", level: ring.level ?? 0, charging: ring.charging ?? false, present: ring.state !== "offline", name: "", state: ring.state ?? "" }));
         const filled = [laptopSlot, ...podSlots, ...deviceSlots].slice(0, slotCount);
         while (padded && filled.length < slotCount)
             filled.push({ icon: "", level: 0, charging: false, present: false, name: "" });
@@ -31,6 +34,8 @@ Item {
     readonly property real ringSize: Math.min(46, (width - 8) / Math.max(1, Math.min(slots.length, columnCount)) - 4, (height - 8) / Math.max(1, Math.ceil(slots.length / columnCount)) - 4)
 
     function stateOf(slot) {
+        if (slot.state)
+            return slot.state;
         if (!slot.present)
             return "offline";
         if (slot.charging)
@@ -46,7 +51,7 @@ Item {
         if (state === "low")
             return "#ff453a";
         if (state === "offline")
-            return Theme.faint;
+            return Theme.textDim;
         if (state === "full")
             return Theme.text;
         return Theme.accent;
@@ -214,14 +219,14 @@ Item {
             spacing: 0
 
             Label {
-                text: Math.round(Status.batteryLevel * 100) + "%"
+                text: root.fixture ? (root.fixture.value ?? "") : Math.round(Status.batteryLevel * 100) + "%"
                 font.pixelSize: Tokens.fontSubtitle
                 font.weight: Font.DemiBold
-                color: root.tone(Status.batteryLevel, Status.charging)
+                color: root.fixture ? Theme.text : root.tone(Status.batteryLevel, Status.charging)
             }
 
             Label {
-                text: Status.charging ? (Status.battery?.timeToFull > 0 ? Math.floor(Status.battery.timeToFull / 3600) + "h " + Math.round(Status.battery.timeToFull % 3600 / 60) + "m" : "Charging") : (Status.battery?.timeToEmpty > 0 ? Math.floor(Status.battery.timeToEmpty / 3600) + "h " + Math.round(Status.battery.timeToEmpty % 3600 / 60) + "m" : "On battery")
+                text: root.fixture ? (root.fixture.detail ?? "") : (Status.charging ? (Status.battery?.timeToFull > 0 ? Math.floor(Status.battery.timeToFull / 3600) + "h " + Math.round(Status.battery.timeToFull % 3600 / 60) + "m" : "Charging") : (Status.battery?.timeToEmpty > 0 ? Math.floor(Status.battery.timeToEmpty / 3600) + "h " + Math.round(Status.battery.timeToEmpty % 3600 / 60) + "m" : "On battery"))
                 color: Theme.textDim
                 font.pixelSize: Tokens.fontCaption
             }

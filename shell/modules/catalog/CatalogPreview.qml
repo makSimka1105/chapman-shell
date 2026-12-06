@@ -1,5 +1,7 @@
 import QtQuick
 import qs.core
+import qs.modules.home
+import qs.modules.notch
 import qs.widgets
 
 Item {
@@ -12,20 +14,50 @@ Item {
     readonly property real cellWidth: IslandConfig.data.home.cell?.width ?? 58
     readonly property real cellHeight: IslandConfig.data.home.cell?.height ?? 46
     readonly property real gap: IslandConfig.data.home.gap
-    readonly property var state: root.item ? WidgetCatalog.demoState(root.item.kind.id, root.rest ? root.item.variant : root.item.size, root.rest) : null
+    readonly property var fixture: root.item ? WidgetCatalog.demoState(root.item.kind.id, root.rest ? root.item.variant : root.item.size, root.rest) : null
+    readonly property bool nativeRest: root.rest && restWidgets.owns(root.item.kind.id)
+    readonly property real naturalWidth: content.item ? content.item.implicitWidth : 0
+    readonly property real naturalHeight: content.item ? content.item.implicitHeight : 0
 
     signal clicked
 
-    width: rest ? 56 : (item.span ?? 1) * (cellWidth + gap) - gap
-    height: rest ? 36 : (item.rowSpan ?? 1) * (cellHeight + gap) - gap
+    width: rest ? (root.nativeRest ? Math.max(56, root.naturalWidth) : root.cellWidth) : (item.span ?? 1) * (cellWidth + gap) - gap
+    height: rest ? (root.nativeRest ? Math.max(36, root.naturalHeight) : root.cellHeight) : (item.rowSpan ?? 1) * (cellHeight + gap) - gap
+
+    HomeWidgets {
+        id: homeWidgets
+    }
+
+    RestWidgets {
+        id: restWidgets
+
+        output: ""
+    }
 
     Item {
         anchors.fill: parent
-        clip: true
 
         CatalogDemo {
             anchors.fill: parent
-            state: root.state
+
+            Loader {
+                id: content
+
+                anchors.centerIn: parent
+                width: root.nativeRest ? implicitWidth : parent.width
+                height: root.nativeRest ? implicitHeight : parent.height
+                sourceComponent: root.rest ? restWidgets.component(root.item.kind.id) : homeWidgets.delegate
+                onLoaded: {
+                    if (root.rest) {
+                        if ("variant" in item)
+                            item.variant = Qt.binding(() => root.item.variant);
+                        if ("fixture" in item)
+                            item.fixture = Qt.binding(() => root.fixture);
+                        return;
+                    }
+                    item.tileData = Qt.binding(() => ({ id: root.item.kind.id, span: root.item.span, rowSpan: root.item.rowSpan, variant: root.item.variant, bg: false, fixture: root.fixture, moduleData: ({}) }));
+                }
+            }
         }
     }
 

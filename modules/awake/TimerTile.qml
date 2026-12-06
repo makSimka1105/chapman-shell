@@ -14,6 +14,7 @@ Rectangle {
     required property real progress
     required property string mode
     property int bypassCount: -1
+    property bool bg: true
     property bool readOnly: false
     property bool pickingTime: false
     property int hour: 0
@@ -22,7 +23,7 @@ Rectangle {
     signal timerRequested(double duration, string mode)
 
     radius: Tokens.radiusRow
-    color: Theme.card
+    color: root.bg ? Theme.card : "transparent"
 
     component Chip: Rectangle {
         id: chip

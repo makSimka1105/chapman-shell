@@ -5,8 +5,9 @@ import qs.services
 Canvas {
     id: root
 
-    readonly property bool online: Status.wifiNetwork !== null
-    readonly property int bars: !online ? 0 : Status.wifiStrength > 0.5 ? 2 : 1
+    property bool online: Status.wifiNetwork !== null
+    property real strength: Status.wifiStrength
+    readonly property int bars: !online ? 0 : strength > 0.5 ? 2 : 1
     property real thickness: 2
 
     implicitWidth: 16

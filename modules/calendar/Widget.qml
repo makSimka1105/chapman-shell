@@ -6,6 +6,8 @@ Item {
 
     property string tileSize: "1x1"
     property string variant: ""
+    property var fixture: null
+    property bool bg: true
     readonly property string extraVariant: tileSize === "3x3" ? "year" : tileSize === "2x1" && variant === "week" ? "week" : tileSize === "2x2" && variant === "agenda" ? "agenda" : ""
 
     Loader {
@@ -17,7 +19,7 @@ Item {
         id: extra
 
         CalendarExtra {
-            fixture: ({ date: today.date, variant: root.extraVariant })
+            fixture: ({ date: root.fixture?.date ?? today.date, variant: root.extraVariant })
 
             SystemClock { id: today; precision: SystemClock.Minutes }
         }
@@ -26,18 +28,18 @@ Item {
     Component {
         id: icon
 
-        Calendar1x1 {}
+        Calendar1x1 { fixture: root.fixture; bg: root.bg }
     }
 
     Component {
         id: wide
 
-        Calendar2x1 {}
+        Calendar2x1 { fixture: root.fixture; bg: root.bg }
     }
 
     Component {
         id: square
 
-        Calendar2x2 {}
+        Calendar2x2 { fixture: root.fixture; bg: root.bg }
     }
 }

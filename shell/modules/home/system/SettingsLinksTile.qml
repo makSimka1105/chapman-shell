@@ -7,8 +7,17 @@ Item {
     id: root
 
     property string tileSize: "2x2"
-    property var fixture: ({})
+    property var fixture: undefined
     property bool interactive: false
+    readonly property var links: root.fixture === undefined ? [] : root.fixture === null ? root.defaultLinks : fixture.links ?? []
+    readonly property var defaultLinks: [
+        { section: "wifi", glyph: "󰤨", label: "Wi-Fi" },
+        { section: "bluetooth", glyph: "󰂯", label: "Bluetooth" },
+        { section: "displays", glyph: "󰍹", label: "Displays" },
+        { section: "sound", glyph: "󰕾", label: "Sound" },
+        { section: "battery", glyph: "󰁹", label: "Battery" },
+        { section: "appearance", glyph: "󰏘", label: "Appearance" }
+    ]
     signal sectionRequested(string section)
 
     Grid {
@@ -17,11 +26,11 @@ Item {
         anchors.fill: parent
         anchors.margins: 6
         columns: 2
-        rows: (root.fixture.size ?? root.tileSize) === "3x3" ? 3 : 2
+        rows: (root.fixture?.size ?? root.tileSize) === "3x3" ? 3 : 2
         spacing: 4
 
         Repeater {
-            model: (root.fixture.links ?? []).slice(0, tiles.rows * tiles.columns)
+            model: root.links.slice(0, tiles.rows * tiles.columns)
 
             Rectangle {
                 id: tile

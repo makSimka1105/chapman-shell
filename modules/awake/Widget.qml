@@ -9,6 +9,7 @@ Item {
     property var moduleData: ({})
     property string tileSize: "1x1"
     property var fixture: null
+    property bool bg: true
     readonly property bool active: fixture ? fixture.active : KeepAwake.active
 
     Loader {
@@ -21,6 +22,7 @@ Item {
         HomeTile {
             property string moduleId: root.moduleId
             tileSize: root.tileSize
+            bg: root.bg
             glyph: "󰅶"
             caption: "Awake"
             glyphColor: root.active ? Theme.accent : Theme.textDim
@@ -38,6 +40,7 @@ Item {
             remaining: root.fixture ? root.fixture.remaining : KeepAwake.remaining
             progress: root.fixture ? root.fixture.progress : KeepAwake.progress
             mode: root.fixture ? root.fixture.mode : KeepAwake.mode
+            bg: root.bg
             readOnly: root.fixture !== null
             onToggleRequested: KeepAwake.toggle()
             onTimerRequested: (duration, mode) => KeepAwake.startTimer(duration, mode)

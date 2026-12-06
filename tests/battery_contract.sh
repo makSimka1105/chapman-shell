@@ -236,12 +236,27 @@ actual_full=$(jq -r '.fullInMinutes' <<<"$value")
 ((actual_full >= expected_full - 2 && actual_full <= expected_full + 2)) || fail "time to full is $actual_full, expected about $expected_full"
 [[ $(jq -r '.lines[] | select(.title == "Time to full") | .value' <<<"$value") =~ ^[0-9]+\ h\ [0-9]+\ min$ ]] || fail "the time to full line is $(jq -r '.lines[] | select(.title == "Time to full") | .value' <<<"$value")"
 ok "time to full comes from the fresh charging rate: $actual_full minutes"
-[[ $(jq -r '[.usage[] | select(. < 0)] | length' <<<"$value") -gt 0 ]] || fail "no hour is marked as missing usage: $(jq -r '.usage' <<<"$value")"
-[[ $(jq -r '.usageIncomplete' <<<"$value") == true ]] || fail "the missing hours are not reported"
-[[ $(jq -r '[.usage[] | select(. >= 0)] | length' <<<"$value") -ge 1 ]] || fail "no hour carries recorded usage"
 missing=$(jq -r '[.usage[] | select(. < 0)] | length' <<<"$value")
 recorded=$(jq -r '[.usage[] | select(. >= 0)] | length' <<<"$value")
-expected_missing=$((24 - 10#$(date +%H) - 1))
+# the missing hours are the buckets that fall on the other calendar day than the fixture
+# report, so they follow the fixture range and not the wall clock hour the loop runs at
+expected_missing=$(python3 - "$value" "$work/chapman-usage.json" <<'PY'
+import datetime, json, sys
+state = json.loads(sys.argv[1])
+report = json.loads(open(sys.argv[2]).read())
+fetched = datetime.datetime.fromisoformat(report["fetched_at"].replace("Z", "+00:00"))
+day = fetched.astimezone().date()
+print(sum(1 for start in state["starts"]
+          if datetime.datetime.fromtimestamp(start).date() != day))
+PY
+)
+if [[ $expected_missing -gt 0 ]]; then
+    [[ $missing -gt 0 ]] || fail "no hour is marked as missing usage: $(jq -r '.usage' <<<"$value")"
+    [[ $(jq -r '.usageIncomplete' <<<"$value") == true ]] || fail "the missing hours are not reported"
+else
+    [[ $(jq -r '.usageIncomplete' <<<"$value") == false ]] || fail "hours are reported missing although the fixture covers them all"
+fi
+[[ $(jq -r '[.usage[] | select(. >= 0)] | length' <<<"$value") -ge 1 ]] || fail "no hour carries recorded usage"
 echo "   ${missing} hours without recorded usage (expected ${expected_missing}), ${recorded} with"
 [[ $missing == "$expected_missing" ]] || fail "hours before today are not the missing ones: ${missing} against ${expected_missing}"
 [[ $(jq -r '.usage | max' <<<"$value") -le 60 ]] || fail "usage minutes exceed the hourly cap: $(jq -r '.usage' <<<"$value")"

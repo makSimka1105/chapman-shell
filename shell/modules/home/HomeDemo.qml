@@ -1,22 +1,17 @@
 import QtQuick
-import "system" as System
+import "demo.js" as Demo
 
 QtObject {
-    property Component clock: Component { ClockFace {} }
-    property Component notifications: Component { System.NotificationsTile {} }
-    property Component settings: Component { System.SettingsLinksTile {} }
-
-    function demoComponent(id, variant, rest) {
-        if (id === "clock")
-            return !rest || variant === "with-date" || variant === "without-date" ? clock : null;
-        if (rest)
-            return null;
-        if (variant !== "2x2" && variant !== "3x3")
-            return null;
-        if (id === "notifications")
-            return notifications;
-        if (id === "settings")
-            return settings;
-        return null;
-    }
+    readonly property var providers: ({
+            clock: Demo.clock,
+            calendarClock: Demo.calendarClock,
+            calendar: Demo.calendar,
+            battery: Demo.battery,
+            wifi: Demo.wifi,
+            bluetooth: Demo.bluetooth,
+            media: Demo.media,
+            notifications: Demo.notifications,
+            usage: Demo.usage,
+            settings: Demo.settings
+        })
 }

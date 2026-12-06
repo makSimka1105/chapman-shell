@@ -1,0 +1,52 @@
+{
+  "one": {
+    "clock": [
+      {
+        "height": 14,
+        "cy": 22.5,
+        "cx": 28.5,
+        "width": 50
+      }
+    ],
+    "battery": [
+      {
+        "height": 34,
+        "cy": 22.5,
+        "cx": 31.5,
+        "width": 28
+      }
+    ],
+    "notifications": [
+      {
+        "height": 16,
+        "cy": 14.5,
+        "cx": 28.5,
+        "width": 16
+      },
+      {
+        "height": 7,
+        "cy": 42.0,
+        "cx": 28.0,
+        "width": 5
+      }
+    ],
+    "settings": [
+      {
+        "height": 15,
+        "cy": 13.0,
+        "cx": 29.0,
+        "width": 15
+      },
+      {
+        "height": 11,
+        "cy": 37.0,
+        "cx": 28.5,
+        "width": 42
+      }
+    ]
+  },
+  "restClock": {
+    "height": 13,
+    "width": 43
+  }
+}

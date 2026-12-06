@@ -295,7 +295,7 @@ ok "switching flag cleared after a rejected PUT, server unchanged"
 put_delay 0
 
 echo "== phase 13: layout and per-variant render report"
-expect '.variants | keys == ["1x1", "2x1", "2x2"]' "all three variants rendered"
+expect '.variants | keys_unsorted == ["1x1", "2x1", "2x2"]' "all three variants rendered in order"
 tiles=$(sandbox ipc island state | jq '[.tiles[]? | select(.id == "chapman/vpnbon")] | length' 2>/dev/null || true)
 [[ $tiles == 3 ]] || fail "expected three vpnbon tiles in the layout, got ${tiles:-none}"
 ok "three vpnbon tiles in the layout, one per variant"

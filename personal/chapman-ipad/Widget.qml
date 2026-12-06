@@ -10,6 +10,9 @@ Item {
 
     property string moduleId: ""
     property var moduleData: ({})
+    property var fixture: null
+    property bool bg: true
+    readonly property var status: root.fixture ?? Ipad
 
     readonly property real cellWidth: IslandConfig.data.home.cell?.width ?? 58
     readonly property real cellHeight: IslandConfig.data.home.cell?.height ?? 46
@@ -18,9 +21,11 @@ Item {
     readonly property int rows: Math.max(1, Math.round((height + cellGap) / (cellHeight + cellGap)))
     readonly property bool large: columns >= 2 && rows >= 2
     readonly property string sizeName: columns >= 3 && rows >= 3 ? "3x3" : "2x2"
-    readonly property color tint: !Ipad.known ? Theme.textDim : Ipad.connected ? Theme.accent : Ipad.outputOn ? Theme.warning : Theme.textDim
+    readonly property color tint: !root.status.known ? Theme.textDim : root.status.connected ? Theme.accent : root.status.outputOn ? Theme.warning : Theme.textDim
 
     function report() {
+        if (root.fixture)
+            return;
         Ipad.reportVariant(sizeName, Ipad.stateWord + " sunshine " + Ipad.sunshineWord);
         Ipad.reportIndicator(sizeName, Ipad.busy ? 1 : -1);
     }
@@ -29,7 +34,7 @@ Item {
     onLargeChanged: report()
 
     Connections {
-        target: Ipad
+        target: root.fixture ? null : Ipad
 
         function onStateWordChanged() {
             root.report();
@@ -56,11 +61,12 @@ Item {
             property string moduleId: root.moduleId
 
             tileSize: "1x1"
+            bg: root.bg
             glyph: "󰍺"
             caption: "iPad"
             glyphColor: root.tint
-            captionColor: Ipad.connected ? Theme.text : Theme.textDim
-            onClicked: Ipad.toggle()
+            captionColor: root.status.connected ? Theme.text : Theme.textDim
+            onClicked: if (!root.fixture) Ipad.toggle()
         }
     }
 
@@ -69,7 +75,7 @@ Item {
 
         Rectangle {
             radius: Tokens.radiusRow
-            color: Theme.card
+            color: root.bg ? Theme.card : "transparent"
 
             Column {
                 anchors.fill: parent
@@ -97,7 +103,7 @@ Item {
                         anchors.leftMargin: Tokens.spacingTight
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        text: Ipad.stateWord
+                        text: root.status.stateWord
                         color: root.tint
                         elide: Text.ElideRight
                         font.pixelSize: Tokens.fontCaption
@@ -107,7 +113,7 @@ Item {
 
                 Label {
                     width: parent.width
-                    text: "Sunshine " + Ipad.sunshineWord
+                    text: "Sunshine " + root.status.sunshineWord
                     color: Theme.textDim
                     elide: Text.ElideRight
                     font.pixelSize: Tokens.fontMicro
@@ -115,8 +121,8 @@ Item {
 
                 Label {
                     width: parent.width
-                    visible: Ipad.known && Ipad.outputOn
-                    text: Ipad.outputText
+                    visible: root.status.known && root.status.outputOn
+                    text: root.status.outputText
                     color: Theme.textDim
                     elide: Text.ElideRight
                     font.pixelSize: Tokens.fontMicro
@@ -139,18 +145,18 @@ Item {
                         width: (parent.width - parent.spacing) / 2
                         height: parent.height
                         radius: Tokens.radiusChip
-                        color: Ipad.connected ? Theme.accent : Theme.fill
+                        color: root.status.connected ? Theme.accent : Theme.fill
 
                         Label {
                             anchors.centerIn: parent
-                            text: Ipad.connected ? "Disconnect" : "Connect"
-                            color: Ipad.connected ? Theme.onAccent : Theme.onFill
+                            text: root.status.connected ? "Disconnect" : "Connect"
+                            color: root.status.connected ? Theme.onAccent : Theme.onFill
                             font.pixelSize: Tokens.fontMicro
                         }
 
                         MouseArea {
                             anchors.fill: parent
-                            enabled: !Ipad.busy
+                            enabled: !root.status.busy && !root.fixture
                             cursorShape: Qt.PointingHandCursor
                             onClicked: Ipad.toggle()
                         }
@@ -164,14 +170,14 @@ Item {
 
                         Label {
                             anchors.centerIn: parent
-                            text: Ipad.busy ? "Working" : "Reconnect"
+                            text: root.status.busy ? "Working" : "Reconnect"
                             color: Theme.text
                             font.pixelSize: Tokens.fontMicro
                         }
 
                         MouseArea {
                             anchors.fill: parent
-                            enabled: !Ipad.busy
+                            enabled: !root.status.busy && !root.fixture
                             cursorShape: Qt.PointingHandCursor
                             onClicked: Ipad.reconnect()
                         }
