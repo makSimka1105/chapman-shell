@@ -13,9 +13,13 @@ chapman-shell wallpaper add <path>...     copy images into the current theme's w
 chapman-shell wallpaper dir               print the current theme's wallpaper folder
 chapman-shell wallpaper remove <path>     move a wallpaper of the current theme to the trash
 chapman-shell reapply                     render the current theme again, glass if none
+chapman-shell appearance                  print the appearance schema
+chapman-shell appearance set <field> <value>...  change geometry or glass and render every target
+chapman-shell appearance reset            back to the shipped geometry and glass
 chapman-shell ipc <target> <fn>...        call the running shell over quickshell ipc
 """
 
+import copy
 import json
 import os
 import re
@@ -42,6 +46,36 @@ IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".bmp"}
 PLACEHOLDER = re.compile(r"\{\{([\w.]+)\}\}")
 SWATCHES = ["primary", "surface", "on_surface", "secondary", "tertiary", "error"]
 ZED_ALPHA_GAP = 0.12
+TEMPLATES = ROOT / "nix/templates"
+APPEARANCE_VERSION = 1
+APPEARANCE_SCHEMA = (
+    ("geometry.corner_radius", int, 0, 48),
+    ("geometry.gap", int, 0, 96),
+    ("geometry.struts.top", int, 0, 96),
+    ("geometry.struts.left", int, 0, 96),
+    ("geometry.struts.right", int, 0, 96),
+    ("geometry.struts.bottom", int, 0, 96),
+    ("geometry.border_width", int, 0, 8),
+    ("geometry.focus_ring_width", int, 0, 8),
+    ("glass.opacity", float, 0.2, 1.0),
+    ("glass.blur", bool, None, None),
+    ("glass.blur_radius", int, 0, 96),
+)
+APPEARANCE_DEFAULTS = {
+    "geometry": {
+        "corner_radius": 16,
+        "gap": 20,
+        "struts": {"top": 3, "left": 0, "right": 0, "bottom": 0},
+        "border_width": 0,
+        "focus_ring_width": 1,
+    },
+    "glass": {"opacity": 0.72, "blur": True, "blur_radius": 20},
+}
+COMPOSITOR_PROVIDERS = {"niri": {"reload": "niri msg action load-config-file"}}
+BUILTIN_TARGETS = {
+    "niri.kdl": {"template": TEMPLATES / "niri.kdl", "reload": COMPOSITOR_PROVIDERS["niri"]["reload"]},
+    "ghostty": {"template": TEMPLATES / "ghostty", "reload": "pkill -USR2 -f '^ghostty( |$)'"},
+}
 
 
 def theme_ids():
@@ -134,6 +168,91 @@ def terminal_from_palette(palette):
     }
 
 
+def appearance_dir():
+    return Path(os.environ.get("CHAPMAN_STATE") or Path.home() / ".local/state/chapman-shell")
+
+
+def appearance_file():
+    return appearance_dir() / "appearance.json"
+
+
+def typed(value, kind, low, high):
+    if kind is bool:
+        if isinstance(value, str):
+            return value.strip().lower() in ("1", "true", "yes", "on")
+        return bool(value)
+    number = float(value)
+    number = round(number) if kind is int else round(number, 2)
+    return max(low, min(high, number)) if low is not None else number
+
+
+def nested(data, path):
+    node = data
+    for part in path.split("."):
+        if not isinstance(node, dict) or part not in node:
+            return None
+        node = node[part]
+    return node
+
+
+def put(data, path, value):
+    parts = path.split(".")
+    node = data
+    for part in parts[:-1]:
+        node = node.setdefault(part, {})
+    node[parts[-1]] = value
+
+
+def theme_glass():
+    chosen = current().get("theme")
+    if chosen and chosen in theme_ids():
+        return load_theme(chosen).get("glass", {})
+    return {}
+
+
+def default_appearance(glass=None):
+    schema = copy.deepcopy(APPEARANCE_DEFAULTS)
+    glass = theme_glass() if glass is None else glass
+    if "opacity" in glass:
+        schema["glass"]["opacity"] = typed(glass["opacity"], float, 0.2, 1.0)
+    return schema
+
+
+def migrate_appearance(stored, glass=None):
+    schema = default_appearance(glass)
+    for path, kind, low, high in APPEARANCE_SCHEMA:
+        value = nested(stored, path)
+        if value is not None:
+            put(schema, path, typed(value, kind, low, high))
+    return schema
+
+
+def load_appearance(glass=None):
+    path = appearance_file()
+    if not path.exists():
+        return default_appearance(glass)
+    try:
+        stored = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return default_appearance(glass)
+    return migrate_appearance(stored if isinstance(stored, dict) else {}, glass)
+
+
+def save_appearance(schema):
+    path = appearance_file()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"schema_version": APPEARANCE_VERSION, **schema}, indent=2) + "\n")
+
+
+def appearance_values(schema):
+    geometry = {**schema["geometry"], "struts": dict(schema["geometry"]["struts"])}
+    geometry["border_rule"] = "off" if geometry["border_width"] == 0 else "on"
+    glass = dict(schema["glass"])
+    glass["blur"] = "true" if glass["blur"] else "false"
+    glass["opacity"] = f"{glass['opacity']:.2f}"
+    return {"schema_version": APPEARANCE_VERSION, "geometry": geometry, "glass": glass}
+
+
 def context(theme_id, theme, wallpaper):
     glass = dict(theme["glass"])
     glass["alpha"] = alpha_hex(glass["opacity"])
@@ -180,26 +299,69 @@ def render(template, values):
 
 
 def targets():
-    return json.loads(TARGETS.read_text()) if TARGETS.exists() else {}
+    merged = {name: dict(target) for name, target in BUILTIN_TARGETS.items()}
+    configured = json.loads(TARGETS.read_text()) if TARGETS.exists() else {}
+    for name, target in configured.items():
+        merged.setdefault(name, {}).update(target)
+    return merged
 
 
-def render_targets(values):
+def render_all(values):
+    rendered = []
     for name, target in targets().items():
         if not target.get("template"):
             continue
-        rendered = render(Path(target["template"]).read_text(), values)
-        path = Path(target.get("path") or STATE / name).expanduser()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        replace = target.get("replace")
-        if replace:
-            begin, end = replace
-            block = f"{begin}\n{rendered}\n{end}"
-            text = path.read_text() if path.exists() else ""
-            pattern = re.compile(re.escape(begin) + r".*?" + re.escape(end), re.S)
-            text = pattern.sub(block, text) if pattern.search(text) else text.rstrip("\n") + "\n\n" + block + "\n"
-            path.write_text(text)
+        rendered.append((name, target, render(Path(target["template"]).read_text(), values)))
+    return rendered
+
+
+def write_all(rendered):
+    saved = []
+    try:
+        for name, target, body in rendered:
+            path = Path(target.get("path") or STATE / name).expanduser()
+            previous = path.read_text() if path.exists() else None
+            replace = target.get("replace")
+            if replace:
+                begin, end = replace
+                block = f"{begin}\n{body}\n{end}"
+                text = previous or ""
+                pattern = re.compile(re.escape(begin) + r".*?" + re.escape(end), re.S)
+                body = pattern.sub(block, text) if pattern.search(text) else text.rstrip("\n") + "\n\n" + block + "\n"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(body)
+            saved.append((path, previous))
+    except OSError:
+        for path, previous in reversed(saved):
+            if previous is None:
+                path.unlink(missing_ok=True)
+            else:
+                path.write_text(previous)
+        raise
+
+
+def theme_values():
+    theme_id = current().get("theme") or DEFAULT_THEME
+    theme = load_theme(theme_id)
+    wallpaper = current().get("wallpaper") or next(iter(theme["wallpapers"]), "")
+    return context(theme_id, theme, wallpaper)
+
+
+def apply_appearance(schema):
+    path = appearance_file()
+    previous = path.read_text() if path.exists() else None
+    save_appearance(schema)
+    try:
+        values = theme_values()
+        values["appearance"] = appearance_values(schema)
+        write_all(render_all(values))
+    except Exception as error:
+        if previous is None:
+            path.unlink(missing_ok=True)
         else:
-            path.write_text(rendered)
+            path.write_text(previous)
+        sys.exit(f"chapman-shell: appearance rolled back, a template did not render: {error}")
+    run_targets(values)
 
 
 def run_targets(values):
@@ -215,11 +377,18 @@ def apply(theme_id, wallpaper=None):
     theme = load_theme(theme_id)
     wallpaper = wallpaper or next(iter(theme["wallpapers"]), "")
     STATE.mkdir(parents=True, exist_ok=True)
+    schema = load_appearance(theme.get("glass"))
     values = context(theme_id, theme, wallpaper)
+    values["appearance"] = appearance_values(schema)
+    try:
+        rendered = render_all(values)
+    except Exception as error:
+        sys.exit(f"chapman-shell: a theme template did not render, nothing was written: {error}")
+    save_appearance(schema)
+    write_all(rendered)
     COLORS.write_text(json.dumps(values, indent=2) + "\n")
     remembered = {**current().get("remembered", {}), theme_id: wallpaper}
     CURRENT.write_text(json.dumps({"theme": theme_id, "wallpaper": wallpaper, "remembered": remembered}) + "\n")
-    render_targets(values)
     run_targets(values)
 
 
@@ -433,6 +602,26 @@ def theme_command(args):
         sys.exit(__doc__.strip())
 
 
+def appearance_command(args):
+    if not args:
+        schema = load_appearance()
+        save_appearance(schema)
+        print(json.dumps({"schema_version": APPEARANCE_VERSION, **schema}, indent=2))
+    elif args[0] == "set" and len(args) >= 3 and len(args[1:]) % 2 == 0:
+        hints = {entry[0]: entry for entry in APPEARANCE_SCHEMA}
+        schema = load_appearance()
+        for path, value in zip(args[1::2], args[2::2]):
+            if path not in hints:
+                sys.exit(f"chapman-shell: unknown appearance field {path}")
+            _, kind, low, high = hints[path]
+            put(schema, path, typed(value, kind, low, high))
+        apply_appearance(schema)
+    elif args == ["reset"]:
+        apply_appearance(default_appearance())
+    else:
+        sys.exit(__doc__.strip())
+
+
 def wallpaper_command(args):
     if args == ["dir"]:
         print(wallpaper_dir(current_theme()))
@@ -455,6 +644,8 @@ def main(args):
         schemes_json()
     elif args == ["reapply"]:
         apply(current().get("theme", DEFAULT_THEME), current().get("wallpaper"))
+    elif args[:1] == ["appearance"]:
+        appearance_command(args[1:])
     elif args[:1] == ["ipc"] and len(args) >= 3:
         os.execvp("qs", ["qs", "-p", str(SHELL_DIR), "ipc", "call", *args[1:]])
     else:

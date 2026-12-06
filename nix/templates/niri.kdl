@@ -1,0 +1,72 @@
+overview {
+    zoom {{overview.zoom}}
+    backdrop-color "{{overview.backdrop_color}}"
+    workspace-shadow {
+        off
+    }
+}
+
+layout {
+    background-color "transparent"
+
+    gaps {{appearance.geometry.gap}}
+
+    struts {
+        top {{appearance.geometry.struts.top}}
+        left {{appearance.geometry.struts.left}}
+        right {{appearance.geometry.struts.right}}
+        bottom {{appearance.geometry.struts.bottom}}
+    }
+
+    focus-ring {
+        width {{appearance.geometry.focus_ring_width}}
+        active-color   "{{window.ring}}"
+        inactive-color "{{colors.outline}}"
+        urgent-color   "{{colors.error}}"
+    }
+
+    border {
+        {{appearance.geometry.border_rule}}
+        width {{appearance.geometry.border_width}}
+        active-color   "{{window.border_active}}"
+        inactive-color "{{window.border_inactive}}"
+        urgent-color   "{{colors.error}}"
+    }
+
+    shadow {
+        color "{{window.shadow}}"
+    }
+
+    tab-indicator {
+        active-color   "{{colors.primary}}"
+        inactive-color "#00000080"
+        urgent-color   "{{colors.error}}"
+    }
+
+    insert-hint {
+        color "{{colors.primary}}80"
+    }
+}
+
+recent-windows {
+    highlight {
+        active-color   "{{colors.primary_container}}"
+        urgent-color   "{{colors.error}}"
+    }
+}
+
+blur {
+    passes {{glass.blur_passes}}
+    offset {{glass.blur_offset}}
+    noise {{glass.blur_noise}}
+    saturation {{glass.blur_saturation}}
+}
+
+window-rule {
+    geometry-corner-radius {{appearance.geometry.corner_radius}}
+    clip-to-geometry true
+    draw-border-with-background false
+    background-effect {
+        blur {{appearance.glass.blur}}
+    }
+}
