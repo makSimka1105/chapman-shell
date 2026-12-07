@@ -179,6 +179,7 @@ FloatingWindow {
 
             anchors.fill: parent
             active: root.visible
+            asynchronous: true
             sourceComponent: Component {
                 CatalogPage {
                     anchors.fill: parent
