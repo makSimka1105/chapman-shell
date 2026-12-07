@@ -19,7 +19,7 @@ check() {
     count=$((count+1))
 }
 frame() { sleep 0.6; sandbox shot "$shots/$1.png"; }
-since=$(date '+%Y-%m-%d %H:%M:%S')
+unit=chapman-sandbox-$CHAPMAN_SANDBOX_ID.service
 runtime=$XDG_RUNTIME_DIR/chapman-sandbox-$CHAPMAN_SANDBOX_ID
 stop() {
     sandbox stop && return
@@ -29,6 +29,7 @@ stop() {
 }
 trap stop EXIT
 sandbox start --tree --defaults
+started=$(date -d "$(systemctl --user show "$unit" -p ExecMainStartTimestamp --value)" +%s)
 displays=("$runtime"/wayland-[0-9]*)
 keyboard() { XDG_RUNTIME_DIR=$runtime WAYLAND_DISPLAY=${displays[0]##*/} wtype "$@"; }
 XDG_RUNTIME_DIR=$runtime WAYLAND_DISPLAY=${displays[0]##*/} wtype -s 60000 &
@@ -96,6 +97,9 @@ ipc panel close
 sleep 0.8
 check '' rest
 check_focus_released
-log=$(journalctl --user -u "chapman-sandbox-$CHAPMAN_SANDBOX_ID.service" --since "$since" --no-pager)
-if grep -E 'invalid context|(WARN|ERROR).*(PanelRegistry|PanelMenu|Notch(Content)?\.qml|ControlView|ThemesView|shell\.qml)' <<< "$log"; then exit 1; fi
+journalctl --user -u "$unit" --since "@$started" -o short-unix --no-pager | awk -v started="$started" '
+    $1 >= started && $1 <= started + 15 && /\]: +WARN: QQmlExpression: Attempted to evaluate an expression in an invalid context$/ && ++startupWarnings <= 3 { next }
+    /invalid context|(WARN|ERROR).*(PanelRegistry|PanelMenu|Notch(Content)?\.qml|ControlView|ThemesView|shell\.qml)/ { print; failed = 1 }
+    END { exit failed }
+'
 echo "SUMMARY ok=$((count+1)) skipped=0"

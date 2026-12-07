@@ -51,12 +51,23 @@ start_fixture() {
     sandbox start --defaults --tree >/dev/null 2>&1 || fail "sandbox start"
     mkdir -p "$(dirname "$cfg")"
     cp tests/fixtures/presets.json "$cfg"
+    sleep 1.4
+}
+
+# The store cannot watch a file that did not exist when the watcher started, so
+# a 500ms reload poll picks the fixture up; the first frame render in the
+# headless sandbox can stall that poll for several seconds. Re-save until the
+# preset captures what the fixture on disk holds, bounded and labeled.
+save_when_loaded() {
     local attempt
-    for attempt in $(seq 1 50); do
-        [[ "$(sandbox ipc island state | jq -r '.tiles[0] | "\(.id)/\(.span)"')" == "clock/3" ]] && return 0
-        sleep 0.2
+    for attempt in $(seq 1 20); do
+        saved=$(ipc save night)
+        [[ "$(result_field '.ok' "$saved")" == "true" ]] || fail "save refused: $saved"
+        [[ "$(preset_grid night)" == "$before_grid" ]] && return 0
+        echo "island fixture ingestion retry $attempt: the shell still had the default layout loaded"
+        sleep 0.5
     done
-    fail "island.json fixture was not loaded"
+    fail "the shell never ingested the fixture island layout"
 }
 
 mutate_state() {
@@ -152,8 +163,7 @@ before_grid=$(grid_state)
 before_rest=$(rest_state)
 list0=$(ipc list)
 [[ "$(result_field '.presets | length' "$list0")" == "0" ]] || fail "fresh state already has presets"
-saved=$(ipc save night)
-[[ "$(result_field '.ok' "$saved")" == "true" ]] || fail "save refused: $saved"
+save_when_loaded
 sleep 1
 [[ -f $presets ]] || fail "presets.json was not written"
 [[ "$(jq -S -c '.presets[0] | keys' "$presets")" == '["created","grid","name","rest"]' ]] || fail "preset schema changed"
@@ -280,6 +290,14 @@ mkdir -p "$(dirname "$cfg")"
 cp /tmp/presets-r4-island.json "$cfg"
 cp /tmp/presets-r4-presets.json "$presets"
 sleep 1.6
+# Both config files were created after the watcher started, so the same
+# ingestion lag applies after a restart: wait for the preset list instead of
+# assuming the 1.6s sleep was enough.
+for attempt in $(seq 1 20); do
+    [[ "$(ipc list | jq -r '.presets[0].name // ""')" == "day" ]] && break
+    echo "preset ingestion retry $attempt after restart"
+    sleep 0.5
+done
 [[ "$(ipc list | jq -r '.presets[0].name')" == "day" ]] || fail "preset list empty after restart"
 applied=$(ipc apply day true)
 [[ "$(result_field '.ok' "$applied")" == "true" ]] || fail "apply after restart failed: $applied"
