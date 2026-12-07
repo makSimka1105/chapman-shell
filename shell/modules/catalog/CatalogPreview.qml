@@ -9,6 +9,8 @@ Item {
 
     required property var item
     property bool interactive: true
+    property real reservedWidth: -1
+    property real reservedHeight: -1
 
     readonly property bool rest: item ? item.rest : false
     readonly property real cellWidth: IslandConfig.data.home.cell?.width ?? 58
@@ -21,8 +23,8 @@ Item {
 
     signal clicked
 
-    width: rest ? (root.nativeRest ? Math.max(56, root.naturalWidth) : root.cellWidth) : (item.span ?? 1) * (cellWidth + gap) - gap
-    height: rest ? (root.nativeRest ? Math.max(36, root.naturalHeight) : root.cellHeight) : (item.rowSpan ?? 1) * (cellHeight + gap) - gap
+    width: root.rest ? (root.nativeRest ? Math.max(56, root.naturalWidth) : root.cellWidth) : (root.reservedWidth >= 0 ? root.reservedWidth : (item.span ?? 1) * (cellWidth + gap) - gap)
+    height: root.rest ? (root.nativeRest ? Math.max(36, root.naturalHeight) : root.cellHeight) : (root.reservedHeight >= 0 ? root.reservedHeight : (item.rowSpan ?? 1) * (cellHeight + gap) - gap)
 
     HomeWidgets {
         id: homeWidgets

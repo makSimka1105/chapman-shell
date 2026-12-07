@@ -55,52 +55,27 @@ FloatingWindow {
                     width: sheet.width
                     spacing: 6
 
-                    Label {
-                        x: 4
-                        text: modelData.title + " · " + modelData.category
-                        color: Theme.textDim
-                        font.pixelSize: Tokens.fontCaption
-                        font.weight: Font.DemiBold
-                    }
-
-                    function tallest(sizes) {
-                        let best = 0;
-                        for (const size of sizes) {
-                            const dims = size.split(":")[0].split("x").map(Number);
-                            best = Math.max(best, dims[1] * (root.cellHeight + root.gap) - root.gap);
-                        }
-                        return best;
-                    }
-
-                    Row {
-                        id: sizesRow
-
-                        spacing: 12
-                        height: kindBlock.tallest(kindBlock.modelData.sizes)
-
-                        Repeater {
-                            model: kindBlock.modelData.sizes
-
-                            Item {
-                                required property var modelData
-
-                                readonly property var dims: modelData.split(":")[0].split("x").map(Number)
-
-                                width: dims[0] * (root.cellWidth + root.gap) - root.gap
-                                height: sizesRow.height
-
-                                CatalogPreview {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: parent.dims[0] * (root.cellWidth + root.gap) - root.gap
-                                    height: parent.dims[1] * (root.cellHeight + root.gap) - root.gap
-                                    item: ({ kind: kindBlock.modelData, size: modelData, span: parent.dims[0], rowSpan: parent.dims[1], variant: modelData.split(":")[1] ?? "", rest: false })
-                                    interactive: false
-                                }
+                    CatalogSet {
+                        width: parent.width
+                        title: kindBlock.modelData.title + " · " + kindBlock.modelData.category
+                        titleColor: Theme.textDim
+                        titlePixelSize: Tokens.fontCaption
+                        tiles: {
+                            const tiles = [];
+                            for (const size of kindBlock.modelData.sizes) {
+                                const dims = size.split(":")[0].split("x").map(Number);
+                                tiles.push({ kind: kindBlock.modelData, size: size, span: dims[0], rowSpan: dims[1], variant: size.split(":")[1] ?? "", rest: false });
                             }
+                            return tiles;
                         }
+                        cellWidth: root.cellWidth
+                        cellHeight: root.cellHeight
+                        gap: root.gap
+                        interactive: false
                     }
 
                     Row {
+
                         visible: kindBlock.modelData.restVariant.length > 0
                         spacing: 12
 

@@ -17,6 +17,7 @@ state=$root/home/.local/state/chapman-shell
 shots=shots/catalog-demo-r10
 mkdir -p "$shots"
 sway() { SWAYSOCK=$(echo "$root"/sway-ipc.*.sock) "$root/msg" "$@"; }
+layout() { python3 tests/fixtures/catalog-fix-layout.py "$@"; }
 
 OK_COUNT=0
 SKIP_COUNT=0
@@ -346,9 +347,6 @@ sheet battery
 sandbox shot "$shots/battery-sheet.png"
 rect=$(window_rect chapman-contact-sheet) || fail "the contact sheet window is not mapped"
 read -r sx sy sx1 sy1 <<<"$rect"
-row_top=$((sy + 37))
-row_rows=$(for size in $battery_sizes; do echo "${size#*x}"; done | sort -n | tail -1)
-row_height=$(( row_rows * (46 + 8) - 8 ))
 validated_charge=0
 validated_low=0
 # the sheet used to draw the demo rings as one row of primitives; it now draws the real
@@ -387,17 +385,15 @@ probe_tile() {
         esac
     done
 }
-tile_x=$((sx + 16))
-for size in $battery_sizes; do
-    tile_w=$(( ${size%x*} * (58 + 8) - 8 ))
-    tile_h=$(( ${size#*x} * (46 + 8) - 8 ))
-    tile_y=$(( row_top + (row_height - tile_h) / 2 ))
+mapfile -t sheet_tiles < <(layout boxes battery "$sx" "$sy" 1000)
+[[ ${#sheet_tiles[@]} -eq $(wc -w <<<"$battery_sizes") ]] || fail "the battery sheet lays out ${#sheet_tiles[@]} tiles for the $battery_sizes sizes"
+for entry in "${sheet_tiles[@]}"; do
+    read -r size tile_x tile_y tile_x1 tile_y1 <<<"$entry"
     tones=$(jq -r --arg v "$size" '.[$v] | join(",")' <<<"$fixture")
-    if [[ -n $tones ]]; then probe_tile "$size" $tile_x $tile_y $tile_w $tile_h "$tones"; fi
-    tile_x=$(( tile_x + tile_w + 12 ))
+    if [[ -n $tones ]]; then probe_tile "$size" $tile_x $tile_y $(( tile_x1 - tile_x )) $(( tile_y1 - tile_y )) "$tones"; fi
 done
-rest_x=$((sx + 16))
-rest_y=$(( row_top + row_height + 6 ))
+read -r rest_x rest_y rest_x1 rest_y1 <<<"$(layout rest battery "$sx" "$sy" 1000)"
+row_height=$(( rest_y - sy - 39 - 6 ))
 for variant in $battery_rests; do
     tones=$(jq -r --arg v "$variant" '.[$v] | join(",")' <<<"$fixture")
     [[ -n $tones ]] || fail "the demo declares no battery tone for rest:$variant"
@@ -424,20 +420,17 @@ sheet chapman/vpnbon
 sandbox shot "$shots/vpnbon-sheet.png"
 rect=$(window_rect chapman-contact-sheet) || fail "the contact sheet window is not mapped"
 read -r sx sy sx1 sy1 <<<"$rect"
-row_top=$((sy + 37))
-row_height=$(( 3 * 54 - 8 ))
-tile_left=$((sx + 16))
-for entry in "1x1 ink 40" "2x1 red 30" "2x2 bright 100" "3x3 bright 20"; do
-    read -r size class want <<<"$entry"
-    tile_w=$(( ${size%x*} * 66 - 8 ))
-    tile_h=$(( ${size#*x} * 54 - 8 ))
-    tile_y=$(( row_top + (row_height - tile_h) / 2 ))
-    ink=$(frame "$shots/vpnbon-sheet.png" "$class" $tile_left $tile_y $(( tile_left + tile_w )) $(( tile_y + tile_h )) | jq -r '.count')
+mapfile -t vpn_tiles < <(layout boxes chapman/vpnbon "$sx" "$sy" 1000)
+for entry in "off 1x1 ink 40" "starting 2x1 red 30" "square 2x2 bright 100" "grid 3x3 bright 20"; do
+    read -r label size class want <<<"$entry"
+    rect_line=$(grep "^$size " <<<"$(printf '%s\n' "${vpn_tiles[@]}")") || true
+    [[ -n $rect_line ]] || fail "the vpnbon sheet has no $size tile: ${vpn_tiles[*]}"
+    read -r _ tile_left tile_y tile_x1 tile_y1 <<<"$rect_line"
+    ink=$(frame "$shots/vpnbon-sheet.png" "$class" $tile_left $tile_y $tile_x1 $tile_y1 | jq -r '.count')
     [[ $ink -ge $want ]] || fail "the vpnbon $size tile paints $ink px of $class, expected the $class state inside: $ink"
     ok "vpnbon $size tile paints $ink px of $class"
-    tile_left=$(( tile_left + tile_w + 12 ))
 done
-rest_top=$((row_top + row_height + 6))
+rest_top=$(layout rest chapman/vpnbon "$sx" "$sy" 1000 | cut -d' ' -f2)
 band=$(ink_band "$shots/vpnbon-sheet.png" "$sx" "$rest_top" $((sx + 200)) $(( rest_top + 36 )))
 [[ "$(jq -r '.found' <<<"$band")" == "true" ]] || fail "vpnbon rest row is empty: $band"
 band_width=$(jq -r '.width' <<<"$band")

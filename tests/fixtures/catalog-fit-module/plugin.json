@@ -1,0 +1,10 @@
+{
+  "id": "chapman/wrapfit",
+  "name": "Wrap fit module with a deliberately long name that has to wrap onto a second line in the catalog group title and then elide the rest away",
+  "version": "1.0.0",
+  "plugin_api": 1,
+  "surfaces": {
+    "widget": "./Widget.qml",
+    "demo": "./Demo.qml"
+  }
+}

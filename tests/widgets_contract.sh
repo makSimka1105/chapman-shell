@@ -19,7 +19,7 @@ sway() { SWAYSOCK=$(echo "$root"/sway-ipc.*.sock) "$root/msg" "$@"; }
 CELL_WIDTH=58
 CELL_HEIGHT=46
 CELL_GAP=8
-TILE_GAP=12
+TILE_GAP=8
 SHEET_MARGIN=16
 
 OK_COUNT=0
@@ -342,16 +342,16 @@ rect=$(window_rect chapman-contact-sheet) || fail "contact sheet is not mapped"
 read -r wx wy cx1 cy1 <<<"$rect"
 block=$(span "$shots/calendar-sheet.png" 0 $((wy + 15)) 400 $((wy + 32)))
 [[ "$(jq -r '.found' <<<"$block")" == "true" ]] || fail "catalog sheet has no calendar block, the module never registered: $block"
-row_top=$((wy + 35 + (CELL_HEIGHT + CELL_GAP) / 2))
+row_top=$((wy + 39))
 row_bottom=$((row_top + 2 * (CELL_HEIGHT + CELL_GAP) - CELL_GAP))
 day_x=$(tile_x "1x1 2x1 2x2" 1x1)
 mini_x=$(tile_x "1x1 2x1 2x2" 2x1)
 month_x=$(tile_x "1x1 2x1 2x2" 2x2)
-[[ $day_x -eq 16 && $mini_x -eq 86 && $month_x -eq 222 ]] || fail "calendar tiles are not where the sheet lays them out: $day_x $mini_x $month_x"
+[[ $day_x -eq 16 && $mini_x -eq 82 && $month_x -eq 214 ]] || fail "calendar tiles are not where the sheet lays them out: $day_x $mini_x $month_x"
 day=$(frame "$shots/calendar-sheet.png" bright $day_x $row_top $((day_x + 58)) $row_bottom)
 [[ "$(count_of "$day")" -ge 40 ]] || fail "1x1 calendar tile paints no date card: $day"
 [[ "$(widest "$day")" -le 34 ]] || fail "1x1 calendar tile is a generic title card, not a date glyph and day: $day"
-mini_y=$((row_top + 27))
+mini_y=$((row_top + 20))
 mini=$(frame "$shots/calendar-sheet.png" dim $mini_x $mini_y $((mini_x + 124)) $((mini_y + 46)))
 mini_bars=$(jq -r '[.clusters[] | select((.x1 - .x0) >= 8 and (.y1 - .y0) <= 6)] | length' <<<"$mini")
 [[ $mini_bars -ge 15 ]] || fail "2x1 calendar tile paints no month mini-grid bars: $mini"
@@ -372,20 +372,20 @@ header=$(frame "$shots/calendar-sheet.png" ink $month_x $((row_top + 24)) $((mon
 month_marks=$(frame "$shots/calendar-sheet.png" ink $month_x $((row_top - 10)) $((month_x + 124)) $((row_top + 90)))
 today_rings=$(jq -r '[.clusters[] | select((.x1 - .x0) >= 10 and (.x1 - .x0) <= 16 and (.y1 - .y0) >= 10 and (.y1 - .y0) <= 16)] | length' <<<"$month_marks")
 [[ $today_rings -eq 1 ]] || fail "2x2 calendar month does not ring exactly one today cell: $month_marks"
-ink=$(span "$shots/calendar-sheet.png" $day_x $row_top $((day_x + 58)) $row_bottom)
+ink=$(span "$shots/calendar-sheet.png" $day_x $row_top $((day_x + 58)) $((row_top + 46)))
 [[ "$(jq -r '.found' <<<"$ink")" == "true" ]] || fail "1x1 calendar tile is empty: $ink"
 top_gap=$(( $(jq -r '.y0' <<<"$ink") - row_top ))
-bottom_gap=$(( row_bottom - $(jq -r '.y1' <<<"$ink") ))
-[[ $top_gap -ge 15 ]] || fail "1x1 preview is not centred in its row, top gap ${top_gap}px: $ink"
-[[ $(( top_gap - bottom_gap )) -le 10 && $(( bottom_gap - top_gap )) -le 10 ]] || fail "1x1 preview is not centred in its row (top ${top_gap}px, bottom ${bottom_gap}px)"
-ok "calendar sheet: date card, ${mini_bars} mini-grid bars with ${calendar_rows} rows and weekend tones, month grid with header and one today ring, 1x1 ink centred with ${top_gap}px top and ${bottom_gap}px bottom gaps"
+bottom_gap=$(( row_top + 46 - $(jq -r '.y1' <<<"$ink") ))
+[[ $top_gap -ge 2 && $bottom_gap -ge 2 ]] || fail "1x1 preview paints over the tile edge (top ${top_gap}px, bottom ${bottom_gap}px): $ink"
+[[ $(( top_gap - bottom_gap )) -le 12 && $(( bottom_gap - top_gap )) -le 12 ]] || fail "1x1 preview is far off the tile centre (top ${top_gap}px, bottom ${bottom_gap}px)"
+ok "calendar sheet: date card, ${mini_bars} mini-grid bars with ${calendar_rows} rows and weekend tones, month grid with header and one today ring, 1x1 ink inside its tile with ${top_gap}px top and ${bottom_gap}px bottom gaps"
 
 echo "== phase 2: battery sheet, five states coexisting in the 3x3 tile"
 sheet battery 0
 sandbox shot "$shots/battery-sheet.png"
 rect=$(window_rect chapman-contact-sheet) || fail "contact sheet is not mapped"
 read -r wx wy cx1 cy1 <<<"$rect"
-row_top=$((wy + 35))
+row_top=$((wy + 39))
 wide_x=$(tile_x "$battery_sizes" 3x3)
 wide_width=$(tile_width 3x3)
 [[ $wide_x -gt 0 ]] || fail "battery sheet has no 3x3 tile"
@@ -433,7 +433,7 @@ for entry in awake:bright dnd:bright power:bright; do
     sandbox shot "$shots/$id-sheet.png"
     rect=$(window_rect chapman-contact-sheet) || fail "contact sheet is not mapped"
     read -r wx wy cx1 cy1 <<<"$rect"
-    row_top=$((wy + 35))
+    row_top=$((wy + 39))
     tone_ink=$(frame "$shots/$id-sheet.png" $tone 16 $row_top 346 $((row_top + 100)))
     dim_ink=$(frame "$shots/$id-sheet.png" dim 16 $row_top 346 $((row_top + 100)))
     [[ "$(count_of "$tone_ink")" -ge 60 ]] || fail "chapman/$id demo has no $tone state: $tone_ink"
@@ -450,7 +450,7 @@ sheet chapman/layout 0
 sandbox shot "$shots/layout-sheet.png"
 rect=$(window_rect chapman-contact-sheet) || fail "contact sheet is not mapped"
 read -r wx wy cx1 cy1 <<<"$rect"
-row_top=$((wy + 35))
+row_top=$((wy + 39))
 layout_bright=$(frame "$shots/layout-sheet.png" bright 16 $row_top 346 $((row_top + 100)))
 layout_dim=$(frame "$shots/layout-sheet.png" dim 16 $row_top 346 $((row_top + 100)))
 # the layout tile is the live widget: 1x1 and 2x1 paint the keyboard layout code, the 3x3

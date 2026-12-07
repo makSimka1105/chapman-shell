@@ -80,16 +80,23 @@ Item {
 
                         Label {
                             x: 4
+                            width: parent.width - 8
                             text: modelData.name
                             color: Theme.accent
                             font.pixelSize: Tokens.fontBody
                             font.weight: Font.DemiBold
+                            wrapMode: Text.WordWrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
                         }
 
                         CatalogGallery {
                             width: parent.width - 24
                             x: 12
                             tiles: modelData.tiles
+                            cellWidth: root.cellWidth
+                            cellHeight: root.cellHeight
+                            gap: root.gap
                         }
                     }
                 }
@@ -119,16 +126,23 @@ Item {
 
                         Label {
                             x: 4
+                            width: parent.width - 8
                             text: modelData.name
                             color: Theme.textDim
                             font.pixelSize: Tokens.fontBody
                             font.weight: Font.DemiBold
+                            wrapMode: Text.WordWrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
                         }
 
                         CatalogGallery {
                             width: parent.width - 24
                             x: 12
                             tiles: modelData.tiles
+                            cellWidth: root.cellWidth
+                            cellHeight: root.cellHeight
+                            gap: root.gap
                         }
                     }
                 }

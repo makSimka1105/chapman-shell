@@ -7,6 +7,9 @@ Column {
     id: root
 
     required property var tiles
+    required property real cellWidth
+    required property real cellHeight
+    required property real gap
 
     spacing: 18
 
@@ -25,35 +28,15 @@ Column {
     Repeater {
         model: root.sections
 
-        Column {
+        CatalogSet {
             required property var modelData
 
             width: root.width
-            spacing: 8
-
-            Label {
-                x: 4
-                text: modelData.kind.title
-                color: Theme.textDim
-                font.pixelSize: Tokens.fontBody
-                font.weight: Font.DemiBold
-            }
-
-            Row {
-                anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 14
-
-                Repeater {
-                    model: parent.parent.modelData.tiles
-
-                    CatalogPreview {
-                        required property var modelData
-
-                        anchors.verticalCenter: parent.verticalCenter
-                        item: modelData
-                    }
-                }
-            }
+            title: modelData.kind.title
+            tiles: modelData.tiles
+            cellWidth: root.cellWidth
+            cellHeight: root.cellHeight
+            gap: root.gap
         }
     }
 }
