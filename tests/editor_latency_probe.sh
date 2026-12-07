@@ -7,7 +7,10 @@ box=bin/chapman-sandbox
 $box start --tree --defaults
 ipc=() visible=()
 for ((i=1; i<=samples; i++)); do
-    [[ $($box ipc notch state) != *home* ]]
+    closing=$(date +%s%3N)
+    until [[ $($box ipc notch state) == rest ]]; do
+        (( $(date +%s%3N) - closing < 10000 )) || exit 1
+    done
     start=$(date +%s%3N)
     $box ipc editor open
     returned=$(date +%s%3N)
@@ -18,6 +21,7 @@ for ((i=1; i<=samples; i++)); do
     ipc+=("$((returned-start))")
     visible+=("$((seen-start))")
     printf 'sample %d IPC %d visible %d ms\n' "$i" "${ipc[-1]}" "${visible[-1]}"
+    $box ipc editor open
     $box ipc island edit false
     sleep 0.5
 done
