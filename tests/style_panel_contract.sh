@@ -128,16 +128,14 @@ click_at() {
     sandbox click "$1" "$2"
 }
 click_slider() {
-    local key=$1 permille=$2 filter=$3 attempt settle x y w h
-    for attempt in 1 2 3; do
-        read -r x y w h <<<"$(box $key-slider)"
-        click_at $((x + w * permille / 1000)) $((y + h / 2))
-        for settle in {1..20}; do
-            if jq -e "$filter" "$appearance" >/dev/null 2>&1; then
-                return 0
-            fi
-            sleep 0.1
-        done
+    local key=$1 permille=$2 filter=$3 settle x y w h
+    read -r x y w h <<<"$(box $key-slider)"
+    click_at $((x + w * permille / 1000)) $((y + h / 2))
+    for settle in {1..20}; do
+        if jq -e "$filter" "$appearance" >/dev/null 2>&1; then
+            return 0
+        fi
+        sleep 0.1
     done
     fail "the $key slider never moved the schema to $filter"
 }

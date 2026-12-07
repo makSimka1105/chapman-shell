@@ -74,10 +74,17 @@ Item {
         id: area
         anchors.fill: parent
         hoverEnabled: true
-        onPressed: mouse => root.update(mouse.x)
+        property real lastSceneX
+        onPressed: mouse => {
+            lastSceneX = mapToItem(null, mouse.x, mouse.y).x;
+            root.update(mouse.x);
+        }
         onPositionChanged: mouse => {
-            if (pressed)
-                root.update(mouse.x);
+            const sceneX = mapToItem(null, mouse.x, mouse.y).x;
+            if (!pressed || Math.abs(sceneX - lastSceneX) < 0.5)
+                return;
+            lastSceneX = sceneX;
+            root.update(mouse.x);
         }
     }
 }
