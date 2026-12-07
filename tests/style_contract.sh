@@ -26,8 +26,9 @@ stop
 sandbox start --tree --defaults
 since=$(date '+%Y-%m-%d %H:%M:%S')
 
-mkdir -p "$theme_state" "$home/.local/share/chapman-shell/themes/sand/wallpapers"
+mkdir -p "$theme_state" "$home/.local/share/chapman-shell/themes/sand/wallpapers" "$home/.config/chapman-shell"
 cp tests/fixtures/style-theme.json "$home/.local/share/chapman-shell/themes/sand/theme.json"
+printf '{"niri.kdl": {"reload": "true"}, "ghostty": {"reload": "true"}}\n' > "$home/.config/chapman-shell/targets.json"
 themed() { env HOME="$home" XDG_DATA_HOME= XDG_CONFIG_HOME= XDG_STATE_HOME= XDG_CACHE_HOME= bin/chapman-shell "$@"; }
 themed theme glass >/dev/null || fail "the fixture theme list does not apply glass"
 [[ $(jq -r .theme "$theme_state/current.json") == glass ]] || fail "glass is not the current theme"

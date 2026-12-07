@@ -21,6 +21,7 @@ chapman-shell ipc <target> <fn>...        call the running shell over quickshell
 
 import copy
 import json
+import math
 import os
 import re
 import shutil
@@ -182,6 +183,8 @@ def typed(value, kind, low, high):
             return value.strip().lower() in ("1", "true", "yes", "on")
         return bool(value)
     number = float(value)
+    if math.isnan(number):
+        raise ValueError("not a finite number")
     number = round(number) if kind is int else round(number, 2)
     return max(low, min(high, number)) if low is not None else number
 
@@ -215,7 +218,7 @@ def coerce(value, kind, low, high):
         return None
     try:
         return typed(value, kind, low, high)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
 
 
@@ -343,7 +346,7 @@ def snapshot(rendered):
     saved = []
     for name, target, _ in rendered:
         path = target_path(name, target)
-        saved.append((path, path.read_text() if path.exists() else None))
+        saved.append((path, path.read_bytes() if path.exists() else None))
     return saved
 
 
@@ -351,17 +354,19 @@ def restore(saved):
     failures = []
     for path, previous in reversed(saved):
         try:
+            if path.exists() and (previous is None or path.read_bytes() == previous):
+                continue
             if previous is None:
                 path.unlink(missing_ok=True)
             else:
-                path.write_text(previous)
+                path.write_bytes(previous)
         except OSError:
             failures.append(str(path))
     return failures
 
 
-def rollback(saved, schema_path, previous, reason):
-    failures = restore(saved) + restore([(schema_path, previous)])
+def rollback(saved, reason):
+    failures = restore(saved)
     detail = f", could not restore {', '.join(failures)}" if failures else ""
     sys.exit(f"chapman-shell: {reason}{detail}")
 
@@ -389,17 +394,16 @@ def theme_values():
 
 def apply_appearance(schema):
     path = appearance_file()
-    previous = path.read_text() if path.exists() else None
-    saved = []
+    saved = [(path, path.read_bytes() if path.exists() else None)]
     try:
         values = theme_values()
         values["appearance"] = appearance_values(schema)
         rendered = render_all(values)
-        saved = snapshot(rendered)
+        saved = saved + snapshot(rendered)
         save_appearance(schema)
         write_rendered(rendered)
     except Exception as error:
-        rollback(saved, path, previous, f"appearance rolled back, a target did not render or write: {error}")
+        rollback(saved, f"appearance rolled back, a target did not render or write: {error}")
     run_targets(values)
 
 
@@ -410,13 +414,14 @@ def run_targets(values):
         if target.get("reload"):
             done = subprocess.run(["sh", "-c", target["reload"]], capture_output=True, check=False, env=env)
             if done.returncode != 0:
-                failed.append(name)
+                detail = done.stderr.decode("utf-8", "replace").strip().splitlines()
+                failed.append(f"{name} (exit {done.returncode}): {detail[-1] if detail else 'no diagnostics'}")
         if target.get("hook"):
             done = subprocess.run([target["hook"], str(COLORS)], capture_output=True, check=False)
             if done.returncode != 0:
-                failed.append(name)
+                failed.append(f"{name} hook (exit {done.returncode})")
     if failed:
-        print(f"chapman-shell: rendered but did not reload: {', '.join(sorted(set(failed)))}", file=sys.stderr)
+        print("chapman-shell: rendered but did not reload: " + "; ".join(failed), file=sys.stderr)
 
 
 def apply(theme_id, wallpaper=None):
@@ -424,21 +429,20 @@ def apply(theme_id, wallpaper=None):
     wallpaper = wallpaper or next(iter(theme["wallpapers"]), "")
     STATE.mkdir(parents=True, exist_ok=True)
     schema = load_appearance(theme.get("glass"))
-    schema_path = appearance_file()
-    previous = schema_path.read_text() if schema_path.exists() else None
     values = context(theme_id, theme, wallpaper)
     values["appearance"] = appearance_values(schema)
-    saved = []
+    remembered = {**current().get("remembered", {}), theme_id: wallpaper}
+    guard = [(path, path.read_bytes() if path.exists() else None) for path in (appearance_file(), COLORS, CURRENT)]
+    saved = guard
     try:
         rendered = render_all(values)
-        saved = snapshot(rendered)
+        saved = guard + snapshot(rendered)
         save_appearance(schema)
         write_rendered(rendered)
         COLORS.write_text(json.dumps(values, indent=2) + "\n")
+        CURRENT.write_text(json.dumps({"theme": theme_id, "wallpaper": wallpaper, "remembered": remembered}) + "\n")
     except Exception as error:
-        rollback(saved, schema_path, previous, f"the theme was not applied, a target did not render or write: {error}")
-    remembered = {**current().get("remembered", {}), theme_id: wallpaper}
-    CURRENT.write_text(json.dumps({"theme": theme_id, "wallpaper": wallpaper, "remembered": remembered}) + "\n")
+        rollback(saved, f"the theme was not applied, a target did not render or write: {error}")
     run_targets(values)
 
 
@@ -667,6 +671,7 @@ def appearance_command(args):
             put(schema, path, typed(value, kind, low, high))
         apply_appearance(schema)
     elif args == ["reset"]:
+        load_appearance()
         apply_appearance(default_appearance())
     else:
         sys.exit(__doc__.strip())

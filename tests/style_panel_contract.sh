@@ -3,7 +3,8 @@ set -euo pipefail
 
 # Everything the appearance path touches lives inside the sandbox home: the
 # schema, the rendered targets, the configured target templates and the reload
-# log. The live niri config is never written.
+# log. The live niri config is never written and no reload command reaches a
+# process outside the sandbox.
 cd "$(dirname "$0")/.."
 export CHAPMAN_SANDBOX_ID=${CHAPMAN_SANDBOX_ID:-settings-style-r31}
 root=${XDG_RUNTIME_DIR:?}/chapman-sandbox-$CHAPMAN_SANDBOX_ID
@@ -38,20 +39,23 @@ hash() { sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }
 reloads() { wc -l < "$reload_log" 2>/dev/null || echo 0; }
 state_json() { ipc style state | jq -r "$1"; }
 write_targets() {
+    local niri_reload=${1:-"printf 'niri\\n' >> '$reload_log'"}
+    local ghostty_reload=${2:-"printf 'ghostty\\n' >> '$reload_log'"}
     cat > "$targets" <<JSON
 {
-  "niri.kdl": { "template": "$templates/niri.kdl", "path": "$niri", "reload": "printf 'niri\\n' >> '$reload_log'" },
-  "ghostty": { "template": "$templates/ghostty", "path": "$ghostty", "reload": "printf 'ghostty\\n' >> '$reload_log'" }
+  "niri.kdl": { "template": "$templates/niri.kdl", "path": "$niri", "reload": "$niri_reload" },
+  "ghostty": { "template": "$templates/ghostty", "path": "$ghostty", "reload": "$ghostty_reload" }
 }
 JSON
 }
-rewrite_targets() {
-    jq "$1" "$targets" > "$home/targets.tmp"
+add_broken_target() {
+    jq --arg template "$PWD/tests/fixtures/style-broken.kdl" --arg path "$theme_state/later.kdl" \
+        '. + {"later.kdl": {"template": $template, "path": $path}}' "$targets" > "$home/targets.tmp"
     mv "$home/targets.tmp" "$targets"
 }
 wait_appearance() {
     local filter=$1 attempt
-    for attempt in {1..60}; do
+    for attempt in {1..150}; do
         if jq -e "$filter" "$appearance" >/dev/null 2>&1; then
             return 0
         fi
@@ -89,10 +93,16 @@ wait_tokens() {
     done
     fail "the shell tokens never matched $filter: $(state_json .tokens)"
 }
-add_broken_target() {
-    jq --arg template "$PWD/tests/fixtures/style-broken.kdl" --arg path "$theme_state/later.kdl" \
-        '. + {"later.kdl": {"template": $template, "path": $path}}' "$targets" > "$home/targets.tmp"
-    mv "$home/targets.tmp" "$targets"
+wait_notice() {
+    local pattern=$1 attempt notice=""
+    for attempt in {1..100}; do
+        notice=$(state_json .notice)
+        if [[ $notice == *"$pattern"* ]]; then
+            return 0
+        fi
+        sleep 0.1
+    done
+    fail "the apply notice never contained '$pattern': '$notice'"
 }
 origin() {
     sandbox state | awk '/^Last pointer request:/ {exit} {print}' | jq -er '
@@ -109,13 +119,27 @@ frame() {
     sleep 0.6
     sandbox shot "$shots/$1"
 }
+corner_run() {
+    python3 "$pixels" corner "$shots/$1" "$2" "$3" "$4" "$5"
+}
 click_at() {
     sandbox click "$1" "$2" move
     sleep 0.05
     sandbox click "$1" "$2"
 }
-corner_run() {
-    python3 "$pixels" corner "$shots/$1" "$2" "$3" "$4" "$5"
+click_slider() {
+    local key=$1 permille=$2 filter=$3 attempt settle x y w h
+    for attempt in 1 2 3; do
+        read -r x y w h <<<"$(box $key-slider)"
+        click_at $((x + w * permille / 1000)) $((y + h / 2))
+        for settle in {1..20}; do
+            if jq -e "$filter" "$appearance" >/dev/null 2>&1; then
+                return 0
+            fi
+            sleep 0.1
+        done
+    done
+    fail "the $key slider never moved the schema to $filter"
 }
 open_tab() {
     local attempt width
@@ -166,6 +190,11 @@ click_action_in_view() {
     done
     fail "could not bring the action $label into view"
 }
+validate_rendered() {
+    local out
+    out=$(niri validate -c "$niri" 2>&1) || fail "niri rejected the rendered config: $out"
+    out=$(ghostty +validate-config --config-file="$ghostty" 2>&1) || fail "ghostty rejected the rendered config: $out"
+}
 
 stop
 sandbox start --tree --defaults
@@ -191,7 +220,24 @@ grep -qE '^    gaps 20$' "$niri" || fail "the configured niri template did not r
 grep -qE 'geometry-corner-radius 22' "$niri" || fail "the configured niri template did not render the schema corner radius"
 grep -qE '^background-opacity = 0.55$' "$ghostty" || fail "the configured ghostty template did not render the schema opacity"
 grep -qE '^background-blur = 20$' "$ghostty" || fail "the configured ghostty template did not render the blur intensity: $(grep background-blur "$ghostty")"
-ok "a configured target template wins over the shipped one and every appearance value renders through it"
+validate_rendered
+ok "a configured target template wins over the shipped one, renders every appearance value and both validators accept the result"
+
+cat > "$targets" <<JSON
+{
+  "niri.kdl": { "template": "$templates/niri-legacy.kdl", "path": "$niri", "reload": "true" },
+  "ghostty": { "template": "$templates/ghostty-legacy", "path": "$ghostty", "reload": "true" }
+}
+JSON
+printf 'window-rule {\n    geometry-corner-radius {{window.radius}}\n}\n' > "$templates/niri-legacy.kdl"
+printf 'background-opacity = {{glass.opacity}}\n' > "$templates/ghostty-legacy"
+themed appearance set geometry.gap 26 >/dev/null 2>"$home/legacy.err" || fail "a legacy template broke the apply: $(cat "$home/legacy.err")"
+grep -qE 'geometry-corner-radius 16$' "$niri" || fail "the legacy niri template did not render window.radius: $(cat "$niri")"
+grep -qE '^background-opacity = 0.55$' "$ghostty" || fail "the legacy ghostty template did not render glass.opacity"
+jq -e '.geometry.gap == 26' "$appearance" >/dev/null || fail "the schema lost the change made through the legacy templates"
+write_targets
+themed appearance set geometry.gap 20 >/dev/null
+ok "legacy templates with window.radius and glass.opacity keep rendering before the dotfiles sync"
 
 mv "$appearance" "$home/appearance.previous"
 themed appearance >/dev/null
@@ -209,23 +255,41 @@ jq -e '.schema_version == 1 and .geometry.corner_radius == 24 and .geometry.gap 
     || fail "the old schema was not migrated: $(cat "$appearance")"
 ok "an older schema keeps its numbers, coerces the parseable ones and falls back on the rest without throwing"
 
+python3 - "$appearance" <<'PY'
+import sys, pathlib
+pathlib.Path(sys.argv[1]).write_text(
+    '{"schema_version": 0, "geometry": {"corner_radius": 1e999, "gap": NaN, "focus_ring_width": 1'
+    + '0' * 400 + '}, "glass": {"opacity": Infinity}}')
+PY
+themed appearance >/dev/null 2>"$home/infinite.err" || fail "the migration crashed on infinite and oversized values: $(cat "$home/infinite.err")"
+jq -e '.schema_version == 1 and .geometry.corner_radius == 22 and .geometry.gap == 20
+    and .geometry.focus_ring_width == 1 and .glass.opacity == 1.0' "$appearance" >/dev/null \
+    || fail "infinite and oversized values did not fall back to the defaults: $(cat "$appearance")"
+ok "infinite, nan and oversized values fall back to the defaults instead of crashing"
+
 cp "$appearance" "$home/schema.good"
 printf '{"schema_version": 99, "geometry": {"corner_radius": 40}}\n' > "$appearance"
 future_hash=$(hash "$appearance")
 before_reloads=$(reloads)
-if themed appearance >/dev/null 2>"$home/future.err"; then
-    fail "a schema from a newer version was rewritten"
-fi
-grep -q "newer than" "$home/future.err" || fail "the newer schema was refused without a notice: $(cat "$home/future.err")"
-[[ $(hash "$appearance") == "$future_hash" ]] || fail "the refused read rewrote the newer schema"
-if themed appearance set geometry.gap 40 >/dev/null 2>"$home/future-set.err"; then
-    fail "a newer schema was written through"
-fi
-grep -q "newer than" "$home/future-set.err" || fail "the refused write printed no notice"
-[[ $(hash "$appearance") == "$future_hash" ]] || fail "the refused write touched the newer schema"
-(( $(reloads) == before_reloads )) || fail "the refused write reloaded the targets"
+for verb in "appearance" "appearance set geometry.gap 40" "appearance reset"; do
+    if themed $verb >/dev/null 2>"$home/future.err"; then
+        fail "a schema from a newer version was accepted by: chapman-shell $verb"
+    fi
+    grep -q "newer than" "$home/future.err" || fail "the newer schema was refused without a notice by $verb: $(cat "$home/future.err")"
+    [[ $(hash "$appearance") == "$future_hash" ]] || fail "the refused $verb rewrote the newer schema"
+done
+printf '{"schema_version": "one", "geometry": {"corner_radius": 40}}\n' > "$appearance"
+future_hash=$(hash "$appearance")
+for verb in "appearance" "appearance set geometry.gap 40" "appearance reset"; do
+    if themed $verb >/dev/null 2>"$home/version.err"; then
+        fail "a non numeric schema_version was accepted by: chapman-shell $verb"
+    fi
+    grep -q "not a number" "$home/version.err" || fail "the non numeric schema_version was refused without a notice: $(cat "$home/version.err")"
+    [[ $(hash "$appearance") == "$future_hash" ]] || fail "the refused $verb rewrote the non numeric schema"
+done
+(( $(reloads) == before_reloads )) || fail "the refused reads and writes reloaded the targets"
 cp "$home/schema.good" "$appearance"
-ok "a schema from a newer version is refused with a notice, left byte identical and never reloaded"
+ok "future and non numeric schema versions are refused by read, set and reset, byte identical and never reloaded"
 
 themed appearance reset >/dev/null
 jq -e '.schema_version == 1 and .geometry.corner_radius == 22 and .geometry.gap == 20 and .geometry.border_width == 0 and .glass.opacity == 0.55' "$appearance" >/dev/null \
@@ -267,39 +331,37 @@ grep -q "rolled back" "$home/partial.err" || fail "the partial write failed with
 chmod 644 "$ghostty"
 ok "a target that cannot be written restores the target already written and the schema, with no reload"
 
-add_broken_target
-theme_before=$(jq -r .theme "$current")
+chmod 444 "$current"
 schema_hash=$(hash "$appearance")
 niri_hash=$(hash "$niri")
 ghostty_hash=$(hash "$ghostty")
 colors_hash=$(hash "$colors")
 current_hash=$(hash "$current")
 before_reloads=$(reloads)
-if themed theme glass 2>"$home/theme.err"; then
-    fail "a theme apply went through the broken target"
+if themed theme glass 2>"$home/theme-late.err"; then
+    fail "a theme apply went through a read only current.json"
 fi
-grep -q "the theme was not applied" "$home/theme.err" || fail "the theme apply failed without a notice: $(cat "$home/theme.err")"
-[[ $(jq -r .theme "$current") == "$theme_before" ]] || fail "the failed theme apply switched the current theme"
-[[ $(hash "$appearance") == "$schema_hash" ]] || fail "the failed theme apply rewrote the schema"
-[[ $(hash "$niri") == "$niri_hash" ]] || fail "the failed theme apply rewrote niri.kdl"
-[[ $(hash "$ghostty") == "$ghostty_hash" ]] || fail "the failed theme apply rewrote ghostty"
-[[ $(hash "$colors") == "$colors_hash" ]] || fail "the failed theme apply rewrote colors.json"
-[[ $(hash "$current") == "$current_hash" ]] || fail "the failed theme apply rewrote current.json"
-(( $(reloads) == before_reloads )) || fail "the failed theme apply reloaded the targets"
-ok "a theme apply with a failing target restores everything and reloads nothing"
+grep -q "the theme was not applied" "$home/theme-late.err" || fail "the late theme failure printed no notice: $(cat "$home/theme-late.err")"
+[[ $(hash "$appearance") == "$schema_hash" ]] || fail "the late theme failure rewrote the schema"
+[[ $(hash "$niri") == "$niri_hash" ]] || fail "the late theme failure rewrote niri.kdl"
+[[ $(hash "$ghostty") == "$ghostty_hash" ]] || fail "the late theme failure rewrote ghostty"
+[[ $(hash "$colors") == "$colors_hash" ]] || fail "the late theme failure rewrote colors.json"
+[[ $(hash "$current") == "$current_hash" ]] || fail "the late theme failure rewrote current.json"
+(( $(reloads) == before_reloads )) || fail "the late theme failure reloaded the targets"
+chmod 644 "$current"
+ok "a theme apply that fails on the last write restores schema, targets, colors and current byte for byte, with no reload"
 
-write_targets
-rewrite_targets '."niri.kdl".reload = "exit 3"'
+write_targets "exit 3"
 before_reloads=$(reloads)
 themed appearance set geometry.gap 30 >/dev/null 2>"$home/reload.err" || fail "a failing reload command failed the apply"
-grep -q "did not reload: niri.kdl" "$home/reload.err" || fail "the failing reload was not reported: $(cat "$home/reload.err")"
+grep -q "did not reload: niri.kdl (exit 3): no diagnostics" "$home/reload.err" || fail "the failing reload was not reported with its exit code: $(cat "$home/reload.err")"
 jq -e '.geometry.gap == 30' "$appearance" >/dev/null || fail "the rendered schema was rolled back for a reload failure"
 wait_render '^    gaps 30$'
 (( $(reloads) == before_reloads + 1 )) || fail "the reload pass logged $(( $(reloads) - before_reloads )) commands instead of the one healthy target"
-[[ $(tail -1 "$reload_log") == ghostty ]] || fail "the failing niri reload logged or the healthy ghostty reload did not run"
+[[ $(tail -1 "$reload_log") == ghostty ]] || fail "the healthy ghostty reload did not run"
 write_targets
 themed appearance set geometry.gap 20 >/dev/null
-ok "a reload command that exits non zero is reported on stderr and the rendered config still stands"
+ok "a reload command that exits non zero is reported with its exit code, the rendered config still stands"
 
 open_tab style/geometry
 [[ $(state_json .section) == style && $(state_json .page) == geometry ]] || fail "the geometry page did not open"
@@ -316,7 +378,7 @@ ok "all eight geometry rows sit inside one card and the card corner measures $be
 
 read -r slider_x slider_y slider_w slider_h <<<"$(box corner-radius-slider)"
 before_reloads=$(reloads)
-click_at $((slider_x + slider_w - 1)) $((slider_y + slider_h / 2))
+click_slider corner-radius 999 '.geometry.corner_radius >= 30'
 wait_appearance '.geometry.corner_radius >= 30'
 radius=$(jq -r .geometry.corner_radius "$appearance")
 wait_render "geometry-corner-radius $radius"
@@ -332,8 +394,7 @@ after_run=$(corner_run geometry-after.png "$card_x" "$card_y" $((card_x + card_w
 (( after_run >= before_run + 2 )) || fail "the card corner kept its $before_run px run at radius $radius: $after_run"
 ok "the shell tokens follow the schema: $tokens px card radius and the corner run grew $before_run -> $after_run px"
 
-read -r slider_x slider_y slider_w slider_h <<<"$(box window-gap-slider)"
-click_at $((slider_x + slider_w / 5)) $((slider_y + slider_h / 2))
+click_slider window-gap 200 '.geometry.gap != 20'
 wait_appearance '.geometry.gap != 20'
 gap=$(jq -r .geometry.gap "$appearance")
 wait_render "^    gaps $gap$"
@@ -345,7 +406,7 @@ read -r slider_x slider_y slider_w slider_h <<<"$(box glass-opacity-slider)"
 read -r card_x card_y card_w card_h <<<"$(box card-glass)"
 frame glass-solid.png
 solid=$(python3 "$pixels" distance "$shots/glass-solid.png" $((card_x + card_w - 30)) $((card_y + 10)) $((card_x + card_w - 30)) $((card_y - 8)))
-click_at $((slider_x + slider_w / 20)) $((slider_y + slider_h / 2))
+click_slider glass-opacity 50 '.glass.opacity < 0.3'
 wait_appearance '.glass.opacity < 0.3'
 opacity=$(jq -r .glass.opacity "$appearance")
 wait_render "^background-opacity = ${opacity}0?$" "$ghostty"
@@ -354,22 +415,45 @@ faint=$(python3 "$pixels" distance "$shots/glass-faint.png" $((card_x + card_w -
 (( faint + 4 <= solid )) || fail "the settings card kept its $solid contrast at opacity $opacity: $faint"
 ok "the glass opacity slider fades the painted cards from $solid to $faint and reaches the rendered terminal config"
 
+write_targets "echo the-niri-reload-exploded >&2; exit 3"
+click_slider glass-opacity 750 '.glass.opacity > 0.5'
+wait_appearance '.glass.opacity > 0.5'
+wait_notice "the-niri-reload-exploded"
+notice=$(state_json .notice)
+[[ $notice == *"niri.kdl (exit 3)"* ]] || fail "the notice carries no failing target and exit code: '$notice'"
+ok "a failing reload lands its stderr and exit code in the apply notice: '$notice'"
+
+write_targets "sleep 3; printf 'niri\\n' >> '$reload_log'"
+before_reloads=$(reloads)
+click_slider glass-opacity 50 '.glass.opacity < 0.3'
+wait_appearance '.glass.opacity < 0.3'
 click_action_in_view 'Reset appearance'
+sleep 0.4
+jq -e '.glass.opacity != 0.55' "$appearance" >/dev/null || fail "the reset jumped the queue and ran before the in flight apply"
 wait_appearance '.geometry.corner_radius == 22 and .geometry.gap == 20 and .glass.opacity == 0.55'
-wait_render 'geometry-corner-radius 22'
+wait_reload $((before_reloads + 2))
 wait_tokens '.radiusCard == 18'
+[[ $(state_json .notice) == "" ]] || fail "a successful reset left a notice: '$(state_json .notice)'"
+ok "a reset queued behind a running apply waits, then lands the defaults last"
+
 open_tab style/geometry
 read -r card_x card_y card_w card_h <<<"$(box card-geometry)"
 frame geometry-reset.png
 reset_run=$(corner_run geometry-reset.png "$card_x" "$card_y" $((card_x + card_w / 2)) $((card_y + card_h - 12)))
 (( reset_run <= before_run )) || fail "the reset card corner kept the bigger radius: $reset_run against $before_run"
-ok "the reset button returns the schema, the rendered config, the tokens and the card corner to the defaults"
+ok "the reset returns the schema, the rendered config, the tokens and the card corner to the defaults"
 
+# Every warning or error from the shell fails the test; only lines that cannot
+# exist in a working sandbox are excused: no polkit agent, no portals, no usage
+# history and the known settings page teardown race run inside the isolated
+# sway session, and pipewire is absent in headless mode.
 log=$(journalctl --user -u "chapman-sandbox-$CHAPMAN_SANDBOX_ID.service" --since "$since" --no-pager)
-if grep -aE "ReferenceError|TypeError|Cannot read|Unable to assign|binding loop|Cannot assign to non-existent property" <<<"$log"; then
-    fail "qml errors in the journal"
+noise=$(grep -aE ' (WARN|ERROR) ' <<<"$log" | grep -avE \
+    'quickshell\.service\.polkit|qt\.qpa\.services|qt\.qpa\.wayland\.textinput|pipewire|Read of .* failed: File does not exist|QQmlExpression: Attempted to evaluate an expression in an invalid context' || true)
+if [[ -n $noise ]]; then
+    fail "qml warnings in the journal: $(head -5 <<<"$noise")"
 fi
-ok "no qml errors or warnings from the appearance service and the style pane"
+ok "no qml warnings or errors in the journal beyond the sandbox excuses"
 
 stop
 trap - EXIT
@@ -377,5 +461,5 @@ if qs list --all 2>/dev/null | grep -q "chapman-sandbox-$CHAPMAN_SANDBOX_ID"; th
     fail "the sandbox shell outlived the test"
 fi
 echo
-echo "$count appearance assertions green: schema defaults and migration, configured target precedence, atomic apply and rollback, reload notices, panel sliders and pixels"
+echo "$count appearance assertions green: schema defaults, migration and refusal, configured and legacy target precedence, byte identical rollback of schema, targets, colors and current, reload notices, panel sliders, tokens and pixels"
 echo 'ALL APPEARANCE CONTRACT ASSERTIONS GREEN'

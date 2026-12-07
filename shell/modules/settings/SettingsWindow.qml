@@ -298,6 +298,7 @@ FloatingWindow {
                 spacing: Settings.get("style.spacing") ?? 1,
                 radius: Settings.get("style.radius") ?? 1,
                 motion: IslandConfig.get("motion.speed") ?? 1,
+                notice: Appearance.notice,
                 tokens: {
                     spacingMedium: Tokens.spacingMedium,
                     radiusCard: Tokens.radiusCard,
