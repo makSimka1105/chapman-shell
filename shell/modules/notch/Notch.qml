@@ -41,9 +41,9 @@ Item {
     readonly property real widest: Math.max(restWidth, homeSize.width, notificationSize.width, content.control.implicitWidth, content.themes.implicitWidth, content.searchView.implicitWidth)
     readonly property size goal: mode === "menu" ? Qt.size(content.menu.implicitWidth, content.menu.implicitHeight) : mode === "control" ? Qt.size(content.control.implicitWidth, content.control.implicitHeight) : mode === "themes" ? Qt.size(content.themes.implicitWidth, content.themes.implicitHeight) : mode === "search" ? Qt.size(content.searchView.implicitWidth, content.searchView.implicitHeight) : sizes[mode]
 
-    readonly property int morphDuration: Tokens.durationSlow
+    readonly property int squashDuration: Tokens.durationSlow
     readonly property bool hoverOpen: IslandConfig.data.behavior.hoverOpen
-    property real radius: motion.currentTopLeftRadius
+    property real radius: radii[mode]
     property real squash: 1
     // Light themes float as a detached island; dark themes stay as a notch.
     property real detach: state === "search" || Theme.light ? 1 : 0
@@ -112,27 +112,9 @@ Item {
         state = "rest";
     }
 
-    width: motion.currentWidth
-    height: motion.currentHeight
+    width: goal.width
+    height: goal.height
     onModeChanged: if (IslandConfig.data.motion.squash) squashAnimation.restart()
-
-    readonly property var motionTarget: ({
-            width: goal.width,
-            height: goal.height,
-            offsetAlong: 0,
-            offsetCross: 0,
-            topLeftRadius: radii[mode],
-            topRightRadius: radii[mode],
-            bottomLeftRadius: radii[mode],
-            bottomRightRadius: radii[mode]
-        })
-
-    onMotionTargetChanged: motion.setTarget(motionTarget)
-    Component.onCompleted: motion.snapTo(motionTarget)
-
-    VectorSpringMotion {
-        id: motion
-    }
 
     Behavior on detach {
         NumberAnimation {
@@ -149,14 +131,14 @@ Item {
             target: root
             property: "squash"
             to: 0.9
-            duration: root.morphDuration / 3
+            duration: root.squashDuration / 3
             easing.type: Easing.OutQuad
         }
         NumberAnimation {
             target: root
             property: "squash"
             to: 1
-            duration: root.morphDuration * 2 / 3
+            duration: root.squashDuration * 2 / 3
             easing.type: Easing.OutBack
             easing.overshoot: Tokens.overshootStrong
         }
