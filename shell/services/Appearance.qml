@@ -11,7 +11,7 @@ Singleton {
     readonly property var defaults: ({
         schema_version: 1,
         geometry: {
-            corner_radius: 16,
+            corner_radius: 22,
             gap: 20,
             struts: { top: 3, left: 0, right: 0, bottom: 0 },
             border_width: 0,
@@ -22,6 +22,7 @@ Singleton {
 
     property var stored: ({})
     property var edits: ({})
+    property bool resetPending: false
     property string notice: ""
 
     readonly property var data: {
@@ -60,7 +61,13 @@ Singleton {
     }
 
     function reset() {
+        applyTimer.stop();
         root.edits = ({});
+        if (process.running) {
+            root.resetPending = true;
+            return;
+        }
+        root.resetPending = false;
         run(["appearance", "reset"]);
     }
 
@@ -112,8 +119,11 @@ Singleton {
             id: diagnostics
         }
         onExited: code => {
-            root.notice = code === 0 ? "" : (diagnostics.text.trim() || "Appearance apply failed");
+            const message = diagnostics.text.trim();
+            root.notice = code === 0 ? message : (message || "Appearance apply failed");
             store.reload();
+            if (root.resetPending)
+                root.reset();
         }
     }
 }

@@ -63,7 +63,7 @@ APPEARANCE_SCHEMA = (
 )
 APPEARANCE_DEFAULTS = {
     "geometry": {
-        "corner_radius": 16,
+        "corner_radius": 22,
         "gap": 20,
         "struts": {"top": 3, "left": 0, "right": 0, "bottom": 0},
         "border_width": 0,
@@ -74,7 +74,7 @@ APPEARANCE_DEFAULTS = {
 COMPOSITOR_PROVIDERS = {"niri": {"reload": "niri msg action load-config-file"}}
 BUILTIN_TARGETS = {
     "niri.kdl": {"template": TEMPLATES / "niri.kdl", "reload": COMPOSITOR_PROVIDERS["niri"]["reload"]},
-    "ghostty": {"template": TEMPLATES / "ghostty", "reload": "pkill -USR2 -f '^ghostty( |$)'"},
+    "ghostty": {"template": TEMPLATES / "ghostty", "reload": "pkill -USR2 -f '^ghostty( |$)' || true"},
 }
 
 
@@ -210,20 +210,30 @@ def theme_glass():
     return {}
 
 
+def coerce(value, kind, low, high):
+    if value is None:
+        return None
+    try:
+        return typed(value, kind, low, high)
+    except (TypeError, ValueError):
+        return None
+
+
 def default_appearance(glass=None):
     schema = copy.deepcopy(APPEARANCE_DEFAULTS)
     glass = theme_glass() if glass is None else glass
-    if "opacity" in glass:
-        schema["glass"]["opacity"] = typed(glass["opacity"], float, 0.2, 1.0)
+    opacity = coerce(glass.get("opacity"), float, 0.2, 1.0)
+    if opacity is not None:
+        schema["glass"]["opacity"] = opacity
     return schema
 
 
 def migrate_appearance(stored, glass=None):
     schema = default_appearance(glass)
     for path, kind, low, high in APPEARANCE_SCHEMA:
-        value = nested(stored, path)
+        value = coerce(nested(stored, path), kind, low, high)
         if value is not None:
-            put(schema, path, typed(value, kind, low, high))
+            put(schema, path, value)
     return schema
 
 
@@ -235,7 +245,14 @@ def load_appearance(glass=None):
         stored = json.loads(path.read_text())
     except (OSError, ValueError):
         return default_appearance(glass)
-    return migrate_appearance(stored if isinstance(stored, dict) else {}, glass)
+    if not isinstance(stored, dict):
+        return default_appearance(glass)
+    version = stored.get("schema_version", 0)
+    if isinstance(version, bool) or not isinstance(version, int):
+        sys.exit("chapman-shell: the appearance schema_version is not a number, the file is left as is")
+    if version > APPEARANCE_VERSION:
+        sys.exit(f"chapman-shell: appearance schema_version {version} is newer than {APPEARANCE_VERSION}, the file is left as is")
+    return migrate_appearance(stored, glass)
 
 
 def save_appearance(schema):
@@ -247,9 +264,12 @@ def save_appearance(schema):
 def appearance_values(schema):
     geometry = {**schema["geometry"], "struts": dict(schema["geometry"]["struts"])}
     geometry["border_rule"] = "off" if geometry["border_width"] == 0 else "on"
+    blur = schema["glass"]["blur"]
+    radius = schema["glass"]["blur_radius"]
     glass = dict(schema["glass"])
-    glass["blur"] = "true" if glass["blur"] else "false"
-    glass["opacity"] = f"{glass['opacity']:.2f}"
+    glass["blur"] = "true" if blur else "false"
+    glass["blur_intensity"] = str(radius) if blur and radius > 0 else "false"
+    glass["opacity"] = f"{schema['glass']['opacity']:.2f}"
     return {"schema_version": APPEARANCE_VERSION, "geometry": geometry, "glass": glass}
 
 
@@ -315,29 +335,49 @@ def render_all(values):
     return rendered
 
 
-def write_all(rendered):
+def target_path(name, target):
+    return Path(target.get("path") or STATE / name).expanduser()
+
+
+def snapshot(rendered):
     saved = []
-    try:
-        for name, target, body in rendered:
-            path = Path(target.get("path") or STATE / name).expanduser()
-            previous = path.read_text() if path.exists() else None
-            replace = target.get("replace")
-            if replace:
-                begin, end = replace
-                block = f"{begin}\n{body}\n{end}"
-                text = previous or ""
-                pattern = re.compile(re.escape(begin) + r".*?" + re.escape(end), re.S)
-                body = pattern.sub(block, text) if pattern.search(text) else text.rstrip("\n") + "\n\n" + block + "\n"
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(body)
-            saved.append((path, previous))
-    except OSError:
-        for path, previous in reversed(saved):
+    for name, target, _ in rendered:
+        path = target_path(name, target)
+        saved.append((path, path.read_text() if path.exists() else None))
+    return saved
+
+
+def restore(saved):
+    failures = []
+    for path, previous in reversed(saved):
+        try:
             if previous is None:
                 path.unlink(missing_ok=True)
             else:
                 path.write_text(previous)
-        raise
+        except OSError:
+            failures.append(str(path))
+    return failures
+
+
+def rollback(saved, schema_path, previous, reason):
+    failures = restore(saved) + restore([(schema_path, previous)])
+    detail = f", could not restore {', '.join(failures)}" if failures else ""
+    sys.exit(f"chapman-shell: {reason}{detail}")
+
+
+def write_rendered(rendered):
+    for name, target, body in rendered:
+        path = target_path(name, target)
+        replace = target.get("replace")
+        if replace:
+            begin, end = replace
+            block = f"{begin}\n{body}\n{end}"
+            text = path.read_text() if path.exists() else ""
+            pattern = re.compile(re.escape(begin) + r".*?" + re.escape(end), re.S)
+            body = pattern.sub(block, text) if pattern.search(text) else text.rstrip("\n") + "\n\n" + block + "\n"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body)
 
 
 def theme_values():
@@ -350,27 +390,33 @@ def theme_values():
 def apply_appearance(schema):
     path = appearance_file()
     previous = path.read_text() if path.exists() else None
-    save_appearance(schema)
+    saved = []
     try:
         values = theme_values()
         values["appearance"] = appearance_values(schema)
-        write_all(render_all(values))
+        rendered = render_all(values)
+        saved = snapshot(rendered)
+        save_appearance(schema)
+        write_rendered(rendered)
     except Exception as error:
-        if previous is None:
-            path.unlink(missing_ok=True)
-        else:
-            path.write_text(previous)
-        sys.exit(f"chapman-shell: appearance rolled back, a template did not render: {error}")
+        rollback(saved, path, previous, f"appearance rolled back, a target did not render or write: {error}")
     run_targets(values)
 
 
 def run_targets(values):
     env = {**os.environ, "CHAPMAN_VARIANT": values.get("variant", "dark")}
-    for target in targets().values():
+    failed = []
+    for name, target in targets().items():
         if target.get("reload"):
-            subprocess.run(["sh", "-c", target["reload"]], capture_output=True, check=False, env=env)
+            done = subprocess.run(["sh", "-c", target["reload"]], capture_output=True, check=False, env=env)
+            if done.returncode != 0:
+                failed.append(name)
         if target.get("hook"):
-            subprocess.run([target["hook"], str(COLORS)], capture_output=True, check=False)
+            done = subprocess.run([target["hook"], str(COLORS)], capture_output=True, check=False)
+            if done.returncode != 0:
+                failed.append(name)
+    if failed:
+        print(f"chapman-shell: rendered but did not reload: {', '.join(sorted(set(failed)))}", file=sys.stderr)
 
 
 def apply(theme_id, wallpaper=None):
@@ -378,15 +424,19 @@ def apply(theme_id, wallpaper=None):
     wallpaper = wallpaper or next(iter(theme["wallpapers"]), "")
     STATE.mkdir(parents=True, exist_ok=True)
     schema = load_appearance(theme.get("glass"))
+    schema_path = appearance_file()
+    previous = schema_path.read_text() if schema_path.exists() else None
     values = context(theme_id, theme, wallpaper)
     values["appearance"] = appearance_values(schema)
+    saved = []
     try:
         rendered = render_all(values)
+        saved = snapshot(rendered)
+        save_appearance(schema)
+        write_rendered(rendered)
+        COLORS.write_text(json.dumps(values, indent=2) + "\n")
     except Exception as error:
-        sys.exit(f"chapman-shell: a theme template did not render, nothing was written: {error}")
-    save_appearance(schema)
-    write_all(rendered)
-    COLORS.write_text(json.dumps(values, indent=2) + "\n")
+        rollback(saved, schema_path, previous, f"the theme was not applied, a target did not render or write: {error}")
     remembered = {**current().get("remembered", {}), theme_id: wallpaper}
     CURRENT.write_text(json.dumps({"theme": theme_id, "wallpaper": wallpaper, "remembered": remembered}) + "\n")
     run_targets(values)

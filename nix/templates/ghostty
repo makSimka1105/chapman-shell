@@ -21,5 +21,4 @@ palette = 13={{terminal.palette.13}}
 palette = 14={{terminal.palette.14}}
 palette = 15={{terminal.palette.15}}
 background-opacity = {{appearance.glass.opacity}}
-background-blur = {{appearance.glass.blur}}
-background-blur-radius = {{appearance.glass.blur_radius}}
+background-blur = {{appearance.glass.blur_intensity}}

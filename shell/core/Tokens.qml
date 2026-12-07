@@ -8,7 +8,7 @@ Singleton {
     readonly property real cornerRadius: Math.max(0, Appearance.value("geometry.corner_radius"))
     readonly property real windowGap: Math.max(0, Appearance.value("geometry.gap"))
     readonly property real glassOpacity: Appearance.value("glass.opacity")
-    readonly property real radiusScale: Math.max(0.2, Math.min(3, cornerRadius / 16))
+    readonly property real radiusScale: Math.max(0.2, Math.min(3, cornerRadius / 22))
     readonly property real gapScale: Math.max(0.2, Math.min(4, windowGap / 20))
 
     readonly property real styleSpacing: Math.max(0.8, Math.min(5.6, Settings.get("style.spacing") ?? 1)) * gapScale
