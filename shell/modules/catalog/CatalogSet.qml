@@ -11,6 +11,8 @@ Column {
     required property var tiles
     required property real cellWidth
     required property real cellHeight
+    property real viewportTop: 0
+    property real viewportHeight: -1
     required property real gap
 
     property color titleColor: Theme.textDim
@@ -44,7 +46,9 @@ Column {
         Repeater {
             model: root.list
 
-            CatalogPreview {
+            Loader {
+                id: slot
+
                 required property var modelData
                 required property int index
 
@@ -52,10 +56,15 @@ Column {
 
                 x: cell ? cell.col * (root.cellWidth + root.gap) : 0
                 y: cell ? cell.row * (root.cellHeight + root.gap) : 0
-                reservedWidth: cell ? cell.cols * (root.cellWidth + root.gap) - root.gap : -1
-                reservedHeight: cell ? cell.rows * (root.cellHeight + root.gap) - root.gap : -1
-                item: modelData
-                interactive: root.interactive
+                readonly property real tileTop: pack.y + y
+                active: root.viewportHeight < 0 || (tileTop < root.viewportTop + root.viewportHeight && tileTop + (cell?.rows ?? 1) * (root.cellHeight + root.gap) > root.viewportTop)
+                asynchronous: root.viewportHeight >= 0
+                sourceComponent: CatalogPreview {
+                    reservedWidth: slot.cell ? slot.cell.cols * (root.cellWidth + root.gap) - root.gap : -1
+                    reservedHeight: slot.cell ? slot.cell.rows * (root.cellHeight + root.gap) - root.gap : -1
+                    item: slot.modelData
+                    interactive: root.interactive
+                }
             }
         }
     }

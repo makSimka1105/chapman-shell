@@ -11,6 +11,9 @@ Column {
     required property real cellHeight
     required property real gap
 
+    required property real viewportTop
+    required property real viewportHeight
+
     spacing: 18
 
     readonly property var sections: {
@@ -31,6 +34,8 @@ Column {
         CatalogSet {
             required property var modelData
 
+            viewportTop: root.viewportTop - y
+            viewportHeight: root.viewportHeight
             width: root.width
             title: modelData.kind.title
             tiles: modelData.tiles

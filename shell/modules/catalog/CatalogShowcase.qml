@@ -10,6 +10,8 @@ Item {
     required property var tiles
     required property real cellWidth
     required property real cellHeight
+    property real viewportTop: 0
+    property real viewportHeight: -1
     required property real gap
     required property int columns
 
@@ -24,7 +26,9 @@ Item {
     Repeater {
         model: root.list
 
-        CatalogPreview {
+        Loader {
+            id: slot
+
             required property var modelData
             required property int index
 
@@ -32,8 +36,13 @@ Item {
 
             x: cell ? cell.col * (root.cellWidth + root.gap) : 0
             y: cell ? cell.row * (root.cellHeight + root.gap) : 0
-            item: modelData
-            onClicked: root.opened(modelData.kind.category)
+            readonly property real tileTop: y
+            active: root.viewportHeight < 0 || (tileTop < root.viewportTop + root.viewportHeight && tileTop + (cell?.rows ?? 1) * (root.cellHeight + root.gap) > root.viewportTop)
+            asynchronous: root.viewportHeight >= 0
+            sourceComponent: CatalogPreview {
+                item: slot.modelData
+                onClicked: root.opened(slot.modelData.kind.category)
+            }
         }
     }
 }

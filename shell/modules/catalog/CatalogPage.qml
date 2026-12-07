@@ -57,6 +57,8 @@ Item {
 
                 CatalogShowcase {
                     id: featured
+                    viewportTop: page.contentY - y
+                    viewportHeight: page.height
 
                     x: (content.width - width) / 2
                     tiles: root.showcase
@@ -91,6 +93,8 @@ Item {
                         }
 
                         CatalogGallery {
+                            viewportTop: page.contentY - parent.y - y
+                            viewportHeight: page.height
                             width: parent.width - 24
                             x: 12
                             tiles: modelData.tiles
@@ -137,6 +141,8 @@ Item {
                         }
 
                         CatalogGallery {
+                            viewportTop: page.contentY - parent.y - y
+                            viewportHeight: page.height
                             width: parent.width - 24
                             x: 12
                             tiles: modelData.tiles
