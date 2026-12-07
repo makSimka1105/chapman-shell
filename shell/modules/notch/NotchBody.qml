@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Shapes
 import qs.core
 import qs.services
@@ -29,7 +30,14 @@ Item {
         yScale: root.swell
     }
 
-
+    RectangularShadow {
+        anchors.fill: body
+        radius: root.radius
+        blur: Theme.light ? 14 : 28
+        spread: Theme.light ? 0 : 2
+        offset.y: Theme.light ? 3 : 6
+        color: Qt.alpha("black", Theme.light ? 0.22 : 0.45)
+    }
 
     Rectangle {
         id: body
