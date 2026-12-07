@@ -1,5 +1,6 @@
 import QtQuick
 import qs.core
+import qs.services
 import qs.modules.home
 import qs.modules.notch
 import qs.widgets

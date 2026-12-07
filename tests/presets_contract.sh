@@ -51,7 +51,12 @@ start_fixture() {
     sandbox start --defaults --tree >/dev/null 2>&1 || fail "sandbox start"
     mkdir -p "$(dirname "$cfg")"
     cp tests/fixtures/presets.json "$cfg"
-    sleep 1.4
+    local attempt
+    for attempt in $(seq 1 50); do
+        [[ "$(sandbox ipc island state | jq -r '.tiles[0] | "\(.id)/\(.span)"')" == "clock/3" ]] && return 0
+        sleep 0.2
+    done
+    fail "island.json fixture was not loaded"
 }
 
 mutate_state() {
