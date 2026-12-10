@@ -33,10 +33,10 @@ Item {
     RectangularShadow {
         anchors.fill: body
         radius: root.radius
-        blur: Theme.light ? 14 : 28
-        spread: Theme.light ? 0 : 2
-        offset.y: Theme.light ? 3 : 6
-        color: Qt.alpha("black", Theme.light ? 0.22 : 0.45)
+        blur: 28 - 14 * root.detach
+        spread: 2 * (1 - root.detach)
+        offset.y: 6 - 3 * root.detach
+        color: Qt.alpha("black", 0.45 - 0.23 * root.detach)
     }
 
     Rectangle {
@@ -53,7 +53,7 @@ Item {
         x: -root.flare
         width: root.flare
         height: root.flare
-        visible: root.flare > 0.5 && !Theme.light
+        visible: root.flare > 0.5
         preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
@@ -77,7 +77,7 @@ Item {
         x: root.width
         width: root.flare
         height: root.flare
-        visible: root.flare > 0.5 && !Theme.light
+        visible: root.flare > 0.5
         preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
