@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Contract test for bin/chapman-mcp: MCP handshake, tool catalog and read tools."""
-
 import json
 import subprocess
 import sys
@@ -73,7 +71,7 @@ def main():
 
     status = tool_result(by_id.get(3, {}))
     check("status_ok", status.get("ok") is True, str(status)[:200])
-    check("status_shell", "active" in status.get("shell", {}), str(status)[:200])
+    check("status_live", status.get("shell", {}).get("active") is True, str(status)[:200])
 
     targets = tool_result(by_id.get(4, {}))
     check("targets_ok", targets.get("ok") is True and "targets" in targets, str(targets)[:200])

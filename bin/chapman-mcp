@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-"""chapman-mcp: MCP stdio server for chapman-shell IPC.
-
-Speaks JSON-RPC over stdin/stdout: initialize, tools/list, tools/call.
-Read tools only observe. Writes go through typed surface calls and the
-generic ipc tool; the caller decides what is safe to run.
-"""
-
 import json
 import subprocess
 import sys
@@ -20,14 +13,18 @@ CHAPMAN_TARGETS = (
     "osd",
     "power",
     "catalog",
+    "reactions",
     "editor",
     "settings",
-    "notch",
     "lock",
-    "reactions",
+    "panel",
+    "notch",
     "modules",
     "island",
-    "chat",
+    "style",
+    "presets",
+    "usage",
+    "battery",
 )
 CHAPMAN_SURFACES = {
     "spotlight": ("spotlight", "toggle"),
@@ -133,14 +130,15 @@ def tool_state(args):
 def tool_ipc(args):
     target = arg_str(args, "target")
     method = arg_str(args, "method")
-    values = args.get("args") or []
+    values = args.get("args")
+    if values is None:
+        values = []
     if not isinstance(values, list):
         raise ToolError("argument args must be a list")
-    strings = []
     for value in values:
-        if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+        if not isinstance(value, str):
             raise ToolError("argument args must hold strings, got %r" % (value,))
-        strings.append(str(value))
+    strings = values
     output = ipc(target, method, strings)
     return {"ok": True, "target": target, "method": method, "args": strings, "output": output}
 
@@ -149,7 +147,7 @@ def tool_targets(args):
     found = []
     missing = []
     for target in CHAPMAN_TARGETS:
-        done = run(["chapman-shell", "ipc", target, "__probe__"])
+        done = run(["chapman-shell", "ipc", target, "__probe__"], timeout=3)
         text = (done.stdout or "").strip()
         if done.returncode != 0 or "Target not found." in text:
             missing.append(target)
