@@ -1,0 +1,308 @@
+#!/usr/bin/env python3
+"""chapman-mcp: MCP stdio server for chapman-shell IPC.
+
+Speaks JSON-RPC over stdin/stdout: initialize, tools/list, tools/call.
+Read tools only observe. Writes go through typed surface calls and the
+generic ipc tool; the caller decides what is safe to run.
+"""
+
+import json
+import subprocess
+import sys
+
+PROTOCOL_VERSION = "2024-11-05"
+SERVER_NAME = "chapman-mcp"
+SERVER_VERSION = "0.1.0"
+DEFAULT_TIMEOUT = 10
+
+CHAPMAN_TARGETS = (
+    "spotlight",
+    "osd",
+    "power",
+    "catalog",
+    "editor",
+    "settings",
+    "notch",
+    "lock",
+    "reactions",
+    "modules",
+    "island",
+    "chat",
+)
+CHAPMAN_SURFACES = {
+    "spotlight": ("spotlight", "toggle"),
+    "power": ("power", "toggle"),
+    "settings": ("settings", "toggle"),
+    "themes": ("notch", "themes"),
+    "catalog": ("catalog", "toggle", "home"),
+    "editor": ("editor", "open"),
+}
+CHAPMAN_WINDOW_TITLES = {"chapman-settings": "settings", "chapman-catalog": "catalog"}
+CHAPMAN_STATES = ("notch", "island", "style")
+IPC_ERRORS = (
+    "Target not found.",
+    "Function not found.",
+    "Property not found.",
+    "Signal not found.",
+    "Signal required to listen.",
+    "Too many arguments provided",
+    "Too few arguments provided",
+    "Unable to parse argument",
+)
+STRING = {"type": "string"}
+STRING_LIST = {"type": "array", "items": {"type": "string"}}
+
+
+class ToolError(Exception):
+    pass
+
+
+def run(argv, timeout=DEFAULT_TIMEOUT):
+    try:
+        return subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
+    except FileNotFoundError:
+        raise ToolError("command not found: " + argv[0])
+    except subprocess.TimeoutExpired:
+        raise ToolError("timed out after %d s: %s" % (timeout, " ".join(argv)))
+
+
+def ipc(target, method, values=()):
+    done = run(["chapman-shell", "ipc", target, method, *values])
+    text = (done.stdout or "").strip()
+    if done.returncode != 0:
+        detail = (done.stderr or text).strip() or "exit code %d" % done.returncode
+        raise ToolError("chapman %s.%s failed: %s" % (target, method, detail))
+    if text.startswith(IPC_ERRORS):
+        raise ToolError("chapman %s.%s: %s" % (target, method, " ".join(text.split())))
+    return text
+
+
+def arg_str(args, key, choices=None):
+    value = args.get(key)
+    if not isinstance(value, str) or not value:
+        raise ToolError("argument %s must be a non-empty string" % key)
+    if choices and value not in choices:
+        raise ToolError("argument %s must be one of: %s" % (key, ", ".join(choices)))
+    return value
+
+
+def tool_status(args):
+    done = run(["systemctl", "--user", "is-active", "chapman-shell"])
+    active = (done.stdout or "").strip() == "active"
+    surfaces = {"settings": False, "catalog": False, "spotlight": False}
+    result = {"ok": True, "shell": {"unit": "chapman-shell", "active": active}}
+    if not active:
+        return result
+    raw = ipc("notch", "state")
+    if raw:
+        words = raw.split()
+        result["notch"] = {"state": words[0], "pinned": "pinned" in words[1:]}
+        surfaces["spotlight"] = words[0] == "search"
+    done = run(["niri", "msg", "-j", "windows"])
+    if done.returncode == 0:
+        try:
+            windows = json.loads(done.stdout or "[]")
+        except ValueError:
+            windows = []
+        for window in windows:
+            surface = CHAPMAN_WINDOW_TITLES.get(window.get("title") or "")
+            if surface:
+                surfaces[surface] = True
+    result["surfaces"] = surfaces
+    return result
+
+
+def tool_open(args):
+    surface = arg_str(args, "surface", list(CHAPMAN_SURFACES))
+    route = CHAPMAN_SURFACES[surface]
+    output = ipc(route[0], route[1], route[2:])
+    return {"ok": True, "surface": surface, "target": route[0], "method": route[1], "output": output}
+
+
+def tool_state(args):
+    what = arg_str(args, "what", CHAPMAN_STATES)
+    raw = ipc(what, "state")
+    result = {"ok": True, "what": what, "state": raw}
+    try:
+        result["parsed"] = json.loads(raw)
+    except ValueError:
+        pass
+    return result
+
+
+def tool_ipc(args):
+    target = arg_str(args, "target")
+    method = arg_str(args, "method")
+    values = args.get("args") or []
+    if not isinstance(values, list):
+        raise ToolError("argument args must be a list")
+    strings = []
+    for value in values:
+        if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+            raise ToolError("argument args must hold strings, got %r" % (value,))
+        strings.append(str(value))
+    output = ipc(target, method, strings)
+    return {"ok": True, "target": target, "method": method, "args": strings, "output": output}
+
+
+def tool_targets(args):
+    found = []
+    missing = []
+    for target in CHAPMAN_TARGETS:
+        done = run(["chapman-shell", "ipc", target, "__probe__"])
+        text = (done.stdout or "").strip()
+        if done.returncode != 0 or "Target not found." in text:
+            missing.append(target)
+        else:
+            found.append(target)
+    return {"ok": True, "targets": found, "missing": missing}
+
+
+TOOLS = [
+    {
+        "name": "chapman_status",
+        "description": "chapman-shell health: user unit state, notch state and open surfaces",
+        "schema": {"type": "object", "properties": {}, "additionalProperties": False},
+        "handler": tool_status,
+    },
+    {
+        "name": "chapman_open",
+        "description": "open a chapman-shell surface by typed IPC call",
+        "schema": {
+            "type": "object",
+            "properties": {"surface": dict(STRING, enum=list(CHAPMAN_SURFACES))},
+            "required": ["surface"],
+            "additionalProperties": False,
+        },
+        "handler": tool_open,
+    },
+    {
+        "name": "chapman_state",
+        "description": "read a chapman-shell state method over IPC",
+        "schema": {
+            "type": "object",
+            "properties": {"what": dict(STRING, enum=list(CHAPMAN_STATES))},
+            "required": ["what"],
+            "additionalProperties": False,
+        },
+        "handler": tool_state,
+    },
+    {
+        "name": "chapman_ipc",
+        "description": "generic chapman-shell IPC call: chapman-shell ipc <target> <method> [args...]",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "target": STRING,
+                "method": STRING,
+                "args": STRING_LIST,
+            },
+            "required": ["target", "method"],
+            "additionalProperties": False,
+        },
+        "handler": tool_ipc,
+    },
+    {
+        "name": "chapman_targets",
+        "description": "probe which chapman-shell IPC targets are alive in the running shell",
+        "schema": {"type": "object", "properties": {}, "additionalProperties": False},
+        "handler": tool_targets,
+    },
+]
+TOOL_INDEX = {entry["name"]: entry for entry in TOOLS}
+
+
+def execute(name, arguments):
+    entry = TOOL_INDEX.get(name)
+    if entry is None:
+        return {"ok": False, "error": "unknown tool: " + name}
+    if arguments is None:
+        arguments = {}
+    if not isinstance(arguments, dict):
+        return {"ok": False, "error": "arguments must be an object"}
+    try:
+        result = entry["handler"](arguments)
+    except ToolError as error:
+        return {"ok": False, "error": str(error)}
+    except Exception as error:
+        return {"ok": False, "error": "internal error: %s" % error}
+    return result
+
+
+def reply(request_id, result=None, error=None):
+    message = {"jsonrpc": "2.0", "id": request_id}
+    if error is not None:
+        message["error"] = error
+    else:
+        message["result"] = result
+    sys.stdout.write(json.dumps(message) + "\n")
+    sys.stdout.flush()
+
+
+def handle(request):
+    request_id = request.get("id")
+    method = request.get("method")
+    params = request.get("params") or {}
+    if method == "initialize":
+        return reply(
+            request_id,
+            {
+                "protocolVersion": PROTOCOL_VERSION,
+                "capabilities": {"tools": {"listChanged": False}},
+                "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
+            },
+        )
+    if method == "tools/list":
+        return reply(
+            request_id,
+            {
+                "tools": [
+                    {
+                        "name": entry["name"],
+                        "description": entry["description"],
+                        "inputSchema": entry["schema"],
+                    }
+                    for entry in TOOLS
+                ]
+            },
+        )
+    if method == "tools/call":
+        name = params.get("name")
+        if not name:
+            return reply(request_id, error={"code": -32602, "message": "missing tool name"})
+        result = execute(name, params.get("arguments"))
+        return reply(
+            request_id,
+            {
+                "content": [{"type": "text", "text": json.dumps(result, ensure_ascii=False)}],
+                "isError": result.get("ok") is False,
+            },
+        )
+    if method == "ping":
+        return reply(request_id, {})
+    if isinstance(method, str) and method.startswith("notifications/"):
+        return None
+    return reply(request_id, error={"code": -32601, "message": "unknown method: %s" % method})
+
+
+def main():
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            request = json.loads(line)
+        except ValueError:
+            reply(None, error={"code": -32700, "message": "invalid JSON"})
+            continue
+        if not isinstance(request, dict):
+            reply(None, error={"code": -32600, "message": "invalid request"})
+            continue
+        try:
+            handle(request)
+        except Exception as error:
+            reply(request.get("id"), error={"code": -32603, "message": "internal error: %s" % error})
+
+
+if __name__ == "__main__":
+    main()
