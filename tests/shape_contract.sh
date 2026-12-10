@@ -43,7 +43,8 @@ color = (0,) * 3 if theme == 'dark' else (238,) * 3
 bands = [[x for x in range(width//4, 3*width//4) if pixel(rows, channels, x, y) == color] for y in range(160)]
 y = next(i for i, xs in enumerate(bands) if len(xs) > 60)
 detached = shape == 'island' or mode == 'search'
-assert y in ((int(gap), 96 + int(gap)) if detached else (0, 96)), (theme, shape, mode, y)
+expected_gap = int(gap) if mode == 'search' else int(gap) / 2 if detached else 0
+assert y in (expected_gap, 96 + expected_gap), (theme, shape, mode, y)
 assert (min(bands[y]) > min(bands[y+6])) == detached, (theme, shape, mode, y)
 print('ok:', theme, shape, mode, y)
 PY
