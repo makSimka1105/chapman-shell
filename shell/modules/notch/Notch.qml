@@ -46,7 +46,7 @@ Item {
     property real radius: motion.currentTopLeftRadius
     property real squash: 1
     property real detach: state === "search" || IslandConfig.data.shape === "island" ? 1 : 0
-    readonly property real detachOffset: Math.max(0, detach) * Tokens.islandDetachGap
+    readonly property real detachOffset: Math.max(0, detach) * Tokens.islandDetachGap * (state === "search" ? 1 : 0.5)
     readonly property real flare: mode === "rest" ? 9 : mode === "home" ? 26 : 18
     readonly property real swell: press.pressed ? 1 - 4 / Math.max(goal.width, goal.height) : hover.hovered ? 1 + 6 / Math.max(goal.width, goal.height) : 1
 
