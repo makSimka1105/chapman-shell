@@ -47,6 +47,16 @@ Section {
                     read: () => IslandConfig.restEditing,
                     write: value => IslandConfig.restEditing = value
                 },
+                {
+                    type: "segments",
+                    key: "shape",
+                    title: "Shape",
+                    subtitle: "Attach the cluster to the top edge or leave a gap",
+                    searchText: "island notch shape",
+                    options: () => [{ id: "island", label: "Island" }, { id: "notch", label: "Notch" }],
+                    read: () => IslandConfig.get("shape") ?? "notch",
+                    write: value => IslandConfig.set("shape", value)
+                },
                 root.justifyRow("left", "Left"),
                 root.justifyRow("center", "Center"),
                 root.justifyRow("right", "Right")
