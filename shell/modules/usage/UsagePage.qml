@@ -99,6 +99,7 @@ Item {
         target: "usage"
 
         function select(key: string): void {
+            if (shell.lockActive) return;
             root.selected = key;
         }
 

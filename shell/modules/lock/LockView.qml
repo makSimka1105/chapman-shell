@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import qs.core
 import qs.services
-import qs.widgets
+import qs.modules.notch
 
 Item {
     id: root
@@ -12,7 +12,8 @@ Item {
     property string text
     property int failures
     property real openT: 0
-    readonly property string user: Quickshell.env("USER")
+    property bool closing
+    onClosingChanged: openT = closing ? 0 : 1
 
     signal edited(string value)
     signal submitted
@@ -26,8 +27,7 @@ Item {
     Behavior on openT {
         NumberAnimation {
             duration: Tokens.durationLong
-            easing.type: Easing.OutBack
-            easing.overshoot: Tokens.overshootSoft
+            easing.type: Easing.OutCubic
         }
     }
 
@@ -41,9 +41,17 @@ Item {
         onClicked: password.forceActiveFocus()
     }
 
-    LockClock {
+    Notch {
         anchors.horizontalCenter: parent.horizontalCenter
-        y: root.height * 0.1 - (1 - root.openT) * 30
+        output: root.QsWindow.window?.screen?.name ?? ""
+        locked: true
+    }
+
+    LockClock {
+        id: clock
+        screenHeight: root.height
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: root.height * 0.38 - height / 2 - (1 - root.openT) * 30
         opacity: Math.min(1, root.openT * 1.6)
     }
 
@@ -52,32 +60,13 @@ Item {
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: root.height * 0.14
-        opacity: Math.min(1, root.openT * 1.6)
+        anchors.bottomMargin: root.height * 0.08
+        opacity: Math.max(0, (root.openT - 0.4) / 0.6)
         scale: 0.9 + 0.1 * root.openT
         spacing: Tokens.spacingLarge
 
-        Rectangle {
+        LockLayoutWifi {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 72
-            height: 72
-            radius: 36
-            color: Theme.accent
-
-            Label {
-                anchors.centerIn: parent
-                text: root.user.charAt(0).toUpperCase()
-                color: Theme.body
-                font.pixelSize: 32
-                font.weight: Font.DemiBold
-            }
-        }
-
-        Label {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: root.user
-            font.pixelSize: 18
-            font.weight: Font.DemiBold
         }
 
         LockPassword {
@@ -94,16 +83,8 @@ Item {
     }
 
     LockBatteryMedia {
-        anchors.left: parent.left
-        anchors.bottom: parent.bottom
-        anchors.margins: Tokens.marginScreen
-        opacity: Math.min(1, root.openT * 1.6)
-    }
-
-    LockLayoutWifi {
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.margins: Tokens.marginScreen
-        opacity: Math.min(1, root.openT * 1.6)
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: clock.bottom
+        opacity: Math.max(0, Math.min(1, (root.openT - 0.18) * 1.5))
     }
 }

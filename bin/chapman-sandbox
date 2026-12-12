@@ -43,7 +43,7 @@ case $cmd in
         if systemctl --user is-active --quiet "$unit"; then systemctl --user stop "$unit"; fi
         for ((i=0;i<50;i++)); do
             for dir in "$root"/doc "$root"/gvfs; do
-                [[ ! -e $dir ]] || fusermount3 -uz "$dir" 2>/dev/null || umount -l "$dir" 2>/dev/null || true
+                ! grep -Fq " $dir " /proc/mounts || umount -l "$dir" 2>/dev/null || fusermount3 -uz "$dir" 2>/dev/null || true
             done
             rm -rf -- "$root" 2>/dev/null
             [[ ! -e $root ]] && exit 0
