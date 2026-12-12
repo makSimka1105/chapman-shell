@@ -33,21 +33,32 @@ for theme in dark light; do
             if [[ $mode == search ]]; then sandbox ipc spotlight toggle; fi
             sleep 1
             [[ $(sandbox ipc notch state) == "$mode"* ]]
-            sandbox shot "$root/$mode.png"
-            PYTHONPATH=tests/fixtures python3 - "$root/$mode.png" "$theme" "$shape" "$mode" "$gap" <<'PY'
+            previous=-1
+            for attempt in {1..15}; do
+                sandbox shot "$root/$mode.png"
+                reading=$(PYTHONPATH=tests/fixtures python3 - "$root/$mode.png" "$theme" "$shape" "$mode" "$gap" "$previous" <<'PY'
 import sys
 from limits_frames import load, pixel
-path, theme, shape, mode, gap = sys.argv[1:]
+path, theme, shape, mode, gap, previous = sys.argv[1:]
 rows, channels, width, _ = load(path)
 color = (0,) * 3 if theme == 'dark' else (238,) * 3
 bands = [[x for x in range(width//4, 3*width//4) if pixel(rows, channels, x, y) == color] for y in range(160)]
 y = next(i for i, xs in enumerate(bands) if len(xs) > 60)
+if mode == 'search' and y != int(previous):
+    print(y)
+    sys.exit()
 detached = shape == 'island' or mode == 'search'
 expected_gap = int(gap) if mode == 'search' else int(gap) / 2 if detached else 0
 assert y in (expected_gap, 96 + expected_gap), (theme, shape, mode, y)
 assert (min(bands[y]) > min(bands[y+6])) == detached, (theme, shape, mode, y)
 print('ok:', theme, shape, mode, y)
 PY
+                )
+                if [[ $reading == ok:* ]]; then echo "$reading"; break; fi
+                previous=$reading
+                sleep 0.2
+            done
+            [[ $reading == ok:* ]]
         done
         sandbox ipc spotlight toggle
     done

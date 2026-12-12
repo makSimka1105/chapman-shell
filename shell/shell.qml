@@ -15,7 +15,11 @@ import qs.modules.settings
 import qs.modules.wallpaper
 
 ShellRoot {
+    id: shell
+    readonly property bool lockActive: lockScreen.locked || lockScreen.demoOpened
+
     function toggleSearch(query) {
+        if (shell.lockActive) return;
         const window = notchWindows.instances.find(candidate => candidate.modelData.name === Compositor.focusedOutput) ?? notchWindows.instances[0];
         window.island.toggleSearch(query);
     }
@@ -67,6 +71,7 @@ ShellRoot {
         target: "osd"
 
         function brightness(): void {
+            if (shell.lockActive) return;
             Osd.showBrightness();
         }
     }
@@ -79,6 +84,7 @@ ShellRoot {
         target: "power"
 
         function toggle(): void {
+            if (shell.lockActive) return;
             powerMenu.toggle();
         }
 
@@ -106,22 +112,27 @@ ShellRoot {
     IpcHandler {
         target: "catalog"
         function toggle(zone: string): void {
+            if (shell.lockActive) return;
             catalogWindow.toggle(zone);
         }
 
         function open(zone: string): void {
+            if (shell.lockActive) return;
             catalogWindow.show(zone);
         }
 
         function add(zone: string, id: string, variant: string): void {
+            if (shell.lockActive) return;
             catalogWindow.insert(zone, id, variant);
         }
 
         function sheet(filter: string, offset: int): void {
+            if (shell.lockActive) return;
             contactSheet.show(filter, offset);
         }
 
         function title(name: string): void {
+            if (shell.lockActive) return;
             catalogWindow.title = name;
         }
     }
@@ -142,6 +153,7 @@ ShellRoot {
         target: "editor"
 
         function open(): void {
+            if (shell.lockActive) return;
             const shown = catalogWindow.visible && settingsWindow.visible;
             if (shown) {
                 catalogWindow.visible = false;
@@ -168,10 +180,12 @@ ShellRoot {
         target: "settings"
 
         function toggle(): void {
+            if (shell.lockActive) return;
             settingsWindow.toggle();
         }
 
         function open(section: string): void {
+            if (shell.lockActive) return;
             settingsWindow.open(section);
         }
     }
@@ -230,6 +244,7 @@ ShellRoot {
 
             Notch {
                 id: notch
+                locked: shell.lockActive
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: parent.top
                 anchors.topMargin: notch.detachOffset + (window.testMode ? 96 : 0)
@@ -248,15 +263,15 @@ ShellRoot {
                 color: "black"
                 Behavior on progress { NumberAnimation { duration: Tokens.durationMove; easing.type: Easing.OutBack } }
                 Text { anchors.centerIn: parent; text: "+"; color: "white"; font.pixelSize: 20 }
-                MouseArea { anchors.fill: parent; onClicked: catalogWindow.show("right") }
+                MouseArea { anchors.fill: parent; onClicked: if (!shell.lockActive) catalogWindow.show("right") }
             }
 
             IpcHandler {
                 target: "panel"
-                function open(id: string): void { notch.panel.open(id); }
-                function back(): void { notch.panel.back(); }
+                function open(id: string): void { if (!shell.lockActive) notch.panel.open(id); }
+                function back(): void { if (!shell.lockActive) notch.panel.back(); }
                 function close(): void { notch.panel.close(); }
-                function menu(): void { notch.panel.open("menu"); }
+                function menu(): void { if (!shell.lockActive) notch.panel.open("menu"); }
                 function menuFocused(): bool { return notch.menuFocused; }
                 function route(): string { return notch.panel.route; }
             }
@@ -265,6 +280,7 @@ ShellRoot {
                 target: "notch"
 
                 function open(): void {
+                    if (shell.lockActive) return;
                     notch.pinned = true;
                     notch.panel.open("home");
                 }
@@ -274,10 +290,12 @@ ShellRoot {
                 }
 
                 function control(page: string): void {
+                    if (shell.lockActive) return;
                     notch.panel.open(page || "usage");
                 }
 
                 function themes(): void {
+                    if (shell.lockActive) return;
                     notch.panel.open("themes");
                 }
 

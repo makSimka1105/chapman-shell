@@ -22,14 +22,10 @@ Item {
         anchors.fill: parent
         source: wall
         visible: Theme.wallpaper !== ""
+        opacity: 0.45
         blurEnabled: true
         blur: 1.0
         blurMax: 64
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: "black"
-        opacity: Theme.wallpaper === "" ? 0 : 0.25
-    }
 }

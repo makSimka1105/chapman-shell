@@ -46,12 +46,18 @@ Scope {
 
         onCompleted: result => {
             if (result === PamResult.Success) {
-                session.locked = false;
+                unlock.start();
             } else {
                 root.typed = "";
                 root.failures++;
             }
         }
+    }
+
+    Timer {
+        id: unlock
+        interval: Tokens.durationLong
+        onTriggered: session.locked = false
     }
 
     WlSessionLock {
@@ -62,7 +68,8 @@ Scope {
 
             LockView {
                 anchors.fill: parent
-                busy: pam.active
+                closing: unlock.running
+                busy: pam.active || unlock.running
                 text: root.typed
                 failures: root.failures
                 onEdited: value => root.typed = value

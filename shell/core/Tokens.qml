@@ -50,6 +50,8 @@ Singleton {
     readonly property real marginScreen: 32
     readonly property real homeInsetVertical: 32.5
 
+    function lockClock(screenHeight: real): int { return Math.round(screenHeight * 0.26); }
+
     readonly property int fontMicro: 10
     readonly property int fontCaption: 11
     readonly property int fontSmall: 12
@@ -60,6 +62,7 @@ Singleton {
     readonly property int fontIcon: 18
     readonly property int fontHeading: 20
     readonly property int fontLarge: 22
+    readonly property string fontClockFamily: "Noto Serif Display"
     readonly property int fontDisplay: 24
 
     readonly property int durationShakeStep: Math.round(80 / motionSpeed)

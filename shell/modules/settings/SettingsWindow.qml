@@ -167,10 +167,12 @@ FloatingWindow {
         target: "modules"
 
         function install(id: string): void {
+            if (shell.lockActive) return;
             ModuleService.install(id);
         }
 
         function uninstall(id: string): void {
+            if (shell.lockActive) return;
             ModuleService.uninstall(id);
         }
     }
@@ -179,30 +181,36 @@ FloatingWindow {
         target: "island"
 
         function edit(on: bool): void {
+            if (shell.lockActive) return;
             IslandConfig.homeEditing = on;
         }
 
         function dragBegin(index: int): void {
+            if (shell.lockActive) return;
             if (IslandConfig.editGrid)
                 IslandConfig.editGrid.beginDrag(index);
         }
 
         function dragTo(x: real, y: real): void {
+            if (shell.lockActive) return;
             if (IslandConfig.editGrid)
                 IslandConfig.editGrid.updateDragTarget(x, y);
         }
 
         function dragEnd(): void {
+            if (shell.lockActive) return;
             if (IslandConfig.editGrid)
                 IslandConfig.editGrid.endDrag();
         }
 
         function resize(index: int, span: int, rowSpan: int): void {
+            if (shell.lockActive) return;
             if (IslandConfig.editGrid)
                 IslandConfig.editGrid.commitChange(index, { span: span, rowSpan: rowSpan });
         }
 
         function resizePreview(index: int, span: int, rowSpan: int, row: int): void {
+            if (shell.lockActive) return;
             if (IslandConfig.editGrid) {
                 const changes = { span: span, rowSpan: rowSpan };
                 if (row >= 0)
@@ -212,11 +220,13 @@ FloatingWindow {
         }
 
         function resizeEnd(): void {
+            if (shell.lockActive) return;
             if (IslandConfig.editGrid)
                 IslandConfig.editGrid.commitSize();
         }
 
         function remove(index: int): void {
+            if (shell.lockActive) return;
             if (IslandConfig.editGrid)
                 IslandConfig.editGrid.removeRequested(index);
         }
@@ -233,6 +243,7 @@ FloatingWindow {
         }
 
         function restEdit(on: bool): void {
+            if (shell.lockActive) return;
             IslandConfig.restEditing = on;
         }
 
@@ -254,30 +265,35 @@ FloatingWindow {
         }
 
         function restDragBegin(zone: string, index: int, x: real): void {
+            if (shell.lockActive) return;
             const slot = IslandConfig.restZones ? IslandConfig.restZones[zone] : null;
             if (slot)
                 slot.beginDrag(index, x);
         }
 
         function restDragMove(zone: string, x: real): void {
+            if (shell.lockActive) return;
             const slot = IslandConfig.restZones ? IslandConfig.restZones[zone] : null;
             if (slot)
                 slot.moveDrag(x);
         }
 
         function restDragEnd(zone: string): void {
+            if (shell.lockActive) return;
             const slot = IslandConfig.restZones ? IslandConfig.restZones[zone] : null;
             if (slot)
                 slot.endDrag();
         }
 
         function restResize(zone: string, index: int, width: real): void {
+            if (shell.lockActive) return;
             const slot = IslandConfig.restZones ? IslandConfig.restZones[zone] : null;
             if (slot)
                 slot.widthSlot(index, width);
         }
 
         function restRemove(zone: string, index: int): void {
+            if (shell.lockActive) return;
             const slot = IslandConfig.restZones ? IslandConfig.restZones[zone] : null;
             if (slot)
                 slot.removeAt(index);
@@ -323,18 +339,22 @@ FloatingWindow {
         }
 
         function save(name: string): string {
+            if (shell.lockActive) return JSON.stringify({ ok: false, error: "locked" });
             return JSON.stringify(IslandConfig.savePreset(name));
         }
 
         function apply(name: string, confirm: bool): string {
+            if (shell.lockActive) return JSON.stringify({ ok: false, error: "locked" });
             return JSON.stringify(IslandConfig.applyPreset(name, confirm));
         }
 
         function remove(name: string): string {
+            if (shell.lockActive) return JSON.stringify({ ok: false, error: "locked" });
             return JSON.stringify(IslandConfig.removePreset(name));
         }
 
         function undo(): string {
+            if (shell.lockActive) return JSON.stringify({ ok: false, error: "locked" });
             return JSON.stringify(IslandConfig.undoPreset());
         }
 
